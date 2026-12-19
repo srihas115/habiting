@@ -2,7 +2,7 @@
 
 Current evidence (2026-12-19): approved Phase 0 foundation implemented. Local production build, strict typecheck and lint pass; **31 Vitest tests and 11 Playwright tests pass**. Browser checks used installed Chrome on macOS against the real local production server, at 320/390/768/1440px in light and dark system modes. Each responsive case runs axe; no violations remain. Theme selection/reload/system-change behavior, reduced motion, keyboard skip navigation, section navigation, and 404 recovery also pass. Desktop light and mobile dark screenshots were visually inspected.
 
-These are foundation checks, not evidence of authentication, RLS, tracking persistence, synchronization or actual iOS/Android behavior. Those features do not exist yet. Hosted GitHub Actions has not run because this branch has not been pushed. No protected preview exists: Vercel discovery returned no teams. Live auth proof requires isolated development resources; see [backend setup](backend-setup.md).
+These are foundation checks, not evidence of authentication, RLS, tracking persistence, synchronization or actual iOS/Android behavior. Those features do not exist yet. The renamed source branch has now been pushed; hosted GitHub Actions is tracked separately from the local results below. No protected preview exists: Vercel discovery returned no teams. Live auth proof requires isolated development resources; see [backend setup](backend-setup.md).
 
 Run `npm run check` for local validation. Build once, then run `npm run test:e2e` with installed Playwright Chromium, or `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` with installed Chrome. Playwright manages its own server on loopback port 3000; keep that port free. Screenshots and reports are generated under ignored `test-results/` and `playwright-report/`. No credentials are used.
 
@@ -90,3 +90,7 @@ Manual integration review:
 - [x] Check light/dark appearance, no horizontal overflow and accessible labels.
 - [x] Verify no provider calls occur merely by opening the page.
 - [ ] Before live activation, run the OAuth + real repository + mapping + sync + failure + disconnect/delete vertical slice with two consented test users.
+
+## Rename validation (2026-12-19)
+
+Renamed the app/package/repository to lowercase `habiting`, updated maintained product documents and browser selectors, and preserved the external reference mockup URL. `npm run check` and all 15 browser tests pass, including 61 unit tests. The remote main README also uses the new name; the full application source is published on `chore/rename-habiting` for review. No live provider credentials exist; the encryption namespace change has no stored integration data to migrate.

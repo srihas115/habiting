@@ -37,4 +37,4 @@ Keep `main` deployable; use short branches such as `chore/foundation`, `spike/au
 
 Review deployment evidence before merging a phase. Record phase approval in the roadmap; merge does not authorize the next phase. Tag reviewed releases (for example `v0.1.0-alpha.1`) and keep release notes. Use additive database migrations; rehearse on local/staging and plan application rollback before production. Never rewrite unrelated work or push secrets. Provider configuration changes need recorded exports/version references, not just code review.
 
-Foundation work is on `chore/phase-0-foundation`; no remote push/PR/public deployment has been performed. A local executable app exists. Protected preview deployment remains blocked because the connected Vercel account returned no teams.
+The original foundation and integration commits are now published with the renamed app on `chore/rename-habiting` in `srihas115/habiting` for review. The GitHub repository and main README were renamed on 2026-12-19. No public deployment has been performed. A local executable app exists. Protected preview deployment remains blocked because the connected Vercel account returned no teams.
