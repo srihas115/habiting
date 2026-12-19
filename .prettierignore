@@ -1,0 +1,8 @@
+node_modules
+.next
+coverage
+playwright-report
+test-results
+package-lock.json
+docs/product-specification.md
+next-env.d.ts
