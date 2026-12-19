@@ -1,0 +1,43 @@
+# Changelog
+
+Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinished work. The package currently declares `0.0.1`, but no tagged/public release is documented. All entries below are **unreleased development work**, not a deployed release. Newest entries first; create a version heading only when an actual release/tag is approved and created.
+
+## Unreleased
+
+### Added
+
+- Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
+- Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.
+- Next.js/React/TypeScript foundation with pinned dependencies/runtime, Tailwind semantic themes, Tabler Icons, local welcome page, working light/dark/system controls, and fallback pages.
+- Pure proportional scoring/local-date utilities, environment validation, Vitest coverage, Playwright/axe preview checks, and GitHub Actions verification configuration.
+- Seven-provider integration catalog preview; server-only adapter contracts, normalized evidence/criteria and deduplication, safe errors/retry-delay helper, credential-encryption helper, and fixture-tested WakaTime daily summaries.
+- Backend setup, authentication evaluation, proposed database/security designs, testing evidence and AI-agent guidance. Schema references are not applied migrations.
+
+### Changed
+
+- Added optional streak freezes to the deferred Phase 2 roadmap, with eligibility/activation/counting rules left for later review. No streak-freeze functionality is implemented.
+- Renamed app, package/lockfile, branding, namespaces, docs, Git remote and GitHub repository to lowercase `habiting` on 2026-12-19. `main` README is renamed; full app publication is in [PR #1](https://github.com/srihas115/habiting/pull/1), currently open.
+- Reorganized the old development phases into the owner's current MVP, enhanced tracking, integrations, monetization/growth, and expansion phases. Existing approvals retain their original scope.
+- Recorded the ad-free subscription proposal and optional social features as future decisions; no billing, ads or sharing has been implemented.
+
+### Fixed
+
+- Environment validation reports invalid field names without echoing submitted values.
+- Preview completion-mark ARIA misuse and brand accessible-name mismatch identified during browser testing.
+- Snapshot observation ordering compares timestamps as instants; integer projection handles floating-point boundary error.
+
+### Compatibility notes
+
+- Browser theme storage and integration credential namespaces changed with the rename. A previous preview theme preference is not migrated. No live integration credentials were stored, so no encrypted-token migration was needed. Reassess migration if such data is introduced later.
+- The canonical roadmap replaces `docs/roadmap.md` as the progress authority. Architecture links use the requested uppercase filename; integrations moved to `docs/INTEGRATIONS.md`.
+
+### Not yet available
+
+Accounts/authentication, habit logging, quit/streak workflows, applied PostgreSQL/RLS, cloud persistence/sync, live OAuth providers, background jobs/webhooks, a protected hosted preview, payments/ads, PWA or native apps. See roadmap items rather than assuming helper tests prove these workflows.
+
+## Development provenance
+
+- [Foundation commit af06834](https://github.com/srihas115/habiting/commit/af06834): web foundation and planning docs.
+- [Integration commit a36a4a7](https://github.com/srihas115/habiting/commit/a36a4a7): integration foundation and WakaTime adapter.
+- [Rename commit f85ecdc](https://github.com/srihas115/habiting/commit/f85ecdc): `habiting` app/code rename.
+- [PR #1](https://github.com/srihas115/habiting/pull/1): source publication; a PR is not a release or deployment.
