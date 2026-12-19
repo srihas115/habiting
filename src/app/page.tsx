@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   IconArrowDown,
   IconArrowUpRight,
@@ -235,6 +236,10 @@ export default function Home() {
               is collected or saved.
             </p>
           </aside>
+          <Link className="integration-entry" href="/settings/integrations">
+            Explore integrations{" "}
+            <IconArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </main>
         <footer className="site-footer">
           <span>{brand.name}</span>

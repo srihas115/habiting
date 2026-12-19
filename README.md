@@ -67,3 +67,7 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 No hosted preview was created: the connected Vercel account returned no available teams during the foundation session. Connect/select an owner-controlled Vercel workspace and configure a protected preview project before deployment. The [backend setup guide](docs/backend-setup.md) covers owner actions. Keep preview/staging and production credentials/data separate. Production launch and paid services require separate approval.
 
 Next within Phase 0: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks, then protected preview evidence. No cloud privacy or synchronization claims are made yet.
+
+## Third-party integration foundation
+
+Visit [Settings → Integrations](http://127.0.0.1:3000/settings/integrations) for the seven-provider catalog. The WakaTime server adapter, normalized import model, safe retry policy and credential helper are implemented and tested with synthetic responses. Nothing is connected or automatically synchronized yet: live OAuth, private habit/database persistence, durable workers and actual RLS tests remain prerequisites. [Architecture and rollout](docs/integrations/architecture.md) distinguishes implemented modules from planned infrastructure; [owner setup](docs/backend-setup.md) lists required accounts/configuration.

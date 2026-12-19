@@ -68,3 +68,7 @@ The existing independent remote is `https://github.com/srihas115/momentum-habits
 The mockup was inaccessible during planning; do not claim it was visually reviewed. Retry access when useful for approved interface work.
 
 Owner instruction: when the user types `/graphify`, read and follow the installed graphify skill before doing other work. The owner originally referenced `~/.Codex/skills/graphify/SKILL.md`; resolve the installed location rather than assuming the historical path exists. This environment's catalog listed `/Users/srihas/.agents/skills/graphify/SKILL.md`.
+
+## New scope: third-party integrations
+
+The owner requested modular third-party habit synchronization on 2026-12-19. Read [docs/integrations/architecture.md](docs/integrations/architecture.md) before extending it. `/settings/integrations` is currently a public catalog preview with no personal data or connection actions. WakaTime is the first tested adapter; live OAuth, durable repository/migrations, scheduled jobs, webhooks and habit writeback are not implemented. Do not report mock-repository tests as SQL/RLS evidence. All adapters default off; unsupported providers cannot be enabled just by adding a flag. Secrets/provider calls belong in server-only modules. Preserve provenance, local dates, manual fallback and last successful progress through provider failures. Default imported/manual overlap is maximum, not addition. No third-party passwords or session cookies. Duolingo/LeetCode need authorization; Fitbit needs Google Health API access review; Anki needs a local bridge.

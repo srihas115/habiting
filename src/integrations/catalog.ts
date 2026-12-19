@@ -1,0 +1,66 @@
+export const providers = [
+  {
+    id: "github",
+    name: "GitHub",
+    method: "OAuth · official API",
+    criterion: "At least 1 contribution per day",
+    status: "planned",
+    note: "Bring your daily coding activity into your habit goals.",
+  },
+  {
+    id: "wakatime",
+    name: "WakaTime",
+    method: "OAuth · official API",
+    criterion: "Code for 60 minutes per day",
+    status: "adapter-ready",
+    note: "Bring your daily coding time into Momentum when private account connections are available.",
+  },
+  {
+    id: "strava",
+    name: "Strava",
+    method: "OAuth · official API",
+    criterion: "Complete 1 workout per day",
+    status: "planned",
+    note: "Keep your running, cycling and workout goals in step with your activities.",
+  },
+  {
+    id: "fitbit",
+    name: "Fitbit",
+    method: "Google Health API · OAuth",
+    criterion: "Walk 8,000 steps per day",
+    status: "review",
+    note: "Bring your steps and activity together. Availability depends on supported Google Health access.",
+  },
+  {
+    id: "anki",
+    name: "Anki",
+    method: "Optional local desktop bridge",
+    criterion: "Review 20 flashcards per day",
+    status: "local-only",
+    note: "Requires Anki and AnkiConnect running locally. Never expose the add-on's port to the internet.",
+  },
+  {
+    id: "duolingo",
+    name: "Duolingo",
+    method: "Unofficial · authorization required",
+    criterion: "Complete 1 lesson per day",
+    status: "blocked",
+    note: "Disabled until permitted access and reliable lesson data are established. No passwords or cookies.",
+  },
+  {
+    id: "leetcode",
+    name: "LeetCode",
+    method: "Unofficial · authorization required",
+    criterion: "Solve 1 problem per day",
+    status: "blocked",
+    note: "Disabled: terms restrict scraping and unattended processes. Written permission is needed before any adapter.",
+  },
+] as const;
+export type ProviderId = (typeof providers)[number]["id"];
+export const statusLabels = {
+  planned: "Planned",
+  "adapter-ready": "Coming soon",
+  review: "Access review needed",
+  "local-only": "Desktop bridge planned",
+  blocked: "Authorization required",
+} as const;

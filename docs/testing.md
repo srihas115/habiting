@@ -74,3 +74,19 @@ Later-phase checklists add private alpha onboarding, two-device sync/rollover, q
 ## Remaining foundation review limits
 
 Keyboard navigation and reduced-motion behavior have browser checks; full assistive-technology review and manual 200% browser zoom remain to be performed. Automated axe checks do not replace a screen-reader audit. Real phone/tablet hardware, Safari and Firefox have not been tested. Environment code uses only explicit public branding; no privileged credentials were configured. The development server started successfully and returned HTTP 200 at http://127.0.0.1:3000. Authentication and a protected hosted preview remain the next Phase 0 tasks, not Phase 1 authorization.
+
+## Integration foundation evidence (2026-12-19)
+
+The suite now has **61 passing unit tests and 15 passing browser tests**. New synthetic tests cover explicit WakaTime date/zone requests, wrong-date/wrong-zone/empty/negative payload rejection, missing data versus explicit zero semantics, private-field minimization, server request settings, error redaction, ownership-before-credential access, retry delays, generation/lease contract behavior, deduplicated replacement totals, mapping thresholds, manual overlap, rollout flags, and credential encryption round-trip/rotation. The production build, lint and strict typecheck pass. Server-only markers remain active in the application; the Node test runner resolves their official empty server entry so pure server logic can be tested without an RSC runtime.
+
+Four added browser cases exercise navigation from the homepage to the integration catalog at 390/1440px in both themes, all seven provider records, honest not-connected states, absence of fake connect/sync controls, no third-party network calls, and axe accessibility checks. Desktop light and mobile dark screenshots were inspected. Generated screenshots/reports stay ignored.
+
+Not tested or implemented: live provider credentials/API responses, managed OAuth/callbacks, applied PostgreSQL RLS/migrations, actual transactional repository, durable queue, scheduler, webhooks, revocation/deletion or habit writeback. The SQL in docs/integrations is a design reference with prerequisites, not an applied migration. These remain explicit activation gates. Do not infer database isolation or successful personal sync from mock-repository tests.
+
+Manual integration review:
+
+- [x] Open Settings → Integrations from the welcome page on mobile/desktop.
+- [x] Verify all seven providers show no connection and no last-success timestamp.
+- [x] Check light/dark appearance, no horizontal overflow and accessible labels.
+- [x] Verify no provider calls occur merely by opening the page.
+- [ ] Before live activation, run the OAuth + real repository + mapping + sync + failure + disconnect/delete vertical slice with two consented test users.

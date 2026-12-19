@@ -109,3 +109,13 @@ There is no Vercel project or preview documented as created yet. No separate VPS
 - [ ] Agent records baseline tests/build and a protected preview before Phase 0 closes.
 
 Account creation, environment values and a preview URL alone do not establish a secure multi-user backend. Phase 2 still implements the actual private habit schema, synchronization and cloud persistence after its own approval. This setup guide adds no new phase approval or paid-service authorization.
+
+## Third-party integration setup (new scope)
+
+See [integration architecture and activation gates](integrations/architecture.md). No provider account is connected by installing the code. The settings catalog is a preview; the WakaTime server adapter is tested with fixtures only.
+
+After managed login and owned habits work, the first live slice needs an owner-controlled WakaTime OAuth app (not a plugin API key), exact callback URLs, required summary scopes, and two consenting test identities. Store the app secret and credential-encryption master key only in server secret storage. The agent will add consumed variable names when OAuth/worker composition exists; `.env.example` intentionally has no unused credential placeholders now. Do not paste tokens, keys, third-party passwords or cookies into chat.
+
+The existing helper accepts a versioned keyring of 32-byte base64 AES keys plus an active key ID; provision/recover/rotate these through the chosen secret manager before saving live tokens. The database stores ciphertext only. RLS migrations and two-user tests must precede any live data import. The SQL under docs/integrations is a design reference with prerequisites, not a ready-to-run migration.
+
+Schedule jobs only after a durable repository and worker identity exist. Configure provider quota budgets and authenticated scheduler access, then test Sync Now, failure preservation, retry deduplication, token refresh, disconnect/revocation and imported-data deletion. GitHub/Strava need separate registered apps and consent reviews. Fitbit's documentation currently directs new work to Google Health API; follow that path rather than assuming legacy API onboarding. LeetCode/Duolingo stay disabled pending permitted access. Anki requires a separate local-only bridge; never open its port publicly.

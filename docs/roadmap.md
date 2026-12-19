@@ -50,3 +50,13 @@ Every phase must include working implementation, relevant automated checks, prev
 ## Current blockers and limitations
 
 Mockup inspection remains unavailable. Auth flows and integration are researched but unproven; no credentials/project were provided. The application runs locally; see docs/testing.md for checks. No hosted preview was created because the connected Vercel account returned no available teams. Owner policy choices are listed in [the proposal](phase-0-plan.md). Additional supplied tool/3D repositories are recorded in [DESIGN.md](../DESIGN.md); none were installed or adopted as new scope.
+
+## Owner-requested third-party integrations (2026-12-19)
+
+New explicit scope: design an extensible integration system now and implement providers incrementally. This does not approve paid accounts, general progression through all phases or public activation.
+
+- Done: seven-provider settings catalog; safe defaults/off gates; normalized evidence/criteria; WakaTime server adapter; sync/repository contracts; retry classification/delay; credential encryption helper; automated synthetic tests.
+- Designed, not deployed: private Supabase tables/RLS, queue/leases, mapping versions, OAuth lifecycle, cache/quota controls, webhook reconciliation, revocation/data deletion. See [integration architecture](integrations/architecture.md).
+- Prerequisites: live managed-auth proof, owned habit storage, executable/reviewed migrations and real SQL isolation tests. No personal connect/sync controls are exposed before these exist.
+- Next vertical slice: OAuth WakaTime connection → owned habit mapping → durable sync → real status/last success → Sync Now → disconnect/delete, then GitHub with correct local-day semantics, Strava, Fitbit/Google Health. Existing GitHub login never automatically grants activity-import consent.
+- Experimental gates: Duolingo/LeetCode disabled without authorization; Anki is optional and local-only. No unsupported provider adapters or password/cookie collection.
