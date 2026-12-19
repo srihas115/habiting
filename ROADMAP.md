@@ -54,6 +54,7 @@ Priority: **P0** correctness/privacy/MVP prerequisite; **P1** next useful improv
 - [ ] **ENH-06 — Habit data export** · **Planned** · P0 · M · depends: MVP-07, MVP-12. Private portable export with dates/settings/provenance; remain available to free users and ship before public launch.
 - [ ] **ENH-07 — Habit data import** · **Planned** · P2 · L · depends: ENH-06, MVP-15. Validate input, preview mappings, preserve dates and deduplicate; no silent destructive overwrite.
 - [ ] **ENH-08 — Accessibility improvements and wider device coverage** · **Planned** · P1 · M · depends: MVP-14. Real assistive-technology review, 200% zoom, Safari/Firefox and physical mobile testing beyond the current Chrome/axe preview checks.
+- [ ] **ENH-09 — Optional streak freezes** · **Deferred** · P2 · L · depends: MVP-12, MVP-15, DEC-08. Duolingo-inspired protection for streak continuity across eligible missed days, after core streak tracking is reliable. A frozen day must remain visibly distinct from a completed day and earn no fabricated habit progress or confirmed abstinence. Preserve actual activity/reset history and distinguish protected continuity from successful-day totals. Decide eligibility, availability, limits and activation rules before implementation; do not consume freezes for integration outages or an unfinished current day. This is later Phase 2 work, not part of the MVP.
 
 **Exit evidence:** historical metrics match authoritative records; schedules/imports do not rewrite past targets; reminders remain optional; export and accessibility checks pass with representative users.
 
@@ -115,6 +116,11 @@ All items are future work. No advertising, billing, subscription, payment accoun
 | DEC-05 | Open    | Define secure local Anki pairing and user-computer-to-backend flow; do not proxy arbitrary localhost/LAN URLs.                                                                                                      |
 | DEC-06 | Open    | Reconcile the new ad-free subscription option with the earlier one-time/no-subscriptions specification; approve actual pricing, billing model and sustainability before implementation.                             |
 | DEC-07 | Open    | Explicitly scope any social/accountability sharing, consent and moderation; this extends the original private-only direction.                                                                                       |
+| DEC-08 | Open    | Agree on streak-freeze eligibility, availability, limits, activation and counting semantics before implementing ENH-09; see the policy questions below.                                                             |
+
+### Streak-freeze policy questions (DEC-08)
+
+Before ENH-09 begins, decide eligible habit/streak types, how freezes become available, inventory/consecutive-day limits, automatic versus manual activation, retrospective use, opt-out, and effects on counts/milestones. Confirmed quit resets must never be hidden by a freeze. Define local-midnight/DST/time-zone behavior, corrections and atomic cross-device consumption; retain actual completion percentages and label protected days separately. No purchase, virtual currency or monetization scheme is approved by this feature request.
 
 Other limitations: the reference mockup was inaccessible; full screen-reader/zoom/real-device/Safari/Firefox reviews are outstanding. Database authorization and live provider correctness remain untested. Tested pure date functions are not an implemented rollover service. Synthetic import tests are not real OAuth/synchronization evidence.
 
@@ -142,6 +148,7 @@ The five-phase structure supersedes the old numbering. Previously approved found
 
 ## Recent roadmap changes
 
+- 2026-12-19: deferred optional streak freezes to Phase 2 (ENH-09), with policy decisions under DEC-08. No freeze behavior implemented.
 - 2026-12-19: adopted the owner's five phases, preserved completed foundation/helper scope, exposed live-backend/provider blockers, and recorded subscription/social decisions without implementing them.
 - 2026-12-19: renamed the app/source repository to `habiting`; published existing code through [PR #1](https://github.com/srihas115/habiting/pull/1).
 - 2026-12-19: added integration architecture, catalog and fixture-tested WakaTime adapter; live integrations remain disabled.
