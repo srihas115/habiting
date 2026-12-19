@@ -19,17 +19,17 @@ Third-party auth also has a Supabase MAU meter beyond the plan allowance: [integ
 
 Other auth options: [Clerk](https://clerk.com/pricing) lists 50,000 monthly retained users on Hobby (not the same unit as MAU), with MFA on Pro; [Cognito](https://aws.amazon.com/cognito/pricing/) lists 10,000 direct/social MAU free in Lite/Essentials, plus messaging charges; [Auth0](https://auth0.com/faq) lists 25,000 MAU free and feature-dependent paid tiers. These quotas alone do not prove the requested email-code flow is free.
 
-Expected small alpha: **$0/month infrastructure target**, conditional on free-tier feature eligibility, provider email delivery and hosting usage terms. Local development requires no cloud bill. A modest paid baseline with Supabase Pro and Vercel Pro is approximately **$50/month**, or **$60/month with another small paid database project**, excluding auth upgrades, domain, email, overages and taxes. If Descope requires Pro, add its quoted cost and revisit the architecture before spending. A $9.99 lifetime purchase cannot be assumed to cover ongoing costs; monetization remains Phase 9.
+Expected small alpha: **$0/month infrastructure target**, conditional on free-tier feature eligibility, provider email delivery and hosting usage terms. Local development requires no cloud bill. A modest paid baseline with Supabase Pro and Vercel Pro is approximately **$50/month**, or **$60/month with another small paid database project**, excluding auth upgrades, domain, email, overages and taxes. If Descope requires Pro, add its quoted cost and revisit the architecture before spending. A $9.99 lifetime purchase cannot be assumed to cover ongoing costs; monetization is Phase 4, with the payment model still an open decision in ROADMAP.md.
 
 ## Environment strategy
 
 - Local: pinned Node LTS and npm lockfile; local Supabase via CLI/Docker when DB work begins; synthetic data and a development auth project.
-- Preview/staging: isolated database and auth project/configuration; protected previews with synthetic/tester-approved data. No production credentials or payment keys. Require a tester allowlist once Phase 2 opens alpha.
+- Preview/staging: isolated database and auth project/configuration; protected previews with synthetic/tester-approved data. No production credentials or payment keys. Require a tester allowlist when the Phase 1 MVP is ready for private alpha.
 - Production: separate secrets, provider application, database, OAuth callbacks, domain and verified sender. Provision only with an approved release/budget.
 
 Node 24.22.0 and exact package versions are pinned; README.md documents working scripts. `.env.example` contains only the consumed foundation variables. Validate server and public configuration separately with Zod when integration begins; fail clearly and redact errors. No service-role key in browser bundles. Do not add unused provider secrets to the local environment just to satisfy a placeholder.
 
-Preview strategy: deploy the passing Phase 0 foundation to Vercel after stack review and hosting/project access are established; choose actual available access protection before claiming the preview is private. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
+Preview strategy: deploy the passing MVP foundation to Vercel after stack review and hosting/project access are established; choose actual available access protection before claiming the preview is private. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
 
 ## Git and release workflow
 

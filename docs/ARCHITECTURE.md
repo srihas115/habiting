@@ -1,6 +1,16 @@
-# Architecture proposal
+# habiting architecture
 
-Status: design only, pending owner review and authentication proof. No schema below has been applied.
+Last updated: 2026-12-19. Canonical system architecture guide; feature status and dependencies live in [ROADMAP.md](../ROADMAP.md). The frontend foundation and integration helpers are implemented. Database/authentication/persistence workflows below are proposed; no schema below has been applied and no private backend exists.
+
+## Implemented system
+
+The current Next.js app renders a welcome page and a public integration catalog preview. `src/config` validates foundation configuration and centralizes branding; `src/components` provides browser-local theme controls; `src/domain` implements tested proportional scoring and date utilities. `src/integrations` and `src/server/integrations` provide the fixture-tested import model and WakaTime adapter, not live user synchronization. See [integration boundaries and limitations](INTEGRATIONS.md).
+
+Current stack: Next.js App Router, React, strict TypeScript, Tailwind semantic CSS, Tabler Icons, next-themes and Zod. Vitest and Playwright/axe cover the implemented scope; see [README](../README.md) for pinned versions/commands and [testing](testing.md) for evidence. No auth SDK, Supabase client/migration, durable repository, scheduler or private application route is implemented. Metadata excludes the preview from indexing.
+
+## Proposed private backend
+
+The remaining sections describe the target architecture, not working deployed controls. Their implementation belongs to the corresponding MVP and later roadmap items. The stack direction is approved for evaluation; the managed-auth provider remains provisional until the real proof passes.
 
 ## Boundaries
 
@@ -8,7 +18,7 @@ One Next.js App Router app contains pages, accessible components, Route Handlers
 
 Request path: UI → validated API command → provider-verified identity → application user mapping → PostgreSQL transaction under the user's RLS context → authoritative result. Route Handlers provide an eventual native-compatible API; server components/actions may call the same services. No duplicated scoring or authorization rules.
 
-Start Phase 1 with an explicitly labeled browser-local prototype adapter using synthetic/user-entered local data. It is not cloud sync. Phase 2 replaces the adapter with authenticated API commands. Use component state initially; add TanStack Query when server state exists. Start cross-device sync with focus/reconnect refetch plus short polling while visible; introduce authenticated Realtime only if needed. Do not cache private responses in shared/CDN caches.
+Within Phase 1, a small explicitly labeled browser-local habit prototype may precede cloud persistence if separately scoped. It is not cloud sync. The MVP still requires authenticated backend persistence before the phase is complete. Use component state initially; add TanStack Query when server state exists. Start cross-device sync with focus/reconnect refetch plus short polling while visible; introduce authenticated Realtime only if needed. Do not cache private responses in shared/CDN caches.
 
 ## Identity and RLS
 
@@ -16,9 +26,9 @@ Application user IDs are UUIDs independent of provider subjects. External subjec
 
 Prove Supabase's supported custom OIDC/provider integration before selecting Descope. Verify discovery, signing algorithm, trusted issuer/audience, token role, expiry and claims with established SDKs. RLS resolves `auth.jwt()` issuer/subject to the internal profile and requires the agreed completed-login assurance. Own-profile SELECT uses a direct issuer/subject match; other tables reference that mapping, avoiding recursive profile policies. Profile creation is a trusted idempotent operation; clients cannot edit identity or role columns. All policies default deny and specify both USING and WITH CHECK.
 
-If supported token trust cannot enforce the complete flow, stop selection and revisit the provider. Do not solve it by granting normal requests a service-role key, implementing custom sessions, or minting application JWTs. [Authentication proof](authentication.md) is a Phase 0 gate.
+If supported token trust cannot enforce the complete flow, stop selection and revisit the provider. Do not solve it by granting normal requests a service-role key, implementing custom sessions, or minting application JWTs. [Authentication proof](authentication.md) is an MVP prerequisite (formerly a Phase 0 gate).
 
-## Initial tables (Phase 2)
+## Proposed initial tables (Phase 1 MVP)
 
 | Table                  | Key fields and invariants                                                                                                                                                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,20 +43,20 @@ If supported token trust cannot enforce the complete flow, stop selection and re
 
 Each child uses composite foreign keys `(parent_id,user_id)` referencing an equally owned parent; a valid foreign ID must not bypass ownership. Index owner/date and parent/date access paths. Targets are positive integers, booleans require target 1, and progress has `0 <= progress_count <= target_snapshot`. Validation and DB constraints both apply. Historical intervals resolve targets and eligibility even when no progress row was ever written. Store type/unit history so changing a checkbox into a counter does not reinterpret old data. Snapshots are server-controlled and match the selected history version. Restoring a habit opens a new active interval; archive gaps remain excluded.
 
-Do not create zero rows for every user at midnight. Reads expand eligible dates from history and left join progress, treating eligible missing rows as zero. UTC timestamps do not replace local-date keys. Proposed next-day settings edits and zone-change behavior are in [requirements](requirements.md).
+Do not create zero rows for every user at midnight. Reads expand eligible dates from history and left join progress, treating eligible missing rows as zero. UTC timestamps do not replace local-date keys. Approved next-day target/archive settings edits and zone-change behavior are in [requirements](requirements.md).
 
-## Mutation protocol (Phase 2)
+## Proposed mutation protocol (Phase 1 MVP)
 
 Counter command: habit ID, expected displayed date, delta +1/-1, and stable request UUID. The server derives identity and date, rejects stale-date commands with the new date, validates eligibility, and transactionally locks the habit/day state. Materialize the day record if absent using the authoritative dated settings, deduplicate the request, apply a clamped atomic delta, increment version, persist the receipt, and return confirmed count/target/date. A receipt conflict with a different payload is rejected. Concurrent commands with different IDs both apply within target bounds; duplicate IDs apply once.
 
 Checkbox commands set an explicit desired state, with version conflict detection; a retry is not a toggle. Edit/archive commands lock the same parent and append settings intervals transactionally. RPCs prefer invoker rights so RLS still applies; any necessary definer function needs narrow grants, fixed search_path and explicit identity checks.
 
-The UI serializes rapid commands per habit locally, optimistically recomputes score, and reconciles authoritative versions. Failed requests retain a clear retry/error state, never silently disappear. Refetch after uncertain outcomes before replaying the same request ID. No offline write queue before Phase 6. Receipt retention must exceed the supported retry window; never replay an expired receipt as a fresh command.
+The proposed tracking UI must serialize rapid commands per habit locally, optimistically recompute score, and reconcile authoritative versions. Failed requests must retain a clear retry/error state rather than silently disappearing. Refetch after uncertain outcomes before replaying the same request ID. Offline write queues belong to Phase 5 PWA work, after explicit conflict/privacy design. Receipt retention must exceed the supported retry window; never replay an expired receipt as a fresh command.
 
 ## Later schema additions (create only in the named phase)
 
-Phase 3: `quit_streaks` (owner/name/start instant/local date), `streak_settings_history` (dated mode/active intervals), `streak_events` (UTC event, immutable local date/zone, optional private note, request ID), `streak_checkins` (unique streak/date projection with correction state), and `achievements` (owner/entity/milestone/achieved date with uniqueness). Composite ownership FKs apply throughout. Check-in uniqueness survives correction; correction updates the projection with an audit event. Resets append events; multiple same-date resets yield one reset-day outcome. Keep mode changes dated and derive longest/current periods from history. Future-start timestamps are rejected.
+Phase 1 MVP quit/history work: `quit_streaks` (owner/name/start instant/local date), `streak_settings_history` (dated mode/active intervals), `streak_events` (UTC event, immutable local date/zone, optional private note, request ID), `streak_checkins` (unique streak/date projection with correction state), and `achievements` (owner/entity/milestone/achieved date with uniqueness). Composite ownership FKs apply throughout. Check-in uniqueness survives correction; correction updates the projection with an audit event. Resets append events; multiple same-date resets yield one reset-day outcome. Keep mode changes dated and derive longest/current periods from history. Future-start timestamps are rejected.
 
-Phase 4 derives analytics rather than storing an independent truth. Build views/functions that preserve caller RLS; avoid definer views leaking other users' aggregates. Achievement history survives resets but deliberate tracker/account deletion follows deletion policy.
+Phase 2 derives analytics rather than storing an independent truth. Build views/functions that preserve caller RLS; avoid definer views leaking other users' aggregates. Achievement history survives resets but deliberate tracker/account deletion follows deletion policy.
 
-Phase 9 adds entitlements, trials, purchases, and webhook receipts. No billing tables or SDKs now.
+Phase 3 adds the integration storage described in [INTEGRATIONS.md](INTEGRATIONS.md). Phase 4 may add entitlements/purchases and payment webhook receipts only after the monetization decision and implementation approval. No billing tables or SDKs exist now; do not assume a trial or subscription model.

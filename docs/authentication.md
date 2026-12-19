@@ -1,6 +1,6 @@
 # Authentication evaluation
 
-Research date: 2026-12-19. Documentation evidence is not a completed proof of concept. No provider account, credentials, Google OAuth project, or test tenant has been provisioned in this planning turn.
+Research date: 2026-12-19. Current milestone organization: [ROADMAP.md](../ROADMAP.md). Documentation evidence is not a completed proof of concept. No provider account, credentials, Google OAuth project, or test tenant has been provisioned in this planning turn.
 
 ## Recommendation and comparison
 
@@ -22,9 +22,9 @@ All candidates offer Google, password and provider-managed recovery paths, but s
 
 Supabase documents native integrations for Clerk, Auth0 and Cognito, plus [custom OIDC token trust](https://supabase.com/docs/guides/auth/third-party/overview). That does not establish that a particular Descope token/project works. Prove asymmetric signing, discovery, issuer/audience validation, authenticated role mapping, and a string subject before writing policies. Verify whether the required custom OIDC capabilities need a paid plan. Descope also has an [external-token connector](https://docs.descope.com/connectors/connector-configuration-guides/token); this is a different architecture and is not assumed approved or required.
 
-Descope's [React Native quickstart](https://docs.descope.com/getting-started/react-native) documents Expo development builds; its native SDK does not load in Expo Go. [Mobile session management](https://docs.descope.com/sessions/management/mobile) documents platform secure storage. This establishes a future integration path, not tested native interoperability. Clerk has an Expo SDK; Supabase supports React Native; Cognito and Auth0 have mobile integration paths. Actual deep links and session restoration are Phase 8 work.
+Descope's [React Native quickstart](https://docs.descope.com/getting-started/react-native) documents Expo development builds; its native SDK does not load in Expo Go. [Mobile session management](https://docs.descope.com/sessions/management/mobile) documents platform secure storage. This establishes a future integration path, not tested native interoperability. Clerk has an Expo SDK; Supabase supports React Native; Cognito and Auth0 have mobile integration paths. Actual deep links and native session restoration are Phase 5 work.
 
-## Small live proof of concept (remaining Phase 0 work)
+## Small live proof of concept (Phase 1 prerequisite; formerly Phase 0)
 
 Use a separate owner-controlled free development project, two synthetic users and only a private `auth_probe` table. No real habit data. Export sanitized configuration and evidence into this document. Timebox the first candidate to one focused spike; an unresolved integration is a blocker, not a reason to build custom authentication.
 
@@ -38,4 +38,4 @@ Use a separate owner-controlled free development project, two synthetic users an
 8. Verify sign-out, remote revocation and token expiry. Document any still-valid access-token window and apply short lifetime/managed session checks where required. Do not promise instantaneous revocation without evidence.
 9. Record dashboard rate limits, brute-force protection, email provider restrictions, custom domains, free-tier constraints, browser cookie behavior and mobile SDK route. Keep token contents/credentials out of evidence.
 
-Pass: all access and recovery cases above work under the approved policy and available budget; protected preview evidence is recorded. If credentials/setup are unavailable, mark blocked rather than mocking a successful provider integration. If failed, present supported alternatives for owner choice before Phase 2. Auth selection remains provisional until the spike passes.
+Pass: all access and recovery cases above work under the approved policy and available budget; protected preview evidence is recorded. If credentials/setup are unavailable, mark blocked rather than mocking a successful provider integration. If failed, present supported alternatives for owner choice before adopting or integrating a final provider into the MVP. Auth selection remains provisional until the spike passes.

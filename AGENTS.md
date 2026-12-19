@@ -1,6 +1,14 @@
 # habiting agent entry point
 
-Read [CLAUDE.md](CLAUDE.md) for shared project guidance, then inspect [docs/roadmap.md](docs/roadmap.md) and the working tree for current status. Follow the current user's instructions and recorded phase approvals. Keep shared guidance in CLAUDE.md so different coding agents do not maintain divergent project rules.
+Read [CLAUDE.md](CLAUDE.md) for shared project guidance, then inspect [ROADMAP.md](ROADMAP.md) and the working tree for current status. Follow the current user's instructions and recorded phase approvals. Keep shared guidance in CLAUDE.md so different coding agents do not maintain divergent project rules.
+
+## Documentation contract
+
+- [ROADMAP.md](ROADMAP.md) is the sole development-status reference. Use its current five phases; historical Phase 0–10 references do not define current milestones.
+- In the same change as implementing, modifying, deferring or removing a feature, update its roadmap checkbox/status, priority, complexity, dependencies, evidence and limitations. Only mark the exact verified scope complete.
+- Add notable completed changes to [CHANGELOG.md](CHANGELOG.md) under Unreleased; never invent releases, issue numbers, deployments, passing checks or applied migrations.
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md). Keep README setup, [architecture](docs/ARCHITECTURE.md), [integrations](docs/INTEGRATIONS.md), security/testing notes and shared agent guidance aligned when affected.
+- A listed future feature is not implementation approval. Record unresolved subscription/pricing and optional sharing decisions before adopting them; do not activate billing, ads, public access or paid services from roadmap text alone.
 
 ## graphify
 

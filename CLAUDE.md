@@ -2,9 +2,9 @@
 
 ## Start here
 
-Read this file, [README.md](README.md), [docs/roadmap.md](docs/roadmap.md), and the current user's instructions before editing. Inspect the actual working tree and recent commits; do not assume this handoff describes the latest implementation. Preserve unrelated edits.
+Read this file, [README.md](README.md), [ROADMAP.md](ROADMAP.md), and the current user's instructions before editing. Inspect the actual working tree and recent commits; do not assume this handoff describes the latest implementation. Preserve unrelated edits.
 
-Handoff recorded 2026-12-19: the owner explicitly approved the proposed stack and first Phase 0 foundation deliverable ("yea go ahead"), including the flagged next-day target/archive policy. The Next.js welcome page, semantic themes, Tabler icons, strict TypeScript, validation, scoring/date functions, unit/browser tests and CI configuration now exist. Read README.md for runnable commands and docs/testing.md for actual results. Authentication, database migrations, habit logging and cloud persistence do not exist yet. Phase 0 remains open for live authentication proof and protected preview; Phase 1 is not approved. The connected Vercel account returned no teams.
+Handoff recorded 2026-12-19: the owner approved the foundation and separately requested the modular integration foundation. The current five-phase organization in ROADMAP.md supersedes old phase numbers. Phase 1 MVP is at the foundation stage: Next.js preview, themes, validation, scoring/date utilities, integration helpers/tests and CI configuration exist. Accounts, habit logging, applied migrations, cloud persistence and live provider connections do not exist. The auth proof and protected preview remain MVP prerequisites; no phase is complete. The last Vercel discovery returned no teams. Do not infer implementation approval for all roadmap items from this documentation request.
 
 Update this status and the roadmap when actual work or approvals change. Never claim planned checks, integrations, previews, or protections are working without evidence.
 
@@ -20,8 +20,8 @@ Follow [the original specification](docs/product-specification.md) and [product 
 
 ## Read the relevant design documents
 
-- [Phase 0 plan](docs/phase-0-plan.md): proposed stack, first deliverable, policies requiring review.
-- [Architecture](docs/architecture.md): proposed tables, dated configuration, mutation protocol and identity mapping.
+- [Historical foundation plan](docs/phase-0-plan.md): proposed stack, first deliverable, policies requiring review.
+- [Architecture](docs/ARCHITECTURE.md): proposed tables, dated configuration, mutation protocol and identity mapping.
 - [Authentication](docs/authentication.md): evidence, caveats and live proof checklist; provider selection is provisional.
 - [Backend setup](docs/backend-setup.md): owner actions versus agent implementation, environment values and readiness checks.
 - [Testing](docs/testing.md), [security](docs/security.md), [development and costs](docs/development.md).
@@ -55,6 +55,10 @@ Use atomic bounded deltas and idempotency receipts for counter retries; explicit
 
 Secrets belong in ignored local environment files or scoped host/provider secrets, never in code, chat output, logs, screenshots, tests or commits. Only explicitly public configuration gets a `NEXT_PUBLIC_` prefix. Do not request that the owner paste secrets into chat. Keep local, staging and production separate. Do not log private habit names, streak names, reflections or tokens; do not enable session replay or private-data ad targeting.
 
+## Living documentation
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). [ROADMAP.md](ROADMAP.md) owns development status; [CHANGELOG.md](CHANGELOG.md) owns completed change/release history; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) own current technical designs. Legacy doc paths are pointers, not alternate authorities. Update affected docs in the same change as implementation, modification, deferral or removal. Include honest checkbox/status/priority/complexity/dependencies and real evidence/links; never invent a release, issue, deployment or passing check. Subscription versus one-time Premium and optional social sharing remain open roadmap decisions. No speculative feature is authorized merely by being listed.
+
 ## Workflow and verification
 
 Runnable scripts and CI configuration exist; see README.md and package.json. Do not invent successful npm/test/build or hosted CI output. Run the checks appropriate to each change and report actual evidence plus remaining limitations.
@@ -75,4 +79,4 @@ Owner instruction: when the user types `/graphify`, read and follow the installe
 
 ## New scope: third-party integrations
 
-The owner requested modular third-party habit synchronization on 2026-12-19. Read [docs/integrations/architecture.md](docs/integrations/architecture.md) before extending it. `/settings/integrations` is currently a public catalog preview with no personal data or connection actions. WakaTime is the first tested adapter; live OAuth, durable repository/migrations, scheduled jobs, webhooks and habit writeback are not implemented. Do not report mock-repository tests as SQL/RLS evidence. All adapters default off; unsupported providers cannot be enabled just by adding a flag. Secrets/provider calls belong in server-only modules. Preserve provenance, local dates, manual fallback and last successful progress through provider failures. Default imported/manual overlap is maximum, not addition. No third-party passwords or session cookies. Duolingo/LeetCode need authorization; Fitbit needs Google Health API access review; Anki needs a local bridge.
+The owner requested modular third-party habit synchronization on 2026-12-19. Read [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) before extending it. `/settings/integrations` is currently a public catalog preview with no personal data or connection actions. WakaTime is the first tested adapter; live OAuth, durable repository/migrations, scheduled jobs, webhooks and habit writeback are not implemented. Do not report mock-repository tests as SQL/RLS evidence. All adapters default off; unsupported providers cannot be enabled just by adding a flag. Secrets/provider calls belong in server-only modules. Preserve provenance, local dates, manual fallback and last successful progress through provider failures. Default imported/manual overlap is maximum, not addition. No third-party passwords or session cookies. Duolingo/LeetCode need authorization; Fitbit needs Google Health API access review; Anki needs a local bridge.

@@ -1,6 +1,6 @@
 # Security model
 
-Proposed requirements, not verified protections in an existing application. The live authentication/authorization proof remains a Phase 0 exit gate.
+Proposed requirements, not verified protections in an existing application. The live authentication/authorization proof remains a Phase 1 MVP prerequisite.
 
 ## Authentication and authorization
 
@@ -24,4 +24,4 @@ No advertising scripts on private dashboards; no targeting using tracking behavi
 
 ## Required evidence
 
-Two separate user sessions must fail cross-account SELECT/INSERT/UPDATE/DELETE, forged-parent references, RPC/aggregate reads, and unauthorized event/attachment operations. Anonymous, expired, incomplete-login and wrong-environment sessions fail private access. Keep sanitized test output in CI; never print raw tokens. Restrict alpha to consenting testers; public multi-user release requires isolation evidence. Production backup/restore rehearsal and retention policy are Phase 7 gates.
+Two separate user sessions must fail cross-account SELECT/INSERT/UPDATE/DELETE, forged-parent references, RPC/aggregate reads, and unauthorized event/attachment operations. Anonymous, expired, incomplete-login and wrong-environment sessions fail private access. Keep sanitized test output in CI; never print raw tokens. Restrict alpha to consenting testers; public multi-user release requires isolation evidence. Production backup/restore rehearsal and retention policy are public-release gates (Phase 4 growth; verify backups before storing important live data).

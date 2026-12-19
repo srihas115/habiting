@@ -1,12 +1,12 @@
 # Backend setup guide for the owner and future agent
 
-Written 2026-12-19. No cloud resources have been created or verified. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
+Written 2026-12-19. [ROADMAP.md](../ROADMAP.md) defines the current five phases; references to the original foundation proof correspond to current Phase 1 MVP prerequisites. No cloud resources have been created or verified. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
 
 ## What you need now
 
 For the first local foundation, **no hosted backend is required**. The owner approved the stack and foundation on 2026-12-19. The scaffold now runs with `npm ci` and `npm run dev`; see [README.md](../README.md). No environment values are required for the local welcome page.
 
-For the remaining Phase 0 authentication proof, you will need owner-controlled development resources: a Supabase project, a managed-auth development project (Descope first, provisionally), and two synthetic test accounts you control. Existing accounts can be reused, but use a new isolated project for habiting rather than the reference app's database. Choose free tiers only if their actual feature limits support the proof; do not add a card or upgrade just to unblock an unverified integration.
+For the Phase 1 authentication proof, you will need owner-controlled development resources: a Supabase project, a managed-auth development project (Descope first, provisionally), and two synthetic test accounts you control. Existing accounts can be reused, but use a new isolated project for habiting rather than the reference app's database. Choose free tiers only if their actual feature limits support the proof; do not add a card or upgrade just to unblock an unverified integration.
 
 You do not need to rent a server, deploy a separate backend service, buy a domain, configure Stripe, or set up native apps for this step. Next.js handles the application API; Supabase hosts PostgreSQL; the selected managed provider handles sign-in. A domain and verified production email sender can wait until the relevant deployment/email review.
 
@@ -106,13 +106,13 @@ There is no Vercel project or preview documented as created yet. No separate VPS
 - [ ] Configure Google OAuth test access if the selected connection requires it.
 - [ ] Confirm two synthetic test users and successful verification/recovery email delivery.
 - [ ] Agent records a passing managed-flow/RLS proof and concrete limitations.
-- [ ] Agent records baseline tests/build and a protected preview before Phase 0 closes.
+- [ ] Agent records baseline tests/build and a protected preview before the MVP foundation gate closes.
 
-Account creation, environment values and a preview URL alone do not establish a secure multi-user backend. Phase 2 still implements the actual private habit schema, synchronization and cloud persistence after its own approval. This setup guide adds no new phase approval or paid-service authorization.
+Account creation, environment values and a preview URL alone do not establish a secure multi-user backend. Phase 1 still implements the actual private habit schema, synchronization and cloud persistence after its own approval. This setup guide adds no new phase approval or paid-service authorization.
 
 ## Third-party integration setup (new scope)
 
-See [integration architecture and activation gates](integrations/architecture.md). No provider account is connected by installing the code. The settings catalog is a preview; the WakaTime server adapter is tested with fixtures only.
+See [integration architecture and activation gates](INTEGRATIONS.md). No provider account is connected by installing the code. The settings catalog is a preview; the WakaTime server adapter is tested with fixtures only.
 
 After managed login and owned habits work, the first live slice needs an owner-controlled WakaTime OAuth app (not a plugin API key), exact callback URLs, required summary scopes, and two consenting test identities. Store the app secret and credential-encryption master key only in server secret storage. The agent will add consumed variable names when OAuth/worker composition exists; `.env.example` intentionally has no unused credential placeholders now. Do not paste tokens, keys, third-party passwords or cookies into chat.
 

@@ -1,6 +1,8 @@
 # Testing strategy and manual checklists
 
-Current evidence (2026-12-19): approved Phase 0 foundation implemented. Local production build, strict typecheck and lint pass; **31 Vitest tests and 11 Playwright tests pass**. Browser checks used installed Chrome on macOS against the real local production server, at 320/390/768/1440px in light and dark system modes. Each responsive case runs axe; no violations remain. Theme selection/reload/system-change behavior, reduced motion, keyboard skip navigation, section navigation, and 404 recovery also pass. Desktop light and mobile dark screenshots were visually inspected.
+Latest recorded application evidence: **61 unit tests and 15 browser tests**, plus format/lint/typecheck/production build, as recorded in the integration/rename sections below. No application checks were rerun for the documentation-only roadmap reorganization. Current phases: [ROADMAP.md](../ROADMAP.md).
+
+Historical foundation evidence (2026-12-19): approved Phase 0 foundation implemented. Local production build, strict typecheck and lint pass; **31 Vitest tests and 11 Playwright tests pass**. Browser checks used installed Chrome on macOS against the real local production server, at 320/390/768/1440px in light and dark system modes. Each responsive case runs axe; no violations remain. Theme selection/reload/system-change behavior, reduced motion, keyboard skip navigation, section navigation, and 404 recovery also pass. Desktop light and mobile dark screenshots were visually inspected.
 
 These are foundation checks, not evidence of authentication, RLS, tracking persistence, synchronization or actual iOS/Android behavior. Those features do not exist yet. The renamed source branch has now been pushed; hosted GitHub Actions is tracked separately from the local results below. No protected preview exists: Vercel discovery returned no teams. Live auth proof requires isolated development resources; see [backend setup](backend-setup.md).
 
@@ -37,7 +39,7 @@ Use close-to comparisons for floating values and exact count/date assertions. Ad
 
 Test Chicago/New York/Kolkata and a date-line crossing; local midnight while open, background-tab resume, reopening next day, offline overnight, spring/fall DST and leap day. Calendar arithmetic must not divide elapsed milliseconds by 24 hours. Zone changes retain historical date/zone/settings and reuse records on revisited dates. Stale-date requests receive a clear conflict result.
 
-Phase 3 tests: automatic start at zero, calendar boundary advancement, future-start rejection, manual first/duplicate check-in, yesterday success with today pending, complete missed day, correction, multi-reset date, preserved best/milestones, archive/restore, and dated mode changes. Unknown data never becomes confirmed relapse. Reset periods and achievements must survive a new run.
+MVP quit/history tests: automatic start at zero, calendar boundary advancement, future-start rejection, manual first/duplicate check-in, yesterday success with today pending, complete missed day, correction, multi-reset date, preserved best/milestones, archive/restore, and dated mode changes. Unknown data never becomes confirmed relapse. Reset periods and achievements must survive a new run.
 
 ## Auth, database and sync
 
@@ -57,7 +59,7 @@ With two simultaneous sessions at count 1 and target 3, distinct +1 requests res
 - [ ] Inspect client build for privileged credentials; staging uses separate projects.
 - [ ] Record protected preview URL and real auth-probe results; review with owner.
 
-## Phase 1 manual acceptance (pending approval/implementation)
+## Habit-tracking manual acceptance (MVP; pending scoped implementation)
 
 - [ ] At 320/390/768/1440px, logging is reachable without overflow or hidden controls.
 - [ ] Each increment changes both individual and overall fractional progress immediately.
@@ -73,7 +75,7 @@ Later-phase checklists add private alpha onboarding, two-device sync/rollover, q
 
 ## Remaining foundation review limits
 
-Keyboard navigation and reduced-motion behavior have browser checks; full assistive-technology review and manual 200% browser zoom remain to be performed. Automated axe checks do not replace a screen-reader audit. Real phone/tablet hardware, Safari and Firefox have not been tested. Environment code uses only explicit public branding; no privileged credentials were configured. The development server started successfully and returned HTTP 200 at http://127.0.0.1:3000. Authentication and a protected hosted preview remain the next Phase 0 tasks, not Phase 1 authorization.
+Keyboard navigation and reduced-motion behavior have browser checks; full assistive-technology review and manual 200% browser zoom remain to be performed. Automated axe checks do not replace a screen-reader audit. Real phone/tablet hardware, Safari and Firefox have not been tested. Environment code uses only explicit public branding; no privileged credentials were configured. The development server started successfully and returned HTTP 200 at http://127.0.0.1:3000. Authentication and a protected hosted preview remain Phase 1 MVP prerequisites; the roadmap organization itself adds no implementation authorization.
 
 ## Integration foundation evidence (2026-12-19)
 

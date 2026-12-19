@@ -1,4 +1,6 @@
-# Phase 0 proposal
+# Historical Phase 0 foundation plan
+
+Current phase organization and status: [ROADMAP.md](../ROADMAP.md). This file preserves the initial plan and approval; Phase 0–10 numbers below are historical, not current execution order. Do not infer new scope approvals from renumbering.
 
 Prepared 2026-12-19. Status: stack and first foundation deliverable approved; local foundation implemented; live authentication proof and protected preview pending. No later phase is approved by this document.
 
@@ -24,7 +26,7 @@ The [interactive mockup](https://momentum-habits-srihas.sleek-duck-5426.chatgpt.
 
 ## Simplest viable architecture
 
-One Next.js application with UI, server API, provider-managed authentication, and Supabase PostgreSQL. Keep scoring/date functions independent of React. Use a small repository layer, shared validation, and SQL transactions for mutations. Use CSS transitions first; add animation/chart dependencies only when needed. No microservices, native placeholder apps, payment dependencies, or monorepo tooling yet. See [architecture](architecture.md).
+One Next.js application with UI, server API, provider-managed authentication, and Supabase PostgreSQL. Keep scoring/date functions independent of React. Use a small repository layer, shared validation, and SQL transactions for mutations. Use CSS transitions first; add animation/chart dependencies only when needed. No microservices, native placeholder apps, payment dependencies, or monorepo tooling yet. See [architecture](ARCHITECTURE.md).
 
 Descope is the provisional authentication recommendation because its managed flows can compose password and email verification. Selection depends on proving every-fresh-login enforcement, recovery, secure linking, and Supabase token compatibility on the actual available tier. Supabase Auth is a simpler fallback if the owner accepts a supported different second factor. See [evaluation](authentication.md).
 
