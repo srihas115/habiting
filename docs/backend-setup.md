@@ -6,7 +6,7 @@ Written 2026-12-19. No cloud resources have been created or verified. This is a 
 
 For the first local foundation, **no hosted backend is required**. The owner approved the stack and foundation on 2026-12-19. The scaffold now runs with `npm ci` and `npm run dev`; see [README.md](../README.md). No environment values are required for the local welcome page.
 
-For the remaining Phase 0 authentication proof, you will need owner-controlled development resources: a Supabase project, a managed-auth development project (Descope first, provisionally), and two synthetic test accounts you control. Existing accounts can be reused, but use a new isolated project for Momentum rather than the reference app's database. Choose free tiers only if their actual feature limits support the proof; do not add a card or upgrade just to unblock an unverified integration.
+For the remaining Phase 0 authentication proof, you will need owner-controlled development resources: a Supabase project, a managed-auth development project (Descope first, provisionally), and two synthetic test accounts you control. Existing accounts can be reused, but use a new isolated project for habiting rather than the reference app's database. Choose free tiers only if their actual feature limits support the proof; do not add a card or upgrade just to unblock an unverified integration.
 
 You do not need to rent a server, deploy a separate backend service, buy a domain, configure Stripe, or set up native apps for this step. Next.js handles the application API; Supabase hosts PostgreSQL; the selected managed provider handles sign-in. A domain and verified production email sender can wait until the relevant deployment/email review.
 
@@ -37,7 +37,7 @@ Run `init` once if `supabase/config.toml` does not exist. `start` runs the local
 
 ## 2. Supabase development/staging project
 
-1. Open the [Supabase dashboard](https://supabase.com/dashboard) using your own account. Create/select an organization and a free project named, for example, `momentum-staging`.
+1. Open the [Supabase dashboard](https://supabase.com/dashboard) using your own account. Create/select an organization and a free project named, for example, `habiting-staging`.
 2. Choose a suitable region for the initial testers. Save a strong database password in your password manager; it is separate from app-user passwords and the publishable API key.
 3. Record the project reference, project URL and **publishable** API key from the project connection/API settings. Use this project only for the synthetic proof and later staging data. Do not use the daily-streak-counter project.
 4. Put the URL and publishable key in your ignored `.env.local` only when the integration code is ready. They map to the placeholders below. Database passwords, secret keys and service-role keys are privileged; never expose them in browser variables.
@@ -81,7 +81,7 @@ Once code consumes them, copy `.env.example` to the ignored `.env.local` and rep
 | ------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | APP_ENV                              | `local` for your machine; separate staging/production configuration | Server configuration; validate it                                |
 | APP_ORIGIN                           | Actual local origin, initially proposed as `http://localhost:3000`  | Must match actual app/redirect configuration                     |
-| NEXT_PUBLIC_APP_NAME                 | `Momentum`                                                          | Public branding                                                  |
+| NEXT_PUBLIC_APP_NAME                 | `habiting`                                                          | Public branding                                                  |
 | NEXT_PUBLIC_SUPABASE_URL             | Staging project URL, or local URL when using local stack            | Public; never point previews at production                       |
 | NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Matching project's publishable key                                  | Public; not authorization by itself                              |
 | NEXT_PUBLIC_DESCOPE_PROJECT_ID       | Development Descope project ID                                      | Public identifier, not a management key                          |
@@ -94,7 +94,7 @@ If server-only database/migration/provider-management credentials become necessa
 
 Foundation-session observation: the connected Vercel account returned no available teams. Connect/select your owner-controlled workspace before an agent can verify a deployment target.
 
-Use an owner-controlled Vercel account/project connected to `srihas115/momentum-habits`. Check the current plan's usage terms and available protection before selecting it. Configure Preview environment values with staging resources and exact allowed auth return URLs. Verify actual preview access protection; an unlisted URL is not private. Do not attach production data, production payment credentials or an unapproved paid plan.
+Use an owner-controlled Vercel account/project connected to `srihas115/habiting`. Check the current plan's usage terms and available protection before selecting it. Configure Preview environment values with staging resources and exact allowed auth return URLs. Verify actual preview access protection; an unlisted URL is not private. Do not attach production data, production payment credentials or an unapproved paid plan.
 
 There is no Vercel project or preview documented as created yet. No separate VPS or API-hosting subscription is needed for the proposed stack. Production resources, domain/DNS, verified email delivery and monitoring are later reviewed setup steps; see [costs and deployment strategy](development.md).
 

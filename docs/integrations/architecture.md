@@ -38,7 +38,7 @@ A daily summary is a replacement snapshot keyed by connection+metric+date+zone, 
 
 Preserve manual counts separately from imported evidence. Initial overlap policy is `max(manual, imported)`, capped at target, so someone cannot double count a task they logged manually and later imported. This policy is documented, not hidden summation. Domain counters remain integer; choose canonical seconds for time-based targets to preserve subminute credit, or disclose conversion/rounding when mapping to an existing minute counter. Store raw source value for accurate analytics. Version mapping thresholds and effective dates; edits do not rewrite previous percentages. Support more than one source only after explicit overlap semantics are defined.
 
-Display external streaks as “Reported by [provider]” with timestamp/zone/meaning. Momentum's own streak is derived from dated habit evidence. Never overwrite or claim to verify provider streaks; absence of provider data is unknown. Import correction is a successful source update, not an API outage.
+Display external streaks as “Reported by [provider]” with timestamp/zone/meaning. habiting's own streak is derived from dated habit evidence. Never overwrite or claim to verify provider streaks; absence of provider data is unknown. Import correction is a successful source update, not an API outage.
 
 ## Storage and authorization design
 
@@ -85,6 +85,6 @@ Webhook events enqueue the same reconciliation jobs. Confirm provider-specific c
 | Duolingo | [Terms](https://www.duolingo.com/terms) not retrievable as readable text in this session; no official permission established                                                            | Blocked; no unofficial adapter or scraping                                  |
 | LeetCode | [Terms](https://leetcode.com/terms/) explicitly restrict scraping and unattended processes                                                                                              | Blocked pending explicit authorization; no unofficial adapter               |
 
-Anki needs an opt-in local bridge forwarding numeric review evidence to authenticated Momentum endpoints. AnkiConnect on the user's machine is unreachable from hosted Next.js localhost. Do not open port 8765 to the internet, proxy arbitrary LAN addresses, or ask for session cookies. Define pairing/authentication and exact origins before implementation. The AnkiConnect API key, if configured, stays local.
+Anki needs an opt-in local bridge forwarding numeric review evidence to authenticated habiting endpoints. AnkiConnect on the user's machine is unreachable from hosted Next.js localhost. Do not open port 8765 to the internet, proxy arbitrary LAN addresses, or ask for session cookies. Define pairing/authentication and exact origins before implementation. The AnkiConnect API key, if configured, stays local.
 
 Scalability stays within a modular monolith and durable DB queues initially. Add workers based on measured load. Integrations must not gate privacy/manual tracking/export behind Premium or change provider data use to support targeted ads. Public rollout/monetization requires provider agreement review; no paid services or public activation are included here.

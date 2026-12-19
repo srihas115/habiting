@@ -1,4 +1,4 @@
-# Momentum agent entry point
+# habiting agent entry point
 
 Read [CLAUDE.md](CLAUDE.md) for shared project guidance, then inspect [docs/roadmap.md](docs/roadmap.md) and the working tree for current status. Follow the current user's instructions and recorded phase approvals. Keep shared guidance in CLAUDE.md so different coding agents do not maintain divergent project rules.
 

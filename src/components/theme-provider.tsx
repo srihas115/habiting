@@ -7,7 +7,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
-      storageKey="momentum-theme"
+      storageKey="habiting-theme"
     >
       {children}
     </NextThemeProvider>

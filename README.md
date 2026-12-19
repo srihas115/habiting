@@ -1,8 +1,8 @@
-# Momentum
+# habiting
 
 Make progress visible. Make progress rewarding. Make perfection optional.
 
-Momentum is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
+habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
 **Status: approved Phase 0 foundation implemented.** The welcome page, themes, scoring/date functions, configuration validation and development checks work locally. The page shows explicitly labeled illustrative data. Habit logging, accounts, cloud persistence and authentication are not implemented. Phase 0 remains open until the real authentication proof and protected preview are complete. Phase 1 has not been approved.
 
@@ -60,7 +60,7 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 - [Prioritized backlog and phase gates](docs/roadmap.md)
 - [Testing evidence and manual checklist](docs/testing.md)
 - [Security model](docs/security.md)
-- [Original specification, preserved verbatim](docs/product-specification.md)
+- [Product specification (name updated)](docs/product-specification.md)
 
 ## Deployment and next steps
 

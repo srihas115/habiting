@@ -8,17 +8,17 @@ On 2026-12-19 the owner replied "yea go ahead" to the proposed stack and first f
 
 ## Product understanding
 
-Momentum should let someone record a small action in seconds, see proportional credit immediately, and leave. Positive habits and quitting remain separate experiences under Habits, Quit, Progress, and Profile. A setback preserves previous effort. Privacy, export, and account recovery remain core protections for every user. Daily percentages count partial achievements; fully completed goal counts are a separate metric. Mobile web is a first-class interface, followed by PWA and eventually Expo clients on the same backend.
+habiting should let someone record a small action in seconds, see proportional credit immediately, and leave. Positive habits and quitting remain separate experiences under Habits, Quit, Progress, and Profile. A setback preserves previous effort. Privacy, export, and account recovery remain core protections for every user. Daily percentages count partial achievements; fully completed goal counts are a separate metric. Mobile web is a first-class interface, followed by PWA and eventually Expo clients on the same backend.
 
 ## Reference inspection
 
-The current repository already exists, has an initial commit, and points to the independent `srihas115/momentum-habits` GitHub remote. Reuse it rather than creating a duplicate.
+The current repository already exists, has an initial commit, and points to the independent `srihas115/habiting` GitHub remote. Reuse it rather than creating a duplicate.
 
 Read-only inspection of [daily-streak-counter](https://github.com/srihas115/daily-streak-counter), default branch commit `fc0356b35b95edf90538080dd4dd4cab4ac676fe`, covered its README, repository tree, `src/lib/streaks.ts`, `src/app/[streak]/actions.ts`, and `supabase/schema.sql`.
 
-Useful ideas: IANA zones, explicit local dates, calendar-date arithmetic, pending-today handling, personal best dates, and deterministic milestone selection. The reference preserves yesterday's streak while today's check-in is pending and resets after a complete missed date. Momentum should retain these semantics through event-derived history.
+Useful ideas: IANA zones, explicit local dates, calendar-date arithmetic, pending-today handling, personal best dates, and deterministic milestone selection. The reference preserves yesterday's streak while today's check-in is pending and resets after a complete missed date. habiting should retain these semantics through event-derived history.
 
-The reference is a shareable personal deployment with a site-wide password, slug-based streak records, and server service-role access. Momentum requires private routes, managed individual identities, ownership policies, transactional updates, and full history. Its read/modify/upsert counter pattern is unsuitable for concurrent device updates. Do not copy its password/session infrastructure or public streak model. No source files in the reference repository were changed.
+The reference is a shareable personal deployment with a site-wide password, slug-based streak records, and server service-role access. habiting requires private routes, managed individual identities, ownership policies, transactional updates, and full history. Its read/modify/upsert counter pattern is unsuitable for concurrent device updates. Do not copy its password/session infrastructure or public streak model. No source files in the reference repository were changed.
 
 The [interactive mockup](https://momentum-habits-srihas.sleek-duck-5426.chatgpt.site) could not be retrieved by web access; the browser access host was unavailable. Visual and interaction fidelity remains unverified. Written requirements supply green habit/purple quit accents, desktop sidebar, mobile bottom navigation, calming surfaces, and minimal decoration. Revisit the mockup before the Phase 1 interface review.
 

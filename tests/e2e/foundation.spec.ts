@@ -60,7 +60,7 @@ test("keyboard navigation, reduced motion and section link work", async ({
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await page.getByRole("link", { name: "Meet your momentum" }).click();
+  await page.getByRole("link", { name: "Discover habiting" }).click();
   await expect(page).toHaveURL(/#the-idea$/);
   expect(
     await page.evaluate(
@@ -71,7 +71,7 @@ test("keyboard navigation, reduced motion and section link work", async ({
 test("unknown routes offer a working way home", async ({ page }) => {
   const response = await page.goto("/not-a-page");
   expect(response?.status()).toBe(404);
-  await page.getByRole("link", { name: "Back to Momentum" }).click();
+  await page.getByRole("link", { name: "Back to habiting" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Small steps.",
   );

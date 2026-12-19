@@ -60,3 +60,7 @@ New explicit scope: design an extensible integration system now and implement pr
 - Prerequisites: live managed-auth proof, owned habit storage, executable/reviewed migrations and real SQL isolation tests. No personal connect/sync controls are exposed before these exist.
 - Next vertical slice: OAuth WakaTime connection → owned habit mapping → durable sync → real status/last success → Sync Now → disconnect/delete, then GitHub with correct local-day semantics, Strava, Fitbit/Google Health. Existing GitHub login never automatically grants activity-import consent.
 - Experimental gates: Duolingo/LeetCode disabled without authorization; Anki is optional and local-only. No unsupported provider adapters or password/cookie collection.
+
+## Project rename (2026-12-19)
+
+The owner renamed the project and source repository to lowercase `habiting`. GitHub repository: https://github.com/srihas115/habiting. Brand defaults, package/lockfile, UI copy, theme-storage namespace, integration credential namespace, tests and maintained documentation use the new name. No live integration credentials have been provisioned, so no encrypted data needs migration. The external mockup still uses its original URL; it is reference material, not the current project name. The product specification's name and sample directory were updated by this explicit request; the original attachment remains outside the repository.

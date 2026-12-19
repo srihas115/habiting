@@ -1,12 +1,12 @@
-# Momentum design direction
+# habiting design direction
 
-Selected 2026-12-19 in response to the owner's request for slick, minimalist design. This is an original Momentum adaptation of the [Linear reference](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/linear.app/DESIGN.md) in [VoltAgent's collection](https://github.com/VoltAgent/awesome-design-md). It is inspiration, not affiliation or a replica of Linear. The source describes a marketing site; Momentum is a daily-use product.
+Selected 2026-12-19 in response to the owner's request for slick, minimalist design. This is an original habiting adaptation of the [Linear reference](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/linear.app/DESIGN.md) in [VoltAgent's collection](https://github.com/VoltAgent/awesome-design-md). It is inspiration, not affiliation or a replica of Linear. The source describes a marketing site; habiting is a daily-use product.
 
 ## Direction
 
-Use restrained typography, fine borders, quiet neutral surfaces, and careful alignment. Give progress room to breathe. Keep the percentage visually dominant and the next logging action within reach. Density should support a glance and a tap. Use Tabler outline icons consistently. Preserve Momentum's green habit and purple quit semantics and equally usable light, dark, and system themes.
+Use restrained typography, fine borders, quiet neutral surfaces, and careful alignment. Give progress room to breathe. Keep the percentage visually dominant and the next logging action within reach. Density should support a glance and a tap. Use Tabler outline icons consistently. Preserve habiting's green habit and purple quit semantics and equally usable light, dark, and system themes.
 
-## Proposed Momentum tokens
+## Proposed habiting tokens
 
 These values are starting points for implementation and contrast testing, not claimed to be validated UI. Store tokens in one stylesheet. Do not scatter hex values across components.
 

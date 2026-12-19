@@ -1,8 +1,8 @@
-# MOMENTUM — PRODUCT REQUIREMENTS AND DEVELOPMENT ROADMAP
+# habiting — PRODUCT REQUIREMENTS AND DEVELOPMENT ROADMAP
 
 ## 1. PROJECT OVERVIEW
 
-I want you to help me build a cross-platform habit tracker and addiction-quitting application. The working name of the application is Momentum, although the name and branding should be easy to change later.
+I want you to help me build a cross-platform habit tracker and addiction-quitting application. The working name of the application is habiting, although the name and branding should be easy to change later.
 
 The application should help users improve their lives through two complementary activities:
 
@@ -1043,7 +1043,7 @@ Create a simple onboarding flow.
 
 Example:
 
-"Welcome to Momentum."
+"Welcome to habiting."
 
 "Start with a few small habits. You can always change them later."
 
@@ -1588,7 +1588,7 @@ mobile application is introduced.
 
 Suggested future monorepo structure:
 
-momentum/
+habiting/
   apps/
     web/
     mobile/

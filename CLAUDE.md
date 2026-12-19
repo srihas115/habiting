@@ -1,4 +1,4 @@
-# Momentum — instructions for future coding agents
+# habiting — instructions for future coding agents
 
 ## Start here
 
@@ -8,9 +8,13 @@ Handoff recorded 2026-12-19: the owner explicitly approved the proposed stack an
 
 Update this status and the roadmap when actual work or approvals change. Never claim planned checks, integrations, previews, or protections are working without evidence.
 
+## Naming
+
+The owner renamed the project and GitHub repository to lowercase `habiting` on 2026-12-19. Use https://github.com/srihas115/habiting and the centralized brand default. The old external mockup hostname is a reference URL, not an outdated project identifier.
+
 ## Product and scope
 
-Momentum helps users build positive habits and quit unwanted behaviors. Make small progress visible and rewarding, without guilt or manipulative engagement. The four destinations are Habits, Quit, Progress, Profile. Responsive web comes first, then PWA, then Expo/native after validation.
+habiting helps users build positive habits and quit unwanted behaviors. Make small progress visible and rewarding, without guilt or manipulative engagement. The four destinations are Habits, Quit, Progress, Profile. Responsive web comes first, then PWA, then Expo/native after validation.
 
 Follow [the original specification](docs/product-specification.md) and [product rules](docs/requirements.md). Work in small independently testable phases. Finish authorized work; ask only for unresolved choices or phase transitions required by the owner. Do not repeatedly request approval already given. Do not silently advance phases, create paid services, enable billing/ads, or launch publicly. Record explicit approvals and unresolved decisions in the roadmap, not only chat.
 
@@ -21,7 +25,7 @@ Follow [the original specification](docs/product-specification.md) and [product 
 - [Authentication](docs/authentication.md): evidence, caveats and live proof checklist; provider selection is provisional.
 - [Backend setup](docs/backend-setup.md): owner actions versus agent implementation, environment values and readiness checks.
 - [Testing](docs/testing.md), [security](docs/security.md), [development and costs](docs/development.md).
-- [DESIGN.md](DESIGN.md): Linear-inspired minimalism adapted to Momentum, semantic themes and Tabler Icons.
+- [DESIGN.md](DESIGN.md): Linear-inspired minimalism adapted to habiting, semantic themes and Tabler Icons.
 
 ## Engineering direction
 
@@ -63,7 +67,7 @@ Use short branches, small descriptive commits and PRs for larger changes; keep m
 
 ## References and special trigger
 
-The existing independent remote is `https://github.com/srihas115/momentum-habits`; confirm it before remote writes. `https://github.com/srihas115/daily-streak-counter` is read-only inspiration. Do not modify it or reuse its shared-password/public-streak access model.
+The existing independent remote is `https://github.com/srihas115/habiting`; confirm it before remote writes. `https://github.com/srihas115/daily-streak-counter` is read-only inspiration. Do not modify it or reuse its shared-password/public-streak access model.
 
 The mockup was inaccessible during planning; do not claim it was visually reviewed. Retry access when useful for approved interface work.
 

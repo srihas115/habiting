@@ -27,7 +27,7 @@ export function createCredentialVault(
     z.uuid().parse(userId);
     z.uuid().parse(connectionId);
     return Buffer.from(
-      JSON.stringify(["momentum.integration.v1", userId, connectionId]),
+      JSON.stringify(["habiting.integration.v1", userId, connectionId]),
     );
   }
   return {

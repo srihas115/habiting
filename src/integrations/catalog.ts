@@ -13,7 +13,7 @@ export const providers = [
     method: "OAuth · official API",
     criterion: "Code for 60 minutes per day",
     status: "adapter-ready",
-    note: "Bring your daily coding time into Momentum when private account connections are available.",
+    note: "Bring your daily coding time into habiting when private account connections are available.",
   },
   {
     id: "strava",

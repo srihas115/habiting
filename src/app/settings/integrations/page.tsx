@@ -94,7 +94,7 @@ export default function IntegrationsPage() {
               Connections will use consented access, never your account
               passwords or session cookies. An unavailable service won’t erase
               previous progress. Imported streaks will stay distinct from
-              Momentum’s own streaks.
+              {brand.name}’s own streaks.
             </p>
             <p>
               Manual habit tracking is planned alongside the Habits experience.

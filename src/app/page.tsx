@@ -83,14 +83,14 @@ export default function Home() {
               <h1 id="welcome-heading">
                 Small steps.
                 <br />
-                <span>Real momentum.</span>
+                <span>Lasting habits.</span>
               </h1>
               <p className="hero-description">
                 A calmer space to build good habits, leave old ones behind, and
                 see how far the little things take you.
               </p>
               <a className="primary-link" href="#the-idea">
-                Meet your momentum{" "}
+                Discover habiting{" "}
                 <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
               </a>
               <p className="hero-note">Progress over perfection. Always.</p>

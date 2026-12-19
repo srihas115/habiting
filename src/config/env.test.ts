@@ -6,7 +6,7 @@ describe("environment boundary", () => {
       APP_ENV: "local",
       APP_ORIGIN: "http://localhost:3000",
     });
-    expect(readPublicEnvironment({}).NEXT_PUBLIC_APP_NAME).toBe("Momentum");
+    expect(readPublicEnvironment({}).NEXT_PUBLIC_APP_NAME).toBe("habiting");
   });
   it("requires a valid HTTPS origin for staging and production", () => {
     expect(() => readServerEnvironment({ APP_ENV: "staging" })).toThrow(

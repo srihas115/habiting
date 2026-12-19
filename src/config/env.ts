@@ -29,7 +29,7 @@ const serverSchema = z
     }
   });
 const publicSchema = z.object({
-  NEXT_PUBLIC_APP_NAME: z.string().trim().min(1).max(40).default("Momentum"),
+  NEXT_PUBLIC_APP_NAME: z.string().trim().min(1).max(40).default("habiting"),
 });
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
