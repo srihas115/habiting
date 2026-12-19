@@ -6,11 +6,11 @@ habiting makes incremental effort visible: build positive habits, leave unwanted
 
 ## Current state and evidence
 
-**Phase 1 is in progress at the foundation stage; no phase is complete.** The app runs locally with a responsive welcome page, light/dark/system themes, pure scoring/date utilities, and a public integration catalog preview. There is no working habit entry, account system, applied database schema, private backend, live provider connection, scheduler, or hosted preview. The catalog does not connect accounts or fetch personal activity.
+**Phase 1 is in progress at the foundation stage; no phase is complete.** The app runs locally with a responsive welcome page, light/dark/system themes, pure scoring/date utilities, and a public integration catalog preview. There is no working habit entry, account system, applied database schema, private backend, live provider connection, or scheduler. The foundation is deployed publicly on main; the protected dev deployment is being verified. The catalog does not connect accounts or fetch personal activity.
 
 The most recent recorded local validation passed **61 unit tests, 15 Playwright/axe browser tests, lint, strict TypeScript, formatting, and production build**. This documentation-only change does not constitute a new application test run. See [testing evidence](docs/testing.md).
 
-Source publication: [PR #1 — Publish habiting foundation and integration preview](https://github.com/srihas115/habiting/pull/1) is open, not merged, at the latest inspection. Its latest hosted checks were in progress; do not infer a passing or deployed release from local checks. No feature issues have been created yet; roadmap IDs below are local tracking IDs, not GitHub issue numbers.
+Source publication: [PR #1 — Publish habiting foundation and integration preview](https://github.com/srihas115/habiting/pull/1) was merged normally as `ffc7a02`; the original source branch is preserved and `dev` was created from that merge. Hosted verification for `ffc7a02` passed; a passing check is not a deployment or complete MVP. No feature issues have been created yet; roadmap IDs below are local tracking IDs, not GitHub issue numbers.
 
 ## Status, priority, and dependency conventions
 
@@ -104,19 +104,19 @@ All items are future work. No advertising, billing, subscription, payment accoun
 
 ## Blockers and outstanding decisions
 
-| ID     | Status  | Required resolution / effect                                                                                                                                                                                        |
-| ------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OPS-01 | Blocked | Owner-controlled isolated Supabase/auth development projects and two synthetic identities are not configured. Follow [backend setup](docs/backend-setup.md); store secrets privately.                               |
-| OPS-02 | Blocked | Last Vercel discovery returned no teams; protected hosted preview and deployment configuration are absent. Verify the actual account/project access before retrying. No paid plan or production data is authorized. |
-| OPS-03 | Blocked | No provider OAuth apps, callback configuration, consented accounts, scopes or secret-management keys have been provisioned for live integrations.                                                                   |
-| DEC-01 | Open    | Prove the requested password + email-code fresh-login policy and managed recovery/token trust on a viable tier. Choose a supported alternative only with owner input if the candidate fails.                        |
-| DEC-02 | Open    | Define quit-success denominators and provisional/unknown states before analytics; missing check-in is not confirmed relapse.                                                                                        |
-| DEC-03 | Open    | Define GitHub metric semantics and complete timestamp/local-day coverage before implementing automatic daily contributions.                                                                                         |
-| DEC-04 | Blocked | Establish permitted, authorized Duolingo/LeetCode access before automated requests. No unofficial provider is enabled.                                                                                              |
-| DEC-05 | Open    | Define secure local Anki pairing and user-computer-to-backend flow; do not proxy arbitrary localhost/LAN URLs.                                                                                                      |
-| DEC-06 | Open    | Reconcile the new ad-free subscription option with the earlier one-time/no-subscriptions specification; approve actual pricing, billing model and sustainability before implementation.                             |
-| DEC-07 | Open    | Explicitly scope any social/accountability sharing, consent and moderation; this extends the original private-only direction.                                                                                       |
-| DEC-08 | Open    | Agree on streak-freeze eligibility, availability, limits, activation and counting semantics before implementing ENH-09; see the policy questions below.                                                             |
+| ID     | Status      | Required resolution / effect                                                                                                                                                                 |
+| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OPS-01 | Blocked     | Owner-controlled isolated Supabase/auth development projects and two synthetic identities are not configured. Follow [backend setup](docs/backend-setup.md); store secrets privately.        |
+| OPS-02 | In progress | Main/dev branches and the Hobby project are configured; Production is READY with HTTP 200. Dev Preview verification remains in progress. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).            |
+| OPS-03 | Blocked     | No provider OAuth apps, callback configuration, consented accounts, scopes or secret-management keys have been provisioned for live integrations.                                            |
+| DEC-01 | Open        | Prove the requested password + email-code fresh-login policy and managed recovery/token trust on a viable tier. Choose a supported alternative only with owner input if the candidate fails. |
+| DEC-02 | Open        | Define quit-success denominators and provisional/unknown states before analytics; missing check-in is not confirmed relapse.                                                                 |
+| DEC-03 | Open        | Define GitHub metric semantics and complete timestamp/local-day coverage before implementing automatic daily contributions.                                                                  |
+| DEC-04 | Blocked     | Establish permitted, authorized Duolingo/LeetCode access before automated requests. No unofficial provider is enabled.                                                                       |
+| DEC-05 | Open        | Define secure local Anki pairing and user-computer-to-backend flow; do not proxy arbitrary localhost/LAN URLs.                                                                               |
+| DEC-06 | Open        | Reconcile the new ad-free subscription option with the earlier one-time/no-subscriptions specification; approve actual pricing, billing model and sustainability before implementation.      |
+| DEC-07 | Open        | Explicitly scope any social/accountability sharing, consent and moderation; this extends the original private-only direction.                                                                |
+| DEC-08 | Open        | Agree on streak-freeze eligibility, availability, limits, activation and counting semantics before implementing ENH-09; see the policy questions below.                                      |
 
 ### Streak-freeze policy questions (DEC-08)
 
@@ -147,6 +147,8 @@ For every feature implementation, modification, deferral or removal:
 The five-phase structure supersedes the old numbering. Previously approved foundation work and the explicitly requested integration foundation remain authorized; renumbering does not silently approve all remaining MVP or future work. The former Phase 0 proof/deployment prerequisites now sit in Phase 1; see the historical [foundation approval](docs/phase-0-plan.md). The original longer specification remains historical requirements context, with this roadmap governing current phase organization and open decisions.
 
 ## Recent roadmap changes
+
+- 2026-12-19: inspected TextFitAI and prepared a main/official + dev/Preview deployment plan, preserving `chore/rename-habiting`; owner approved public main/protected dev on free services only; main/dev branches and Production are configured, with dev verification in progress.
 
 - 2026-12-19: deferred optional streak freezes to Phase 2 (ENH-09), with policy decisions under DEC-08. No freeze behavior implemented.
 - 2026-12-19: adopted the owner's five phases, preserved completed foundation/helper scope, exposed live-backend/provider blockers, and recorded subscription/social decisions without implementing them.

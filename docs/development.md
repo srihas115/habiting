@@ -1,6 +1,6 @@
 # Development, costs and release workflow
 
-Planning snapshot: 2026-12-19. USD before taxes, usage and messaging charges. Verify official pricing again before creating services. No cloud purchases, cloud accounts or deployments were created. Local foundation dependencies are now installed and pinned.
+Planning snapshot: 2026-12-19. USD before taxes, usage and messaging charges. Verify official pricing again before creating services. No purchases, upgrades or paid services were activated. The existing Vercel Hobby team now hosts the public foundation; dev Preview verification is in progress. Local foundation dependencies are now installed and pinned.
 
 ## Infrastructure budget
 
@@ -29,12 +29,14 @@ Expected small alpha: **$0/month infrastructure target**, conditional on free-ti
 
 Node 24.22.0 and exact package versions are pinned; README.md documents working scripts. `.env.example` contains only the consumed foundation variables. Validate server and public configuration separately with Zod when integration begins; fail clearly and redact errors. No service-role key in browser bundles. Do not add unused provider secrets to the local environment just to satisfy a placeholder.
 
-Preview strategy: deploy the passing MVP foundation to Vercel after stack review and hosting/project access are established; choose actual available access protection before claiming the preview is private. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
+Preview strategy: the approved foundation uses a single Vercel Hobby project with public main and Standard Protection for Previews; see [deployment evidence](DEPLOYMENT.md). Verify each actual dev deployment before claiming it is ready. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
 
 ## Git and release workflow
+
+The main/official and dev/Preview layout is configured as detailed in [DEPLOYMENT.md](DEPLOYMENT.md). PR #1 is merged; `chore/rename-habiting` remains preserved. Use feature → dev → main PRs for subsequent work.
 
 Keep `main` deployable; use short branches such as `chore/foundation`, `spike/auth-flow`, `feat/habit-scoring`. Small descriptive commits; larger changes use PRs with scope, validation, manual checklist and known limitations. CI gates typecheck, lint, formatting, unit tests and production build; DB and browser checks join when applicable.
 
 Review deployment evidence before merging a phase. Record phase approval in the roadmap; merge does not authorize the next phase. Tag reviewed releases (for example `v0.1.0-alpha.1`) and keep release notes. Use additive database migrations; rehearse on local/staging and plan application rollback before production. Never rewrite unrelated work or push secrets. Provider configuration changes need recorded exports/version references, not just code review.
 
-The original foundation and integration commits are now published with the renamed app on `chore/rename-habiting` in `srihas115/habiting` for review. The GitHub repository and main README were renamed on 2026-12-19. No public deployment has been performed. A local executable app exists. Protected preview deployment remains blocked because the connected Vercel account returned no teams.
+The original foundation and integration commits are published to main through PR #1. The GitHub repository and app were renamed to habiting on 2026-12-19. Initial Production deployment is READY and public HTTP 200; dev verification remains in progress. Vercel connector and CLI access now work. No account/database/live-provider services were provisioned.

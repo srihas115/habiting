@@ -43,7 +43,7 @@ Next.js 16.5.3 App Router, React 19.3.1, strict TypeScript, Tailwind 4, Tabler I
 - `src/config`: configurable brand and separately validated public/server configuration.
 - `src/domain`: framework-independent scoring and local-date functions with unit tests.
 - `tests/e2e`: responsive/theme/accessibility and navigation smoke tests.
-- `.github/workflows/ci.yml`: checks on pushes and pull requests; no automatic public deployment.
+- `.github/workflows/ci.yml`: checks on pushes and pull requests; Vercel Git integration handles deployments separately.
 
 Supabase PostgreSQL and Descope are the approved direction for evaluation, not integrated services. The real authentication proof must pass before a final provider choice. No migration, privileged credential or authentication SDK is needed for this welcome page.
 
@@ -69,9 +69,11 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 
 ## Deployment and next steps
 
-No hosted preview was created: the connected Vercel account returned no available teams during the foundation session. Connect/select an owner-controlled Vercel workspace and configure a protected preview project before deployment. The [backend setup guide](docs/backend-setup.md) covers owner actions. Keep preview/staging and production credentials/data separate. Production launch and paid services require separate approval.
+The official foundation demonstration is live at **[habiting.vercel.app](https://habiting.vercel.app)**. `main` is the Vercel production branch. `dev` uses protected Previews in the same Hobby project; initial dev deployment verification is pending. The original `chore/rename-habiting` branch is preserved.
 
-Next within Phase 1: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks, then protected preview evidence. No cloud privacy or synchronization claims are made yet.
+[Deployment setup and workflow](docs/DEPLOYMENT.md) records project IDs, environment separation, access protection, evidence and agent tooling. Work flows from feature branches into `dev`, then through an approved release PR into `main`. No paid services were activated. The [backend setup guide](docs/backend-setup.md) covers the later account/database proof; the public demonstration needs no backend.
+
+Next within Phase 1: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks. Hosting protection does not implement private application accounts, habit storage or synchronization.
 
 ## Third-party integration foundation
 
