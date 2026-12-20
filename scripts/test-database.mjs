@@ -96,7 +96,9 @@ try {
     "supabase/tests/schema.test.sql",
   ]);
   const assertions = (output.match(/NOTICE:  ok:/g) ?? []).length;
-  if (assertions === 0) throw new Error("Database suite produced no assertions.");
+  if (assertions === 0) {
+    throw new Error("Database suite produced no assertions.");
+  }
   console.log(
     `Database tests passed: ${assertions} assertions (disposable local PostgreSQL).`,
   );
@@ -110,7 +112,9 @@ try {
       await run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"]);
       stopped = true;
     } catch {
-      console.error(`Could not confirm database shutdown; retained ${directory}`);
+      console.error(
+        `Could not confirm database shutdown; retained ${directory}`,
+      );
       process.exitCode = 1;
     }
   }
