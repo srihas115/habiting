@@ -4,22 +4,26 @@ Read [README.md](README.md), [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md) an
 
 ## Development setup
 
-Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the current welcome/catalog preview. Follow [backend setup](docs/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
+Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the current welcome/catalog preview. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
 
 ## Working on a change
+
+Use [the documentation index](docs/README.md) to find product, engineering, operations and archived guides. Keep unit tests beside their source; test-runner configs and browser tests belong under `tests/`. When moving files, update links, config-relative paths, npm commands and ignores together.
 
 - Choose a small, independently useful scope and a short branch. Reference a roadmap ID and real GitHub issue if one exists; do not invent issue numbers or create duplicates merely to fill the roadmap.
 - Inspect the working tree, preserve others' work, and avoid unrelated rewrites. Use descriptive commits and a PR for larger changes. Keep `main` functional; never force-push shared history.
 - Put reusable scoring/date/streak rules in pure domain modules. Keep provider calls, credentials and authorization on the server. Prefer simple existing abstractions over new packages/services without a demonstrated need.
-- Use [DESIGN.md](DESIGN.md), semantic CSS tokens and Tabler Icons. Check mobile/desktop, light/dark/system, keyboard labels/focus, touch targets, empty/loading/error states and reduced motion for UI changes.
+- Use [Design guide](docs/product/design.md), semantic CSS tokens and Tabler Icons. Check mobile/desktop, light/dark/system, keyboard labels/focus, touch targets, empty/loading/error states and reduced motion for UI changes.
 - Add meaningful tests for business rules and risky workflows. Do not add tests that merely mirror a cosmetic edit. A mock repository is not evidence of real PostgreSQL ownership, transactions or OAuth correctness.
-- Follow [architecture](docs/ARCHITECTURE.md), [integrations](docs/INTEGRATIONS.md), [security](docs/security.md) and [product rules](docs/requirements.md). Never infer that design-only schema/security controls exist in production.
+- Follow [architecture](docs/engineering/architecture.md), [integrations](docs/engineering/integrations.md), [security](docs/engineering/security.md) and [product rules](docs/product/requirements.md). Never infer that design-only schema/security controls exist in production.
 
 ## Validation
 
-Run `npm run check` for format/lint/typecheck/unit/build verification when changing application code. For relevant UI/navigation changes, build first, then run `npm run test:e2e` with Playwright Chromium installed; installed Chrome can use `PLAYWRIGHT_CHANNEL=chrome`. The browser suite starts its own port-3000 server, so stop any existing preview first. See [testing instructions and limits](docs/testing.md).
+Run `npm run check` for format/lint/typecheck/unit/build verification when changing application code. For relevant UI/navigation changes, build first, then run `npm run test:e2e` with Playwright Chromium installed; installed Chrome can use `PLAYWRIGHT_CHANNEL=chrome`. The browser suite starts its own port-3000 server, so stop any existing preview first. See [testing instructions and limits](docs/engineering/testing.md).
 
 For documentation-only changes, run formatting, local-link/path validation, and check claims against actual code/history; do not rerun unrelated browser suites without a reason. Report which checks ran, where they ran and what remains unverified. Hosted CI and local results are separate evidence.
+
+For schema/RLS changes, run `npm run test:db` using already installed PostgreSQL tools; see [database tests and staging procedure](docs/operations/database.md). This harness creates only a disposable local cluster and synthetic fixtures. Never run its bootstrap/tests on a hosted project. If tools or execution permissions are missing, report that without installing software, creating credentials or expanding access.
 
 ## Documentation in the same change
 

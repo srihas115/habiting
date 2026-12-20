@@ -6,16 +6,22 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- GitHub Sponsors (`srihas115`) and Buy Me a Coffee (`srihas`) repository funding links, matching TextFitAI, with support links in the README. GitHub display remains pending publication to the default branch and the repository's Sponsorships setting.
+- Version-controlled Supabase MVP/quit/integration storage migrations with RLS, issuer/opaque-subject mapping, same-owner constraints, dated settings and restricted client writes. Trust defaults to deny all; no remote schema/auth changes or provider activation.
+- Disposable local PostgreSQL schema/RLS tests and CI command using installed tools only, plus operator staging instructions. Local SQL execution is blocked by sandbox shared-memory permissions; no SQL pass is claimed.
+
 - Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Production and the protected Git-sourced dev Preview are READY; public routes and the dev sign-in redirect were verified. Added deployment and agent-tooling guidance.
 
 - Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
-- Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.
+- Contribution guide and canonical `docs/engineering/architecture.md` / `docs/engineering/integrations.md` documentation.
 - Next.js/React/TypeScript foundation with pinned dependencies/runtime, Tailwind semantic themes, Tabler Icons, local welcome page, working light/dark/system controls, and fallback pages.
 - Pure proportional scoring/local-date utilities, environment validation, Vitest coverage, Playwright/axe preview checks, and GitHub Actions verification configuration.
 - Seven-provider integration catalog preview; server-only adapter contracts, normalized evidence/criteria and deduplication, safe errors/retry-delay helper, credential-encryption helper, and fixture-tested WakaTime daily summaries.
 - Backend setup, authentication evaluation, proposed database/security designs, testing evidence and AI-agent guidance. Schema references are not applied migrations.
 
 ### Changed
+
+- Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification remains blocked by missing installed dependencies.
 
 - Added optional streak freezes to the deferred Phase 2 roadmap, with eligibility/activation/counting rules left for later review. No streak-freeze functionality is implemented.
 - Renamed app, package/lockfile, branding, namespaces, docs, Git remote and GitHub repository to lowercase `habiting` on 2026-12-19. `main` README is renamed; full app publication is in [PR #1](https://github.com/srihas115/habiting/pull/1), merged as `ffc7a02`.
@@ -31,7 +37,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Compatibility notes
 
 - Browser theme storage and integration credential namespaces changed with the rename. A previous preview theme preference is not migrated. No live integration credentials were stored, so no encrypted-token migration was needed. Reassess migration if such data is introduced later.
-- The canonical roadmap replaces `docs/roadmap.md` as the progress authority. Architecture links use the requested uppercase filename; integrations moved to `docs/INTEGRATIONS.md`.
+- The root `ROADMAP.md` remains the sole progress authority. Grouped documentation now uses lowercase filenames; old redirect paths were removed.
 
 ### Not yet available
 

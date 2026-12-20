@@ -1,6 +1,6 @@
 # Authentication evaluation
 
-Research date: 2026-12-19. Current milestone organization: [ROADMAP.md](../ROADMAP.md). Documentation evidence is not a completed proof of concept. No provider account, credentials, Google OAuth project, or test tenant has been provisioned in this planning turn.
+Research date: 2026-12-19. Current milestone organization: [ROADMAP.md](../../ROADMAP.md). Documentation evidence is not a completed proof of concept. The new [storage migrations](../operations/database.md) deliberately leave `private.auth_trust` empty. Their synthetic claim tests do not prove provider token validation or the completed login sequence; no test claim is an approved production assurance contract. No provider account, credentials, Google OAuth project, or test tenant has been provisioned in this planning turn.
 
 ## Recommendation and comparison
 

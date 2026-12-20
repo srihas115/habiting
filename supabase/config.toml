@@ -1,0 +1,5 @@
+# Local CLI identity only. Never push config/auth settings as part of migrations.
+project_id = "habiting"
+
+[db]
+major_version = 17

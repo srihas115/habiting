@@ -1,6 +1,6 @@
 # Main and dev deployments
 
-Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, preservation of `chore/rename-habiting`, and free services only. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
+Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. The owner subsequently requested deletion if merged; GitHub now lists only `main` and `dev`, so no deletion was necessary. The recorded former head `b7d61dd` is an ancestor of local `main`. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
 
 ## Repository and hosting
 
@@ -9,7 +9,7 @@ Setup recorded 2026-12-19. The owner approved public main, a protected dev Previ
 | Repository            | https://github.com/srihas115/habiting                                                                                                   |
 | Official branch       | `main`                                                                                                                                  |
 | Development branch    | `dev`, initially created at the same merge as main                                                                                      |
-| Preserved source      | `chore/rename-habiting` remains at `b7d61dd0073c5603e87afbac1472c123552a7a5e`, locally and remotely                                     |
+| Source history        | Former `chore/rename-habiting` head `b7d61dd0073c5603e87afbac1472c123552a7a5e` is merged into main; branch is already absent            |
 | Initial publication   | [PR #1](https://github.com/srihas115/habiting/pull/1), merged normally as `ffc7a02293d8da8e6aa8231a02780e2dc540b4cc`                    |
 | Vercel team           | `srihas115-projects` / `team_XUzzJr1KBKS1WSv7hpmbZEZt`                                                                                  |
 | Plan                  | Hobby, verified through authenticated deployment context                                                                                |

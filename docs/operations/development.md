@@ -29,11 +29,11 @@ Expected small alpha: **$0/month infrastructure target**, conditional on free-ti
 
 Node 24.22.0 and exact package versions are pinned; README.md documents working scripts. `.env.example` contains only the consumed foundation variables. Validate server and public configuration separately with Zod when integration begins; fail clearly and redact errors. No service-role key in browser bundles. Do not add unused provider secrets to the local environment just to satisfy a placeholder.
 
-Preview strategy: the approved foundation uses a single Vercel Hobby project with public main and Standard Protection for Previews; see [deployment evidence](DEPLOYMENT.md). Verify each actual dev deployment before claiming it is ready. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
+Preview strategy: the approved foundation uses a single Vercel Hobby project with public main and Standard Protection for Previews; see [deployment evidence](deployment.md). Verify each actual dev deployment before claiming it is ready. Future PR previews use staging resources and explicit OAuth redirect allowlists. Do not allow arbitrary wildcard callbacks. A preview URL is not proof of tester privacy or authorization.
 
 ## Git and release workflow
 
-The main/official and dev/Preview layout is configured as detailed in [DEPLOYMENT.md](DEPLOYMENT.md). PR #1 is merged; `chore/rename-habiting` remains preserved. Use feature → dev → main PRs for subsequent work.
+The main/official and dev/Preview layout is configured as detailed in [Deployment](deployment.md). PR #1 is merged; the original source history remains in `main` and `chore/rename-habiting` is now absent. Use feature → dev → main PRs for subsequent work.
 
 Keep `main` deployable; use short branches such as `chore/foundation`, `spike/auth-flow`, `feat/habit-scoring`. Small descriptive commits; larger changes use PRs with scope, validation, manual checklist and known limitations. CI gates typecheck, lint, formatting, unit tests and production build; DB and browser checks join when applicable.
 
