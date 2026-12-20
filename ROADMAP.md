@@ -10,7 +10,7 @@ habiting makes incremental effort visible: build positive habits, leave unwanted
 
 The most recent recorded local validation passed **61 unit tests, 15 Playwright/axe browser tests, lint, strict TypeScript, formatting, and production build**. This documentation-only change does not constitute a new application test run. See [testing evidence](docs/testing.md).
 
-Source publication: [PR #1 — Publish habiting foundation and integration preview](https://github.com/srihas115/habiting/pull/1) was merged normally as `ffc7a02`; the original source branch is preserved and `dev` was created from that merge. Hosted verification for `ffc7a02` passed; a passing check is not a deployment or complete MVP. No feature issues have been created yet; roadmap IDs below are local tracking IDs, not GitHub issue numbers.
+Source publication: [PR #1 — Publish habiting foundation and integration preview](https://github.com/srihas115/habiting/pull/1) was merged normally as `ffc7a02`; `dev` was created from that merge. The fully merged source branch was subsequently deleted locally and on GitHub at the owner's request; its commits remain in main/dev history. Hosted verification for `ffc7a02` passed; a passing check is not a deployment or complete MVP. No feature issues have been created yet; roadmap IDs below are local tracking IDs, not GitHub issue numbers.
 
 ## Status, priority, and dependency conventions
 
@@ -41,7 +41,7 @@ Priority: **P0** correctness/privacy/MVP prerequisite; **P1** next useful improv
 - [ ] **MVP-14 — Responsive application navigation and accessibility baseline** · **Planned** · P0 · M · depends: MVP-02, MVP-10, MVP-11. Habits/Quit/Progress/Profile desktop sidebar and mobile bottom navigation, keyboard/screen-reader access, touch targets, reduced motion, and useful empty/loading/error states.
 - [ ] **MVP-15 — Reliable persistence and multi-device synchronization** · **Planned** · P0 · L · depends: MVP-05, MVP-07, MVP-10. Server truth, optimistic reconciliation, atomic counters, retry deduplication, focus/reconnect refresh and overnight rollover. Offline writes wait until Phase 5.
 - [ ] **MVP-16 — Private preview deployment and consenting alpha feedback** · **Blocked** · P0 · M · depends: OPS-02, MVP-05–MVP-08, MVP-10–MVP-15. Separate environments, actual access protection, verified isolation, basic private bug reports, manual desktop/mobile review and 3–5 consenting testers. A public launch is a separate release decision.
-- [x] **MVP-17 — Foundation hosting and main/dev environments** · **Completed** · P0 · M · depends: MVP-01, MVP-02. PR #1 merged, original source branch preserved, main/dev configured in one Vercel Hobby project. Production and Git-triggered dev Preview are READY; public `/` and catalog return HTTP 200, dev redirects to Vercel sign-in. Evidence: [deployment guide](docs/DEPLOYMENT.md). This does not complete MVP-16, authentication, RLS or private alpha testing.
+- [x] **MVP-17 — Foundation hosting and main/dev environments** · **Completed** · P0 · M · depends: MVP-01, MVP-02. PR #1 merged, source history retained after the requested branch cleanup, main/dev configured in one Vercel Hobby project. Production and Git-triggered dev Preview are READY; public `/` and catalog return HTTP 200, dev redirects to Vercel sign-in. Evidence: [deployment guide](docs/DEPLOYMENT.md). This does not complete MVP-16, authentication, RLS or private alpha testing.
 
 **Exit evidence:** independent users can authenticate/recover, privately log/correct both tracking types, retain history across midnight and devices, understand starter habits, and use the interface on mobile/desktop in both themes. Relevant tests and protected preview must pass; review actual tester feedback before expanding scope.
 
@@ -148,6 +148,8 @@ For every feature implementation, modification, deferral or removal:
 The five-phase structure supersedes the old numbering. Previously approved foundation work and the explicitly requested integration foundation remain authorized; renumbering does not silently approve all remaining MVP or future work. The former Phase 0 proof/deployment prerequisites now sit in Phase 1; see the historical [foundation approval](docs/phase-0-plan.md). The original longer specification remains historical requirements context, with this roadmap governing current phase organization and open decisions.
 
 ## Recent roadmap changes
+
+- 2026-12-19: updated README deployment links and branch workflow after owner-requested deletion of the fully merged `chore/rename-habiting` branch. No application feature or deployment configuration changed.
 
 - 2026-12-19: inspected TextFitAI and prepared a main/official + dev/Preview deployment plan, preserving `chore/rename-habiting`; owner approved public main/protected dev on free services only; main/dev branches and Production are configured, with both deployments READY and public-route/dev-protection checks verified.
 

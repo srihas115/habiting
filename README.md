@@ -4,7 +4,16 @@ Make progress visible. Make progress rewarding. Make perfection optional.
 
 habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
-**Status: Phase 1 MVP foundations implemented; the MVP is not complete.** The welcome page, themes, scoring/date functions, configuration checks and integration helpers work locally. Habit logging, accounts, authentication, private database storage and live synchronization do not exist yet. [ROADMAP.md](ROADMAP.md) is the central progress reference and uses the current five phases; the older Phase 0 numbering is historical. Existing foundation/integration approvals retain their scope, and this documentation request does not authorize the remaining features.
+**Status: Phase 1 MVP foundations implemented; the MVP is not complete.** The deployed demonstration includes the welcome page, light/dark/system themes and integration catalog. Scoring/date utilities and integration helpers have automated tests. Habit logging, accounts, authentication, private database storage and live synchronization are not implemented. See [ROADMAP.md](ROADMAP.md) for current progress and planned features.
+
+## Deployments
+
+| Environment | Branch | URL                                                                   | Access                          |
+| ----------- | ------ | --------------------------------------------------------------------- | ------------------------------- |
+| Official    | `main` | [habiting.vercel.app](https://habiting.vercel.app)                    | Public foundation demonstration |
+| Development | `dev`  | [Dev preview](https://habiting-git-dev-srihas115-projects.vercel.app) | Vercel sign-in required         |
+
+Both environments use one Vercel Hobby project. No paid services have been activated. Preview access protection is separate from the application's future account system.
 
 ## Run locally
 
@@ -32,7 +41,7 @@ Optionally copy `.env.example` to `.env.local`. `APP_ENV` accepts `local`, `stag
 | `npm run check`                           | Format, lint, typecheck, unit tests and production build |
 | `npm run test:e2e`                        | Playwright against the local production build            |
 
-For browser tests, first run `npm run build` and `npx playwright install chromium`. On Linux, `npx playwright install --with-deps chromium` also installs required system libraries. Then run `npm run test:e2e`; the test runner starts/stops its own loopback server on port 3000, which must be free. Alternatively use your installed Chrome: `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Never point these tests at production accounts. CI checks the same scripts using synthetic/example data only. Hosted CI status is separate from local validation; inspect the actual checks on [PR #1](https://github.com/srihas115/habiting/pull/1).
+For browser tests, first run `npm run build` and `npx playwright install chromium`. On Linux, `npx playwright install --with-deps chromium` also installs required system libraries. Then run `npm run test:e2e`; the test runner starts/stops its own loopback server on port 3000, which must be free. Alternatively use your installed Chrome: `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Never point these tests at production accounts. CI checks the same scripts using synthetic/example data only. Hosted CI status is separate from local validation; see [GitHub Actions](https://github.com/srihas115/habiting/actions).
 
 ## Stack and structure
 
@@ -54,7 +63,7 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 - [Contribution standards](CONTRIBUTING.md)
 - [AI agent instructions](AGENTS.md)
 - [Third-party integration guide](docs/INTEGRATIONS.md)
-
+- [Deployment setup and release workflow](docs/DEPLOYMENT.md)
 - [Owner backend setup checklist](docs/backend-setup.md)
 - [Future coding-agent guide](CLAUDE.md)
 - [Phase 0 plan and approval](docs/phase-0-plan.md)
@@ -67,11 +76,13 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 - [Security model](docs/security.md)
 - [Product specification (name updated)](docs/product-specification.md)
 
-## Deployment and next steps
+## Branch workflow and next steps
 
-The official foundation demonstration is live at **[habiting.vercel.app](https://habiting.vercel.app)**. `main` is the Vercel production branch. `dev` uses protected Previews in the same Hobby project; its stable [dev URL](https://habiting-git-dev-srihas115-projects.vercel.app) is READY and requires Vercel sign-in. The original `chore/rename-habiting` branch is preserved.
+GitHub has two long-lived branches: `main` for official deployments and `dev` for development. Create feature branches from `dev`, open PRs into `dev`, and validate the protected Preview before releasing through a `dev` → `main` PR. Main pushes deploy to Production; dev pushes deploy to Preview. Keep passing CI and review as part of each merge; CI is not currently a hard deployment gate.
 
-[Deployment setup and workflow](docs/DEPLOYMENT.md) records project IDs, environment separation, access protection, evidence and agent tooling. Work flows from feature branches into `dev`, then through an approved release PR into `main`. No paid services were activated. The [backend setup guide](docs/backend-setup.md) covers the later account/database proof; the public demonstration needs no backend.
+The merged `chore/rename-habiting` branch was deleted locally and on GitHub at the owner's request. Its commits remain in the history of `main` and `dev`.
+
+[Deployment setup](docs/DEPLOYMENT.md) records project IDs, environment separation, access protection, verification and agent tooling. The [backend setup guide](docs/backend-setup.md) covers the later account/database proof; the current public demonstration needs no backend credentials.
 
 Next within Phase 1: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks. Hosting protection does not implement private application accounts, habit storage or synchronization.
 

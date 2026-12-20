@@ -1,6 +1,6 @@
 # Main and dev deployments
 
-Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, preservation of `chore/rename-habiting`, and free services only. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
+Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. After both branches were aligned, the owner requested deletion of the fully merged source branch; that cleanup is complete. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
 
 ## Repository and hosting
 
@@ -9,7 +9,7 @@ Setup recorded 2026-12-19. The owner approved public main, a protected dev Previ
 | Repository            | https://github.com/srihas115/habiting                                                                                                   |
 | Official branch       | `main`                                                                                                                                  |
 | Development branch    | `dev`, initially created at the same merge as main                                                                                      |
-| Preserved source      | `chore/rename-habiting` remains at `b7d61dd0073c5603e87afbac1472c123552a7a5e`, locally and remotely                                     |
+| Source history        | Merged history retained in `main`/`dev`; obsolete source branch deleted at the owner's request                                          |
 | Initial publication   | [PR #1](https://github.com/srihas115/habiting/pull/1), merged normally as `ffc7a02293d8da8e6aa8231a02780e2dc540b4cc`                    |
 | Vercel team           | `srihas115-projects` / `team_XUzzJr1KBKS1WSv7hpmbZEZt`                                                                                  |
 | Plan                  | Hobby, verified through authenticated deployment context                                                                                |
@@ -20,7 +20,7 @@ Setup recorded 2026-12-19. The owner approved public main, a protected dev Previ
 | Dev Preview           | https://habiting-git-dev-srihas115-projects.vercel.app — Git-sourced Preview READY; unauthenticated requests redirect to Vercel sign-in |
 | Protection            | Vercel Authentication, `all_except_custom_domains` (Standard Protection)                                                                |
 
-One project handles Production and Preview. TextFitAI was inspected as a reference and left unchanged. No paid plan, trial, domain purchase, custom environment, database, auth service or payment product was activated. Other pre-existing local branches were retained. The release used no force push, reset, rebase or branch deletion.
+One project handles Production and Preview. TextFitAI was inspected as a reference and left unchanged. No paid plan, trial, domain purchase, custom environment, database, auth service or payment product was activated. Other pre-existing local branches were retained. The release used no force push, reset or rebase. The subsequent source-branch deletion removed only its refs, after confirming all commits were merged.
 
 ## Access and environment separation
 
