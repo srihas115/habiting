@@ -6,6 +6,15 @@ habiting is a private habit tracker in development: proportional daily habit pro
 
 **Status: Phase 1 MVP foundations implemented; the MVP is not complete.** The welcome page, themes, scoring/date functions, configuration checks and integration helpers work locally. Version-controlled Supabase tables/RLS and a local SQL test harness now exist; they have not been applied remotely, and the SQL suite is blocked by this sandbox. Habit logging, accounts, authentication and live synchronization do not exist yet. [ROADMAP.md](ROADMAP.md) is the central progress reference and uses the current five phases; the older Phase 0 numbering is historical. Existing foundation/integration approvals retain their scope, and this documentation request does not authorize the remaining features.
 
+## Deployments
+
+| Environment | Branch | URL                                                                   | Access                          |
+| ----------- | ------ | --------------------------------------------------------------------- | ------------------------------- |
+| Official    | `main` | [habiting.vercel.app](https://habiting.vercel.app)                    | Public foundation demonstration |
+| Development | `dev`  | [Dev preview](https://habiting-git-dev-srihas115-projects.vercel.app) | Vercel sign-in required         |
+
+Both environments use one Vercel Hobby project. No paid services have been activated. Preview access protection is separate from the application's future account system.
+
 ## Run locally
 
 Use Node **24.22.0** (see `.nvmrc`) and npm. From this repository:
@@ -33,7 +42,7 @@ Optionally copy `.env.example` to `.env.local`. `APP_ENV` accepts `local`, `stag
 | `npm run check`                           | Format, lint, typecheck, unit tests and production build            |
 | `npm run test:e2e`                        | Playwright against the local production build                       |
 
-For browser tests, first run `npm run build` and `npx playwright install chromium`. On Linux, `npx playwright install --with-deps chromium` also installs required system libraries. Then run `npm run test:e2e`; the test runner starts/stops its own loopback server on port 3000, which must be free. Alternatively use your installed Chrome: `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Never point these tests at production accounts. CI checks the same scripts using synthetic/example data only. Hosted CI status is separate from local validation; inspect the actual checks on [PR #1](https://github.com/srihas115/habiting/pull/1).
+For browser tests, first run `npm run build` and `npx playwright install chromium`. On Linux, `npx playwright install --with-deps chromium` also installs required system libraries. Then run `npm run test:e2e`; the test runner starts/stops its own loopback server on port 3000, which must be free. Alternatively use your installed Chrome: `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Never point these tests at production accounts. CI checks the same scripts using synthetic/example data only. Hosted CI status is separate from local validation; see [GitHub Actions](https://github.com/srihas115/habiting/actions).
 
 ## Stack and structure
 
@@ -57,15 +66,19 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 - [Central roadmap](ROADMAP.md): current phases, approvals, blockers and evidence.
 - [Changelog](CHANGELOG.md), [contribution standards](CONTRIBUTING.md) and [agent instructions](AGENTS.md).
 
+- [Deployment setup and release workflow](docs/operations/deployment.md).
+
 ## Support habiting
 
 Support development through [GitHub Sponsors](https://github.com/sponsors/srihas115) or [Buy Me a Coffee](https://buymeacoffee.com/srihas). The repository's [funding configuration](.github/FUNDING.yml) uses the same accounts as TextFitAI. GitHub displays these options through its Sponsor button when the file is on the default branch and Sponsorships is enabled in repository settings.
 
-## Deployment and next steps
+## Branch workflow and next steps
 
-The official foundation demonstration is live at **[habiting.vercel.app](https://habiting.vercel.app)**. `main` is the Vercel production branch. `dev` uses protected Previews in the same Hobby project; its stable [dev URL](https://habiting-git-dev-srihas115-projects.vercel.app) is READY and requires Vercel sign-in. The original source history remains in `main`; `chore/rename-habiting` is now absent from GitHub (only `main` and `dev` remain).
+GitHub has two long-lived branches: `main` for official deployments and `dev` for development. Create feature branches from `dev`, open PRs into `dev`, and validate the protected Preview before releasing through a `dev` → `main` PR. Main pushes deploy to Production; dev pushes deploy to Preview. Keep passing CI and review as part of each merge; CI is not currently a hard deployment gate.
 
-[Deployment setup and workflow](docs/operations/deployment.md) records project IDs, environment separation, access protection, evidence and agent tooling. Work flows from feature branches into `dev`, then through an approved release PR into `main`. No paid services were activated. The [backend setup guide](docs/operations/backend-setup.md) covers the later account/database proof; the public demonstration needs no backend.
+The merged `chore/rename-habiting` branch was deleted locally and on GitHub at the owner's request. Its commits remain in the history of `main` and `dev`.
+
+[Deployment setup](docs/operations/deployment.md) records project IDs, environment separation, access protection, verification and agent tooling. The [backend setup guide](docs/operations/backend-setup.md) covers the later account/database proof; the current public demonstration needs no backend credentials.
 
 Next within Phase 1: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks. Hosting protection does not implement private application accounts, habit storage or synchronization.
 
