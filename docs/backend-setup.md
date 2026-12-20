@@ -92,7 +92,7 @@ If server-only database/migration/provider-management credentials become necessa
 
 ## 7. Preview hosting, after the foundation passes
 
-The owner-controlled Hobby team `srihas115-projects` now has the Git-linked `habiting` project. Public main is deployed; protected dev verification is in progress. See [deployment setup](DEPLOYMENT.md) for verified state and environment configuration.
+The owner-controlled Hobby team `srihas115-projects` now has the Git-linked `habiting` project. Public main is deployed; the Git-sourced dev Preview is READY and requires Vercel sign-in. See [deployment setup](DEPLOYMENT.md) for verified state and environment configuration.
 
 Use an owner-controlled Vercel account/project connected to `srihas115/habiting`. Check the current plan's usage terms and available protection before selecting it. Configure Preview environment values with staging resources and exact allowed auth return URLs. Verify actual preview access protection; an unlisted URL is not private. Do not attach production data, production payment credentials or an unapproved paid plan.
 

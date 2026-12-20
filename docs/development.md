@@ -1,6 +1,6 @@
 # Development, costs and release workflow
 
-Planning snapshot: 2026-12-19. USD before taxes, usage and messaging charges. Verify official pricing again before creating services. No purchases, upgrades or paid services were activated. The existing Vercel Hobby team now hosts the public foundation; dev Preview verification is in progress. Local foundation dependencies are now installed and pinned.
+Planning snapshot: 2026-12-19. USD before taxes, usage and messaging charges. Verify official pricing again before creating services. No purchases, upgrades or paid services were activated. The existing Vercel Hobby team now hosts the public foundation; the protected Git-sourced dev Preview is READY. Local foundation dependencies are now installed and pinned.
 
 ## Infrastructure budget
 
@@ -39,4 +39,4 @@ Keep `main` deployable; use short branches such as `chore/foundation`, `spike/au
 
 Review deployment evidence before merging a phase. Record phase approval in the roadmap; merge does not authorize the next phase. Tag reviewed releases (for example `v0.1.0-alpha.1`) and keep release notes. Use additive database migrations; rehearse on local/staging and plan application rollback before production. Never rewrite unrelated work or push secrets. Provider configuration changes need recorded exports/version references, not just code review.
 
-The original foundation and integration commits are published to main through PR #1. The GitHub repository and app were renamed to habiting on 2026-12-19. Initial Production deployment is READY and public HTTP 200; dev verification remains in progress. Vercel connector and CLI access now work. No account/database/live-provider services were provisioned.
+The original foundation and integration commits are published to main through PR #1. The GitHub repository and app were renamed to habiting on 2026-12-19. Initial Production deployment is READY and public HTTP 200; the Git-sourced dev Preview is READY and redirects unauthenticated requests to Vercel sign-in. Vercel connector and CLI access now work. No account/database/live-provider services were provisioned.

@@ -1,12 +1,12 @@
 # Changelog
 
-Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinished work. The package currently declares `0.0.1`, but no tagged/public release is documented. All entries below are **unreleased development work**; the foundation demonstration is hosted, but no versioned release/tag has been created. Newest entries first; create a version heading only when an actual release/tag is approved and created.
+Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinished work. The package currently declares `0.0.1`, but no versioned release/tag exists. All entries below are **unreleased development work**; the foundation demonstration is hosted, but no versioned release/tag has been created. Newest entries first; create a version heading only when an actual release/tag is approved and created.
 
 ## Unreleased
 
 ### Added
 
-- Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Initial main deployment is READY; dev Preview verification is in progress. Added deployment and agent-tooling guidance.
+- Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Production and the protected Git-sourced dev Preview are READY; public routes and the dev sign-in redirect were verified. Added deployment and agent-tooling guidance.
 
 - Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
 - Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.

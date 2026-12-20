@@ -69,7 +69,7 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 
 ## Deployment and next steps
 
-The official foundation demonstration is live at **[habiting.vercel.app](https://habiting.vercel.app)**. `main` is the Vercel production branch. `dev` uses protected Previews in the same Hobby project; initial dev deployment verification is pending. The original `chore/rename-habiting` branch is preserved.
+The official foundation demonstration is live at **[habiting.vercel.app](https://habiting.vercel.app)**. `main` is the Vercel production branch. `dev` uses protected Previews in the same Hobby project; its stable [dev URL](https://habiting-git-dev-srihas115-projects.vercel.app) is READY and requires Vercel sign-in. The original `chore/rename-habiting` branch is preserved.
 
 [Deployment setup and workflow](docs/DEPLOYMENT.md) records project IDs, environment separation, access protection, evidence and agent tooling. Work flows from feature branches into `dev`, then through an approved release PR into `main`. No paid services were activated. The [backend setup guide](docs/backend-setup.md) covers the later account/database proof; the public demonstration needs no backend.
 

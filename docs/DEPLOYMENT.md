@@ -4,21 +4,21 @@ Setup recorded 2026-12-19. The owner approved public main, a protected dev Previ
 
 ## Repository and hosting
 
-| Setting               | Verified value                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Repository            | https://github.com/srihas115/habiting                                                                                |
-| Official branch       | `main`                                                                                                               |
-| Development branch    | `dev`, initially created at the same merge as main                                                                   |
-| Preserved source      | `chore/rename-habiting` remains at `b7d61dd0073c5603e87afbac1472c123552a7a5e`, locally and remotely                  |
-| Initial publication   | [PR #1](https://github.com/srihas115/habiting/pull/1), merged normally as `ffc7a02293d8da8e6aa8231a02780e2dc540b4cc` |
-| Vercel team           | `srihas115-projects` / `team_XUzzJr1KBKS1WSv7hpmbZEZt`                                                               |
-| Plan                  | Hobby, verified through authenticated deployment context                                                             |
-| Project               | `habiting` / `prj_AFWY2hOY3KZG50Euj9HngBVBeoUV`                                                                      |
-| Git production branch | `main`, verified from project settings                                                                               |
-| Build                 | Next.js, repository root, Node `24.x`, `npm ci`, `npm run build`, default output                                     |
-| Production            | https://habiting.vercel.app — initial deployment READY and public HTTP 200                                           |
-| Dev Preview           | Expected branch alias: https://habiting-git-dev-srihas115-projects.vercel.app — live deployment verification pending |
-| Protection            | Vercel Authentication, `all_except_custom_domains` (Standard Protection)                                             |
+| Setting               | Verified value                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository            | https://github.com/srihas115/habiting                                                                                                   |
+| Official branch       | `main`                                                                                                                                  |
+| Development branch    | `dev`, initially created at the same merge as main                                                                                      |
+| Preserved source      | `chore/rename-habiting` remains at `b7d61dd0073c5603e87afbac1472c123552a7a5e`, locally and remotely                                     |
+| Initial publication   | [PR #1](https://github.com/srihas115/habiting/pull/1), merged normally as `ffc7a02293d8da8e6aa8231a02780e2dc540b4cc`                    |
+| Vercel team           | `srihas115-projects` / `team_XUzzJr1KBKS1WSv7hpmbZEZt`                                                                                  |
+| Plan                  | Hobby, verified through authenticated deployment context                                                                                |
+| Project               | `habiting` / `prj_AFWY2hOY3KZG50Euj9HngBVBeoUV`                                                                                         |
+| Git production branch | `main`, verified from project settings                                                                                                  |
+| Build                 | Next.js, repository root, Node `24.x`, `npm ci`, `npm run build`, default output                                                        |
+| Production            | https://habiting.vercel.app — initial deployment READY and public HTTP 200                                                              |
+| Dev Preview           | https://habiting-git-dev-srihas115-projects.vercel.app — Git-sourced Preview READY; unauthenticated requests redirect to Vercel sign-in |
+| Protection            | Vercel Authentication, `all_except_custom_domains` (Standard Protection)                                                                |
 
 One project handles Production and Preview. TextFitAI was inspected as a reference and left unchanged. No paid plan, trial, domain purchase, custom environment, database, auth service or payment product was activated. Other pre-existing local branches were retained. The release used no force push, reset, rebase or branch deletion.
 
@@ -46,22 +46,22 @@ The existing GitHub Actions workflow verifies pushes and PRs. Vercel's Git integ
 
 ## Deployment verification and recovery
 
-The initial Production deployment is `dpl_GVpsW9naesyvvRx2HnKNwTmk8N8f` from main commit `ffc7a02`. Its build completed READY, its assigned production alias matches the project, and an unauthenticated request to the official origin returned HTTP 200. The merged commit's [hosted verification](https://github.com/srihas115/habiting/actions/runs/50555786733) passed. Dev deployment and access verification are pending the first Git-triggered push.
+The initial Production deployment is `dpl_GVpsW9naesyvvRx2HnKNwTmk8N8f` from main commit `ffc7a02`. Its build completed READY, its assigned production alias matches the project, and an unauthenticated request to the official origin returned HTTP 200. The merged commit's [hosted verification](https://github.com/srihas115/habiting/actions/runs/50555786733) passed. The first Git-triggered dev Preview is `dpl_B2LVqmCQXUMyU51s1LsibkW57SzX`, from commit `41a6e6ba4cd92bd2956899323851065764121602`, READY with the stable dev alias and Preview target (`null` in the REST response). Its [hosted verification](https://github.com/srihas115/habiting/actions/runs/50556511754) passed. An unauthenticated dev request returned HTTP 302 to `https://vercel.com/sso-api`. Production `/` and `/settings/integrations` returned HTTP 200 with expected page titles/content. Initial dev build logs show the correct branch/commit and a successful Next.js build; npm emitted a non-blocking platform `cache-dir` configuration warning.
 
-Before reporting a release complete, inspect team/project, branch, SHA, target, READY state and alias assignment. Check `/` and `/settings/integrations` on Production. An unauthenticated dev request should require Vercel authentication; use your signed-in Vercel account to review it. Do not publish a bypass secret or persistent share link merely to test protection.
+Before reporting a release complete, inspect team/project, branch, SHA, target, READY state and alias assignment. Check `/` and `/settings/integrations` on Production. An unauthenticated dev request must continue to require Vercel authentication; use your signed-in Vercel account to review it. Do not publish a bypass secret or persistent share link merely to test protection.
 
 A new project's first deployment may be Production even if requested from another branch. Bootstrap main first; never assume a first dev deployment is isolated. The direct deployment API rejects `target: "preview"`; its [documentation](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment) describes an omitted target as Preview. Automatic approval review blocked that route during setup over target ambiguity. No direct API dev deployment was created; use the verified Git integration instead.
 
-Rollback requires a known-good prior Production deployment verified against the intended commit/configuration. Do not reset Git history. There is no older verified habiting production baseline before this setup. No external monitoring or log drains were provisioned; initial HTTP/build checks do not establish ongoing runtime health.
+Rollback requires a known-good prior Production deployment verified against the intended commit/configuration. Do not reset Git history. There is no older verified habiting production baseline before this setup. A 15-minute Production error/fatal runtime-log query returned no matching records, and the project has no log drains. No external monitoring was provisioned; these initial checks do not establish ongoing runtime health.
 
 ## Agent tooling
 
 Following [Vercel's onboarding guide](https://vercel.com/get-started.md?user=srihas):
 
-- Vercel CLI `55.0.0` is installed and authenticated as `srihas`.
-- The Vercel plugin `0.54.1` is already globally installed/enabled, with deployment guidance and its status command present. No duplicate standalone skills pack was installed.
-- The user-wide Codex MCP entry `vercel` is enabled at exactly `https://mcp.vercel.com`, using streamable HTTP. Browser OAuth completed successfully. The entry is maintained in `~/.codex/config.toml`; unrelated MCP entries were preserved.
+- Vercel CLI was updated from `55.0.0` to the verified current official version `69.5.1`; `vercel --version` and `vercel whoami` confirm it is authenticated as `srihas`.
+- The Vercel plugin `0.54.1` is already globally installed/enabled, with deployment guidance and its status command present. No duplicate standalone skills pack was installed. The CLI plugin-helper dry run could not inspect the Codex catalog; the existing global installation was instead verified through Plugin Management and its installed manifest/command files.
+- The user-wide Codex MCP entry `vercel` is enabled at exactly `https://mcp.vercel.com`, using streamable HTTP. Browser OAuth completed successfully, and `codex mcp list` reports `o_auth`. The entry is maintained in `~/.codex/config.toml`; unrelated MCP entries were preserved.
 - Authenticated team listing and documentation search succeeded through the existing session's Vercel connector. A newly added standalone MCP server may require a new Codex session to expose its tools here; its tools have not been independently called from this running session.
-- The local CLI is not yet linked through a `.vercel/project.json`. For future project commands, explicitly select the team/project and link only when necessary. This setup does not change the current session's approval controls.
+- The local CLI is not yet linked through a `.vercel/project.json`. For future project commands, explicitly select the team/project and link only when necessary. Keep human confirmation for MCP mutations; this setup does not relax the current session's approval controls.
 
 For future sign-in, complete browser approval yourself; never paste access tokens or passwords into chat. Record actual state rather than assuming a cached handoff means access still works.
