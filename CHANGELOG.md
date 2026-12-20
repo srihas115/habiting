@@ -1,10 +1,12 @@
 # Changelog
 
-Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinished work. The package currently declares `0.0.1`, but no tagged/public release is documented. All entries below are **unreleased development work**, not a deployed release. Newest entries first; create a version heading only when an actual release/tag is approved and created.
+Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinished work. The package currently declares `0.0.1`, but no versioned release/tag exists. All entries below are **unreleased development work**; the foundation demonstration is hosted, but no versioned release/tag has been created. Newest entries first; create a version heading only when an actual release/tag is approved and created.
 
 ## Unreleased
 
 ### Added
+
+- Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Production and the protected Git-sourced dev Preview are READY; public routes and the dev sign-in redirect were verified. Added deployment and agent-tooling guidance.
 
 - Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
 - Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.
@@ -16,7 +18,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Changed
 
 - Added optional streak freezes to the deferred Phase 2 roadmap, with eligibility/activation/counting rules left for later review. No streak-freeze functionality is implemented.
-- Renamed app, package/lockfile, branding, namespaces, docs, Git remote and GitHub repository to lowercase `habiting` on 2026-12-19. `main` README is renamed; full app publication is in [PR #1](https://github.com/srihas115/habiting/pull/1), currently open.
+- Renamed app, package/lockfile, branding, namespaces, docs, Git remote and GitHub repository to lowercase `habiting` on 2026-12-19. `main` README is renamed; full app publication is in [PR #1](https://github.com/srihas115/habiting/pull/1), merged as `ffc7a02`.
 - Reorganized the old development phases into the owner's current MVP, enhanced tracking, integrations, monetization/growth, and expansion phases. Existing approvals retain their original scope.
 - Recorded the ad-free subscription proposal and optional social features as future decisions; no billing, ads or sharing has been implemented.
 
@@ -33,7 +35,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Not yet available
 
-Accounts/authentication, habit logging, quit/streak workflows, applied PostgreSQL/RLS, cloud persistence/sync, live OAuth providers, background jobs/webhooks, a protected hosted preview, payments/ads, PWA or native apps. See roadmap items rather than assuming helper tests prove these workflows.
+Accounts/authentication, habit logging, quit/streak workflows, applied PostgreSQL/RLS, cloud persistence/sync, live OAuth providers, background jobs/webhooks, a complete private alpha, payments/ads, PWA or native apps. See roadmap items rather than assuming helper tests prove these workflows.
 
 ## Development provenance
 

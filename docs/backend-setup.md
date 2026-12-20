@@ -92,11 +92,11 @@ If server-only database/migration/provider-management credentials become necessa
 
 ## 7. Preview hosting, after the foundation passes
 
-Foundation-session observation: the connected Vercel account returned no available teams. Connect/select your owner-controlled workspace before an agent can verify a deployment target.
+The owner-controlled Hobby team `srihas115-projects` now has the Git-linked `habiting` project. Public main is deployed; the Git-sourced dev Preview is READY and requires Vercel sign-in. See [deployment setup](DEPLOYMENT.md) for verified state and environment configuration.
 
 Use an owner-controlled Vercel account/project connected to `srihas115/habiting`. Check the current plan's usage terms and available protection before selecting it. Configure Preview environment values with staging resources and exact allowed auth return URLs. Verify actual preview access protection; an unlisted URL is not private. Do not attach production data, production payment credentials or an unapproved paid plan.
 
-There is no Vercel project or preview documented as created yet. No separate VPS or API-hosting subscription is needed for the proposed stack. Production resources, domain/DNS, verified email delivery and monitoring are later reviewed setup steps; see [costs and deployment strategy](development.md).
+The initial Production foundation is READY; hosting does not provide the unimplemented account/database workflows. No separate VPS or API-hosting subscription is needed for the proposed stack. Production resources, domain/DNS, verified email delivery and monitoring are later reviewed setup steps; see [costs and deployment strategy](development.md).
 
 ## Owner handoff checklist
 
