@@ -1,6 +1,6 @@
 # habiting roadmap
 
-Last updated: 2026-12-19. This is the central reference for progress, priorities, dependencies, limitations, and future direction. Update it with each relevant change; a listed feature is not permission to implement it.
+Last updated: 2026-12-20. This is the central reference for progress, priorities, dependencies, limitations, and future direction. Update it with each relevant change; a listed feature is not permission to implement it.
 
 habiting makes incremental effort visible: build positive habits, leave unwanted behaviors behind, and recognize consistency without requiring perfection. Private tracking comes first; integrations and future platforms build on the same trusted records.
 
@@ -44,6 +44,8 @@ Priority: **P0** correctness/privacy/MVP prerequisite; **P1** next useful improv
 - [x] **MVP-17 — Foundation hosting and main/dev environments** · **Completed** · P0 · M · depends: MVP-01, MVP-02. PR #1 merged, source history retained after the requested branch cleanup, main/dev configured in one Vercel Hobby project. Production and Git-triggered dev Preview are READY; public `/` and catalog return HTTP 200, dev redirects to Vercel sign-in. Evidence: [deployment guide](docs/operations/deployment.md). This does not complete MVP-16, authentication, RLS or private alpha testing.
 
 - [x] **MVP-18 — Repository organization and offline dependency consistency** · **Completed (static scope)** · P1 · S · depends: MVP-01. Indexed product/engineering/operations/archive guides; obsolete redirects removed; test configs moved under `tests` with roots, alias, server working directory and report paths preserved. Evidence: [documentation index](docs/README.md), [test configuration](tests/vitest.config.ts), [verification](docs/engineering/testing.md). Offline manifest/lock comparison, 340 required dependency edges, 69 peer ranges, applicable Node engines, local links and config-path checks pass. No versions were changed; installed dependencies, runtime test/build verification and SQL execution remain unavailable under the current no-install/sandbox constraints.
+
+- [ ] **MVP-19 — Repair branch verification and preview configuration** · **In progress** · P0 · S · depends: MVP-01, MVP-17. [PR #3](https://github.com/srihas115/habiting/pull/3) failed lint on a double-space regex and Preview build validation on missing `APP_ORIGIN`. Replaced the runner's notice matcher with a whitespace quantifier; added exact Vercel staging-preview origin inference with explicit-origin precedence and production enforcement, plus regression tests. Hosted rerun pending; no local dependency installation, hosted config/access change or remote database migration.
 
 **Exit evidence:** independent users can authenticate/recover, privately log/correct both tracking types, retain history across midnight and devices, understand starter habits, and use the interface on mobile/desktop in both themes. Relevant tests and protected preview must pass; review actual tester feedback before expanding scope.
 

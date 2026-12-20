@@ -95,7 +95,7 @@ try {
     "-f",
     "supabase/tests/schema.test.sql",
   ]);
-  const assertions = (output.match(/NOTICE:  ok:/g) ?? []).length;
+  const assertions = (output.match(/NOTICE:\s+ok:/g) ?? []).length;
   if (assertions === 0) {
     throw new Error("Database suite produced no assertions.");
   }

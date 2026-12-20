@@ -114,3 +114,9 @@ Dependency-free configuration inspection, using identity stubs for runner import
 An offline audit using the already installed npm semver utility found the manifest and lockfile aligned across all 317 locked packages, 340 required dependency edges and 69 peer requirements. All applicable package Node engines accept the pinned Node 24.22.0 on this Mac. Optional packages for other OS/CPU combinations were excluded from that host-engine check; no version upgrade, lockfile regeneration or software installation was needed. Package availability/security updates and actual installed-package behavior were not audited.
 
 Application dependencies are still absent from this checkout. `npm run check` stops at missing Prettier, and `npm test` stops at missing Vitest. No format/lint/typecheck/unit/browser/build pass is claimed for this reorganization. The SQL initialization restriction recorded above also remains. The owner's no-install/download instruction is still in force; installing dependencies requires a later change to that instruction.
+
+## PR #3 verification repairs (2026-12-20)
+
+[CI run 50576009203](https://github.com/srihas115/habiting/actions/runs/50576009203) passed formatting and stopped at ESLint `no-regex-spaces` in the SQL runner; it did not reach the SQL tests. The failed Vercel deployment `dpl_9azJZjeGFwUmxFkm3y73k7oY4A3W` stopped while loading Next config with `Invalid environment configuration: APP_ORIGIN`. Its branch did not receive the `dev`-scoped explicit origin.
+
+The runner now matches notice whitespace without literal double spaces. Three new environment tests cover exact staging-preview origin inference, explicit-origin precedence, production/non-Vercel enforcement, invalid host rejection and error redaction. Hosted reruns are pending. No software installation or secrets retrieval is needed for these code fixes; local runtime checks remain unavailable until the owner's no-install instruction changes.

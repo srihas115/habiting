@@ -32,6 +32,9 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
+- SQL test-runner lint failure caused by a double-space regex; the matcher now handles whitespace explicitly.
+- Feature-branch Vercel staging Preview builds derive an unset origin from the exact deployment hostname. Explicit origins and production validation remain enforced; regression tests cover precedence, host validation and environment boundaries.
+
 - Environment validation reports invalid field names without echoing submitted values.
 - Preview completion-mark ARIA misuse and brand accessible-name mismatch identified during browser testing.
 - Snapshot observation ordering compares timestamps as instants; integer projection handles floating-point boundary error.

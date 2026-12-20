@@ -46,7 +46,21 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 export function readServerEnvironment(
   input: Record<string, string | undefined>,
 ) {
-  return parse(serverSchema, input);
+  // Preview deployments have an immutable HTTPS hostname supplied by Vercel.
+  // Explicit origins still take precedence; production never uses this fallback.
+  const previewHost = input.VERCEL_URL;
+  const usePreviewOrigin =
+    input.APP_ORIGIN === undefined &&
+    input.APP_ENV === "staging" &&
+    input.VERCEL === "1" &&
+    input.VERCEL_ENV === "preview" &&
+    previewHost !== undefined &&
+    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/i.test(previewHost);
+
+  return parse(serverSchema, {
+    APP_ENV: input.APP_ENV,
+    APP_ORIGIN: usePreviewOrigin ? `https://${previewHost}` : input.APP_ORIGIN,
+  });
 }
 export function readPublicEnvironment(input: {
   NEXT_PUBLIC_APP_NAME?: string;
