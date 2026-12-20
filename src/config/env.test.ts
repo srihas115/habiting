@@ -35,7 +35,7 @@ describe("environment boundary", () => {
       "NEXT_PUBLIC_APP_NAME",
     );
   });
-  it("uses the exact Vercel preview host when staging has no explicit origin", () => {
+  it("derives an exact origin for Vercel staging previews", () => {
     const preview = {
       APP_ENV: "staging",
       VERCEL: "1",
@@ -53,7 +53,10 @@ describe("environment boundary", () => {
       }).APP_ORIGIN,
     ).toBe("https://staging.example.com");
     expect(() =>
-      readServerEnvironment({ ...preview, APP_ORIGIN: "http://localhost:3000" }),
+      readServerEnvironment({
+        ...preview,
+        APP_ORIGIN: "http://localhost:3000",
+      }),
     ).toThrow("APP_ORIGIN");
   });
   it("keeps production and non-Vercel staging origins explicit", () => {
@@ -73,7 +76,7 @@ describe("environment boundary", () => {
       ).toThrow("APP_ORIGIN");
     }
   });
-  it("rejects malformed or unrelated preview hosts without exposing values", () => {
+  it("rejects invalid preview hosts without exposing values", () => {
     for (const VERCEL_URL of [
       "",
       "https://habiting.vercel.app",
