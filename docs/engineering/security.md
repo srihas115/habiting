@@ -1,6 +1,6 @@
 # Security model
 
-Proposed requirements, not verified protections in an existing application. The live authentication/authorization proof remains a Phase 1 MVP prerequisite.
+Versioned migrations implement storage constraints, RLS and least-privilege table/function grants; they have not been applied remotely or verified by executing SQL in this sandbox. The [database guide](../operations/database.md) records the fail-closed trust gate, synthetic tests and application procedure. End-to-end protections below remain requirements: the live authentication/authorization proof is still a Phase 1 MVP prerequisite.
 
 ## Authentication and authorization
 

@@ -1,12 +1,12 @@
 # Third-party habit integrations
 
-Canonical integration guide; progress is tracked in [ROADMAP.md](../ROADMAP.md), Phase 3. Owner-requested scope added 2026-12-19. This extends the roadmap; it does not approve paid services, public rollout, or unrelated phases.
+Canonical integration guide; progress is tracked in [ROADMAP.md](../../ROADMAP.md), Phase 3. Owner-requested scope added 2026-12-19. This extends the roadmap; it does not approve paid services, public rollout, or unrelated phases.
 
 ## Implemented now versus activation prerequisites
 
 Implemented: `/settings/integrations` catalog, seven provider capability/availability records, normalized daily totals and criteria, deterministic replacement/deduplication, conservative manual/import overlap handling, server-only WakaTime summary adapter, bounded request timeout, safe error classification, retry-delay policy, adapter rollout gate, credential-encryption helper, and sync orchestration with a transactional repository contract. These work under automated tests using synthetic provider responses; no real account was queried.
 
-Not implemented or enabled: user login, real habit storage, OAuth connection/callback/refresh/revocation routes, a durable repository, applied migrations/RLS, scheduler, webhook endpoints, personal connection management, Sync Now, or writeback into habits. The schema.sql file is a reviewed-design starting point, not a deployed migration. Tests of a mock repository do not establish PostgreSQL transaction/authorization correctness. No server routes accept tokens or connection writes in this preview, and all adapters default off. The settings catalog is public preview content, never personal account data. Protect the route before adding personal state.
+Not implemented or enabled: user login, real habit storage, OAuth connection/callback/refresh/revocation routes, a durable repository implementation, remotely applied migrations/RLS, scheduler, webhook endpoints, personal connection management, Sync Now, or writeback into habits. The storage design is now implemented as the third [versioned migration](../../supabase/migrations/20261219000300_integrations.sql). It is not deployed; local SQL execution is blocked by sandbox shared-memory permissions. [Database guide](../operations/database.md) records tests, grants and the staging procedure. Tests of a mock repository do not establish PostgreSQL transaction/authorization correctness. No server routes accept tokens or connection writes in this preview, and all adapters default off. The settings catalog is public preview content, never personal account data. Protect the route before adding personal state.
 
 The next useful vertical slice requires the auth proof and core habit persistence: connect WakaTime with OAuth, map its seconds to an existing/new habit, schedule one job, commit its snapshot/progress transaction, show real status and last success, then disconnect/delete. GitHub, Strava and Fitbit follow as separate validated slices.
 
@@ -42,7 +42,7 @@ Display external streaks as “Reported by [provider]” with timestamp/zone/mea
 
 ## Storage and authorization design
 
-See [schema.sql](integrations/schema.sql). Prerequisites: stable profiles/auth identity mapping and owned habits with composite uniqueness. Planned entities:
+See [versioned storage migration](../../supabase/migrations/20261219000300_integrations.sql). The obsolete design SQL pointer has been removed; migrations are the only executable schema source. The first migration supplies profiles/owned habits with composite uniqueness; real login trust remains unconfigured and denies access. Storage entities:
 
 | Entity                                  | Role                                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ See [schema.sql](integrations/schema.sql). Prerequisites: stable profiles/auth i
 
 RLS on all owned data; authenticated read only for the current mapped profile. Child ownership uses composite FKs. No browser grants to credentials/jobs/OAuth state. All mutations go through caller-verified server commands; worker functions have fixed search_path, narrow grants, generation checks and explicit ownership. A secret/service-role key on normal user requests is not an alternative to RLS. Two-user tests must cover SELECT/INSERT/UPDATE/DELETE, forged mapping parents, RPCs and aggregate views. SQL references alone are not evidence that isolation works.
 
-`SyncRepository` is deliberately not implemented as an in-memory production store. `commit` must atomically validate lease/generation, upsert only newer snapshots, reproject habit evidence, update last success and record the run. `fail` only updates safe run status/next-attempt metadata and reauthorization status where appropriate. Both release leases and reject stale generations. DB failure must roll the whole transaction back. Add actual SQL integration tests when executable migrations are installed.
+`SyncRepository` is deliberately not implemented as an in-memory production store. `commit` must atomically validate lease/generation, upsert only newer snapshots, reproject habit evidence, update last success and record the run. `fail` only updates safe run status/next-attempt metadata and reauthorization status where appropriate. Both release leases and reject stale generations. DB failure must roll the whole transaction back. The local SQL suite now covers storage ownership/constraints. Transactional worker generation/lease checks and concurrency tests still require the real repository/commands.
 
 ## Credentials and keys
 

@@ -6,16 +6,22 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- GitHub Sponsors (`srihas115`) and Buy Me a Coffee (`srihas`) repository funding links, matching TextFitAI, with support links in the README. GitHub display remains pending publication to the default branch and the repository's Sponsorships setting.
+- Version-controlled Supabase MVP/quit/integration storage migrations with RLS, issuer/opaque-subject mapping, same-owner constraints, dated settings and restricted client writes. Trust defaults to deny all; no remote schema/auth changes or provider activation.
+- Disposable local PostgreSQL schema/RLS tests and CI command using installed tools only, plus operator staging instructions. Local SQL execution remains sandbox-blocked; hosted CI now passes 609 SQL assertions against a disposable database.
+
 - Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Production and the protected Git-sourced dev Preview are READY; public routes and the dev sign-in redirect were verified. Added deployment and agent-tooling guidance.
 
 - Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
-- Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.
+- Contribution guide and canonical `docs/engineering/architecture.md` / `docs/engineering/integrations.md` documentation.
 - Next.js/React/TypeScript foundation with pinned dependencies/runtime, Tailwind semantic themes, Tabler Icons, local welcome page, working light/dark/system controls, and fallback pages.
 - Pure proportional scoring/local-date utilities, environment validation, Vitest coverage, Playwright/axe preview checks, and GitHub Actions verification configuration.
 - Seven-provider integration catalog preview; server-only adapter contracts, normalized evidence/criteria and deduplication, safe errors/retry-delay helper, credential-encryption helper, and fixture-tested WakaTime daily summaries.
 - Backend setup, authentication evaluation, proposed database/security designs, testing evidence and AI-agent guidance. Schema references are not applied migrations.
 
 ### Changed
+
+- Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification remains blocked by missing installed dependencies.
 
 - Updated README deployment links, current feature status and main/dev workflow; corrected source-branch references after the fully merged `chore/rename-habiting` branch was deleted at the owner's request.
 
@@ -26,6 +32,9 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
+- SQL test-runner lint failure caused by a double-space regex; the matcher now handles whitespace explicitly.
+- Feature-branch Vercel staging Preview builds derive an unset origin from the exact deployment hostname. Explicit origins and production validation remain enforced; regression tests cover precedence, host validation and environment boundaries.
+
 - Environment validation reports invalid field names without echoing submitted values.
 - Preview completion-mark ARIA misuse and brand accessible-name mismatch identified during browser testing.
 - Snapshot observation ordering compares timestamps as instants; integer projection handles floating-point boundary error.
@@ -33,7 +42,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Compatibility notes
 
 - Browser theme storage and integration credential namespaces changed with the rename. A previous preview theme preference is not migrated. No live integration credentials were stored, so no encrypted-token migration was needed. Reassess migration if such data is introduced later.
-- The canonical roadmap replaces `docs/roadmap.md` as the progress authority. Architecture links use the requested uppercase filename; integrations moved to `docs/INTEGRATIONS.md`.
+- The root `ROADMAP.md` remains the sole progress authority. Grouped documentation now uses lowercase filenames; old redirect paths were removed.
 
 ### Not yet available
 

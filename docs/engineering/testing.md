@@ -1,10 +1,10 @@
 # Testing strategy and manual checklists
 
-Latest recorded application evidence: **61 unit tests and 15 browser tests**, plus format/lint/typecheck/production build, as recorded in the integration/rename sections below. No application checks were rerun for the documentation-only roadmap reorganization. Current phases: [ROADMAP.md](../ROADMAP.md).
+Latest hosted evidence (2026-12-20, `99e2bff`): **64 unit tests, 609 SQL assertions and 15 browser tests**, plus format/lint/typecheck/production build, all pass in [CI run 50651294765](https://github.com/srihas115/habiting/actions/runs/50651294765). Vercel feature Preview is READY and unauthenticated requests redirect to sign-in. Earlier local execution limits below are historical and remain local constraints. Current phases: [ROADMAP.md](../../ROADMAP.md).
 
 Historical foundation evidence (2026-12-19): approved Phase 0 foundation implemented. Local production build, strict typecheck and lint pass; **31 Vitest tests and 11 Playwright tests pass**. Browser checks used installed Chrome on macOS against the real local production server, at 320/390/768/1440px in light and dark system modes. Each responsive case runs axe; no violations remain. Theme selection/reload/system-change behavior, reduced motion, keyboard skip navigation, section navigation, and 404 recovery also pass. Desktop light and mobile dark screenshots were visually inspected.
 
-These are foundation checks, not evidence of authentication, RLS, tracking persistence, synchronization or actual iOS/Android behavior. Those features do not exist yet. The renamed source branch has now been pushed; hosted GitHub Actions is tracked separately from the local results below. The initial main foundation deployment is READY and public HTTP 200; the Git-sourced dev Preview is READY and its stable alias redirects unauthenticated requests to Vercel sign-in. See [deployment evidence](DEPLOYMENT.md). Live auth proof requires isolated development resources; see [backend setup](backend-setup.md).
+These are foundation checks, not evidence of authentication, RLS, tracking persistence, synchronization or actual iOS/Android behavior. Those features do not exist yet. The renamed source branch has now been pushed; hosted GitHub Actions is tracked separately from the local results below. The initial main foundation deployment is READY and public HTTP 200; the Git-sourced dev Preview is READY and its stable alias redirects unauthenticated requests to Vercel sign-in. See [deployment evidence](../operations/deployment.md). Live auth proof requires isolated development resources; see [backend setup](../operations/backend-setup.md).
 
 Run `npm run check` for local validation. Build once, then run `npm run test:e2e` with installed Playwright Chromium, or `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` with installed Chrome. Playwright manages its own server on loopback port 3000; keep that port free. Screenshots and reports are generated under ignored `test-results/` and `playwright-report/`. No credentials are used.
 
@@ -12,7 +12,7 @@ The first restricted-sandbox build failed because Turbopack could not bind its i
 
 ## Foundation automation
 
-Add Vitest for pure functions; React Testing Library for meaningful interactions; Playwright for workflows at desktop/mobile sizes. CI runs lockfile install, format/lint/typecheck, unit tests and build. Add SQL tests (for example pgTAP through Supabase CLI) when the database begins. Provider-dependent checks require dedicated synthetic accounts and nonproduction configuration.
+Add Vitest for pure functions; React Testing Library for meaningful interactions; Playwright for workflows at desktop/mobile sizes. CI runs lockfile install, format/lint/typecheck, unit tests and build. Run `npm run test:db` for the new plain SQL migration/RLS suite using installed PostgreSQL tools; see [database prerequisites and limitations](../operations/database.md). Provider-dependent checks require dedicated synthetic accounts and nonproduction configuration.
 
 ## Scoring tests
 
@@ -83,7 +83,7 @@ The suite now has **61 passing unit tests and 15 passing browser tests**. New sy
 
 Four added browser cases exercise navigation from the homepage to the integration catalog at 390/1440px in both themes, all seven provider records, honest not-connected states, absence of fake connect/sync controls, no third-party network calls, and axe accessibility checks. Desktop light and mobile dark screenshots were inspected. Generated screenshots/reports stay ignored.
 
-Not tested or implemented: live provider credentials/API responses, managed OAuth/callbacks, applied PostgreSQL RLS/migrations, actual transactional repository, durable queue, scheduler, webhooks, revocation/deletion or habit writeback. The SQL in docs/integrations is a design reference with prerequisites, not an applied migration. These remain explicit activation gates. Do not infer database isolation or successful personal sync from mock-repository tests.
+Not tested or implemented: live provider credentials/API responses, managed OAuth/callbacks, applied PostgreSQL RLS/migrations, actual transactional repository, durable queue, scheduler, webhooks, revocation/deletion or habit writeback. Storage SQL is now versioned in `supabase/migrations` with a synthetic local suite, but no migration is remotely applied. The obsolete design SQL pointer has been removed. These remain explicit activation gates. Do not infer database isolation or successful personal sync from mock-repository tests.
 
 Manual integration review:
 
@@ -96,3 +96,29 @@ Manual integration review:
 ## Rename validation (2026-12-19)
 
 Renamed the app/package/repository to lowercase `habiting`, updated maintained product documents and browser selectors, and preserved the external reference mockup URL. `npm run check` and all 15 browser tests pass, including 61 unit tests. The remote main README also uses the new name; the full application source is published on `chore/rename-habiting` for review. No live provider credentials exist; the encryption namespace change has no stored integration data to migrate.
+
+## Database migration evidence (2026-12-19)
+
+Three versioned migrations and a plain SQL assertion suite now cover all 17 public and three private tables. `npm run test:db` uses only installed PostgreSQL tools and a temporary Unix-socket cluster; no remote target, credentials or download is accepted. Tests cover both owners, role/assurance/expiry/environment denial, restricted writes/private storage, same-owner parent constraints, temporal exclusion, snapshot/target bounds, uniqueness, archive gaps and deletion cascades. See [the exact scope and staging instructions](../operations/database.md).
+
+Execution attempted with installed PostgreSQL 18.4: `initdb` failed at `shmget` with `Operation not permitted`; explicitly selecting mmap did not remove that requirement. **No migration or SQL assertion executed.** No sandbox access expansion, package install, remote query/change, secret retrieval or credential creation was attempted. The suite must pass in an environment already permitting local PostgreSQL shared memory before staging application. Real JWT signatures/provider assurance, PostgREST behavior, atomic mutation/worker commands and concurrency remain separate tests; there are no such commands/views exposed by this change.
+
+`npm run check` also stopped immediately at `prettier: command not found`: this checkout has no installed application dependencies. No install/download was attempted, so format/lint/typecheck/unit/build checks did not execute. `node --check scripts/test-database.mjs` and `git diff --check` pass. Prior application test totals above remain historical evidence, not results from this change.
+
+## Repository organization verification (2026-12-19)
+
+Vitest and Playwright configuration now live at `tests/vitest.config.ts` and `tests/playwright.config.ts`; npm scripts explicitly select them. Vitest keeps the repository root and the existing `server-only` test alias. Playwright keeps `tests/e2e`, the repository-root server working directory, `test-results` and `playwright-report`. These paths follow the tools' documented [custom Vitest config](https://vitest.dev/config/) and [Playwright configuration](https://playwright.dev/docs/test-configuration) support.
+
+Dependency-free configuration inspection, using identity stubs for runner imports, found the same five unit-test files and two browser-test files and verified aliases, server cwd, output/report directories and npm config paths. This checks relocation paths only; it does not load the real runners or execute tests. All local Markdown links resolve, and script syntax/whitespace checks pass. A source/config import scan also checked 87 references across 33 files: local imports resolve and every external package import is declared.
+
+An offline audit using the already installed npm semver utility found the manifest and lockfile aligned across all 317 locked packages, 340 required dependency edges and 69 peer requirements. All applicable package Node engines accept the pinned Node 24.22.0 on this Mac. Optional packages for other OS/CPU combinations were excluded from that host-engine check; no version upgrade, lockfile regeneration or software installation was needed. Package availability/security updates and actual installed-package behavior were not audited.
+
+Application dependencies are still absent from this checkout. `npm run check` stops at missing Prettier, and `npm test` stops at missing Vitest. No format/lint/typecheck/unit/browser/build pass is claimed for this reorganization. The SQL initialization restriction recorded above also remains. The owner's no-install/download instruction is still in force; installing dependencies requires a later change to that instruction.
+
+## PR #3 verification repairs (2026-12-20)
+
+[CI run 50576009203](https://github.com/srihas115/habiting/actions/runs/50576009203) passed formatting and stopped at ESLint `no-regex-spaces` in the SQL runner; it did not reach the SQL tests. The failed Vercel deployment `dpl_9azJZjeGFwUmxFkm3y73k7oY4A3W` stopped while loading Next config with `Invalid environment configuration: APP_ORIGIN`. Its branch did not receive the `dev`-scoped explicit origin.
+
+The runner now matches notice whitespace without literal double spaces. Three new environment tests cover exact staging-preview origin inference, explicit-origin precedence, production/non-Vercel enforcement, invalid host rejection and error redaction. Hosted reruns on `99e2bff` now pass: [CI](https://github.com/srihas115/habiting/actions/runs/50651294765) reports 64 unit tests, 609 SQL assertions and 15 browser tests, plus formatting, lint, strict types and production build. All three migrations were applied only to the disposable CI database; no staging migration was applied. No software installation or secrets retrieval is needed for these code fixes; local runtime checks remain unavailable until the owner's no-install instruction changes.
+
+The feature Preview for `99e2bff`, `dpl_6ygpk8FmkmigntZYTr8x799ey1Ky`, reached READY. A HEAD request to `https://habiting-rdfz5fbjq-srihas115-projects.vercel.app` without credentials returned HTTP 302 with redirect host `vercel.com`. No protection bypass or application-record retrieval was used. Real provider tokens, PostgREST boundaries, application mutation/worker commands and their concurrency remain outside this storage test evidence.

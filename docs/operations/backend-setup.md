@@ -1,10 +1,10 @@
 # Backend setup guide for the owner and future agent
 
-Written 2026-12-19. [ROADMAP.md](../ROADMAP.md) defines the current five phases; references to the original foundation proof correspond to current Phase 1 MVP prerequisites. No cloud resources have been created or verified. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
+Written 2026-12-19. [ROADMAP.md](../../ROADMAP.md) defines the current five phases; references to the original foundation proof correspond to current Phase 1 MVP prerequisites. The existing staging MCP connection was verified read-only with `SELECT 1` and empty public-table metadata. No cloud resources or credentials were created, no OAuth grants changed and no migrations applied. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
 
 ## What you need now
 
-For the first local foundation, **no hosted backend is required**. The owner approved the stack and foundation on 2026-12-19. The scaffold now runs with `npm ci` and `npm run dev`; see [README.md](../README.md). No environment values are required for the local welcome page.
+For the first local foundation, **no hosted backend is required**. The owner approved the stack and foundation on 2026-12-19. The scaffold now runs with `npm ci` and `npm run dev`; see [README.md](../../README.md). No environment values are required for the local welcome page.
 
 For the Phase 1 authentication proof, you will need owner-controlled development resources: a Supabase project, a managed-auth development project (Descope first, provisionally), and two synthetic test accounts you control. Existing accounts can be reused, but use a new isolated project for habiting rather than the reference app's database. Choose free tiers only if their actual feature limits support the proof; do not add a card or upgrade just to unblock an unverified integration.
 
@@ -26,7 +26,7 @@ Have Git, Node.js 24.22.0 (pinned in `.nvmrc`) and npm. A pinned package manifes
 
 Local database development can use the Supabase CLI and a Docker-compatible container runtime. Install these only when starting database work; they are not required to review documentation or build the initial static foundation. See [Supabase local development](https://supabase.com/docs/guides/local-development).
 
-After the agent adds a pinned project-local Supabase CLI dependency, the initial local commands are:
+The current database suite uses installed PostgreSQL directly: `npm run test:db`. It downloads nothing and requires no credentials; this sandbox blocked PostgreSQL shared memory, so the SQL suite has not run. See [database tests and staging instructions](database.md). No Supabase CLI dependency was added. The following older optional full-stack workflow requires an already available Supabase CLI/container runtime and is not needed for these schema tests:
 
 ```sh
 npm exec supabase -- init
@@ -41,18 +41,18 @@ Run `init` once if `supabase/config.toml` does not exist. `start` runs the local
 2. Choose a suitable region for the initial testers. Save a strong database password in your password manager; it is separate from app-user passwords and the publishable API key.
 3. Record the project reference, project URL and **publishable** API key from the project connection/API settings. Use this project only for the synthetic proof and later staging data. Do not use the daily-streak-counter project.
 4. Put the URL and publishable key in your ignored `.env.local` only when the integration code is ready. They map to the placeholders below. Database passwords, secret keys and service-role keys are privileged; never expose them in browser variables.
-5. Leave the empty project without personal tracking data until the agent applies reviewed migrations and tests the policies. The schema in architecture.md is a proposal, not executable setup SQL.
+5. Leave the empty project without personal tracking data until the agent applies reviewed migrations and tests the policies. The executable schema is now versioned in `supabase/migrations`, with a fail-closed trust gate. Follow [the migration guide](database.md) after local SQL verification; do not apply test bootstrap or fixtures to staging.
 
 Publishable keys identify the application, not the user. RLS and validated user identity provide access control. The application should use the publishable key plus the user's accepted token for ordinary requests. See [Supabase key types](https://supabase.com/docs/guides/getting-started/api-keys).
 
-When migrations exist, the agent should rehearse them locally, verify the target project reference, link the staging project, and apply only reviewed migrations there. Do not blindly paste draft schemas into a dashboard or run remote schema pushes before reviewing the target and changes. Keep schema changes in Git so another developer can reproduce them. See [environment and migration workflow](https://supabase.com/docs/guides/deployment/managing-environments).
+Migrations now exist. Rehearse them locally and follow [the operator staging procedure](database.md). The agent is not authorized to apply them remotely or expand the read-only MCP connection. Do not blindly paste draft schemas into a dashboard or run remote schema pushes before reviewing the target and changes. Keep schema changes in Git so another developer can reproduce them. See [environment and migration workflow](https://supabase.com/docs/guides/deployment/managing-environments).
 
 ## 3. Managed authentication proof (Descope candidate)
 
 1. Open the [Descope console](https://app.descope.com/) and create/select a dedicated free development project if the available tier fits the proof. Keep production configuration separate later. Record the public project ID; keep management credentials private.
 2. Have the agent configure and document a managed email/password signup with verified email, password-then-email-code login, provider-managed recovery, and Google sign-in. Provide exact local/staging origins only once the actual app routes are established. A flow ID is an additional public identifier the implementation may need; the agent must add it to `.env.example` if consumed.
 3. Use two test identities and mailboxes you control. Check actual delivery, code expiry/resend limits and recovery. Do not use real sensitive habits during this proof.
-4. Have the agent prove that only the approved complete login can authorize API/database access, including a fresh login from a known device. An OTP screen appearing is not enough. Run [the full proof checklist](authentication.md).
+4. Have the agent prove that only the approved complete login can authorize API/database access, including a fresh login from a known device. An OTP screen appearing is not enough. Run [the full proof checklist](../engineering/authentication.md).
 5. Record flow IDs/configuration versions, approved origins and sanitized results in the repo. If the required enforcement or integration is unavailable/free-tier limited, stop and choose a supported alternative with the owner rather than silently changing the login behavior.
 
 Use the [Descope Next.js guide](https://docs.descope.com/getting-started/nextjs) for the SDK integration. Do not independently enable Supabase Auth as a second password/recovery system while Descope is under evaluation.
@@ -71,7 +71,7 @@ Enter Google's client secret in the authentication provider's secure configurati
 
 Supabase supports selected third-party providers and custom OIDC trust. That does not mean merely creating both accounts connects them. The agent must establish the supported path on the actual available plans and verify issuer/discovery, audience, expiry, role, opaque subject mapping, and completed-login claims.
 
-Use a minimal private `auth_probe` table with synthetic rows before real application tables. Own-row access should work; other-user, anonymous and incomplete-login access must fail. Document the working token integration and policy configuration without copying real tokens into Git. Do not build custom token issuance or use service-role bypasses to make the proof appear to pass. See [Supabase third-party auth](https://supabase.com/docs/guides/auth/third-party/overview).
+Use synthetic rows in an isolated database for the proof (a minimal private `auth_probe` remains an option). The versioned application tables can exist with their empty, deny-all trust gate; do not add personal data or enable trust before the proof. Own-row access should work only for the approved complete session; other-user, anonymous and incomplete-login access must fail. Document the working token integration and policy configuration without copying real tokens into Git. Do not build custom token issuance or use service-role bypasses to make the proof appear to pass. See [Supabase third-party auth](https://supabase.com/docs/guides/auth/third-party/overview).
 
 ## 6. Environment values
 
@@ -92,7 +92,7 @@ If server-only database/migration/provider-management credentials become necessa
 
 ## 7. Preview hosting, after the foundation passes
 
-The owner-controlled Hobby team `srihas115-projects` now has the Git-linked `habiting` project. Public main is deployed; the Git-sourced dev Preview is READY and requires Vercel sign-in. See [deployment setup](DEPLOYMENT.md) for verified state and environment configuration.
+The owner-controlled Hobby team `srihas115-projects` now has the Git-linked `habiting` project. Public main is deployed; the Git-sourced dev Preview is READY and requires Vercel sign-in. See [deployment setup](deployment.md) for verified state and environment configuration.
 
 Use an owner-controlled Vercel account/project connected to `srihas115/habiting`. Check the current plan's usage terms and available protection before selecting it. Configure Preview environment values with staging resources and exact allowed auth return URLs. Verify actual preview access protection; an unlisted URL is not private. Do not attach production data, production payment credentials or an unapproved paid plan.
 
@@ -112,10 +112,10 @@ Account creation, environment values and a preview URL alone do not establish a 
 
 ## Third-party integration setup (new scope)
 
-See [integration architecture and activation gates](INTEGRATIONS.md). No provider account is connected by installing the code. The settings catalog is a preview; the WakaTime server adapter is tested with fixtures only.
+See [integration architecture and activation gates](../engineering/integrations.md). No provider account is connected by installing the code. The settings catalog is a preview; the WakaTime server adapter is tested with fixtures only.
 
 After managed login and owned habits work, the first live slice needs an owner-controlled WakaTime OAuth app (not a plugin API key), exact callback URLs, required summary scopes, and two consenting test identities. Store the app secret and credential-encryption master key only in server secret storage. The agent will add consumed variable names when OAuth/worker composition exists; `.env.example` intentionally has no unused credential placeholders now. Do not paste tokens, keys, third-party passwords or cookies into chat.
 
-The existing helper accepts a versioned keyring of 32-byte base64 AES keys plus an active key ID; provision/recover/rotate these through the chosen secret manager before saving live tokens. The database stores ciphertext only. RLS migrations and two-user tests must precede any live data import. The SQL under docs/integrations is a design reference with prerequisites, not a ready-to-run migration.
+The existing helper accepts a versioned keyring of 32-byte base64 AES keys plus an active key ID; provision/recover/rotate these through the chosen secret manager before saving live tokens. The database stores ciphertext only. RLS migrations and two-user tests must precede any live data import. Integration storage is now included in the third versioned migration; the obsolete design SQL pointer was removed during repository organization. No OAuth/worker commands are implemented or activated.
 
 Schedule jobs only after a durable repository and worker identity exist. Configure provider quota budgets and authenticated scheduler access, then test Sync Now, failure preservation, retry deduplication, token refresh, disconnect/revocation and imported-data deletion. GitHub/Strava need separate registered apps and consent reviews. Fitbit's documentation currently directs new work to Google Health API; follow that path rather than assuming legacy API onboarding. LeetCode/Duolingo stay disabled pending permitted access. Anki requires a separate local-only bridge; never open its port publicly.

@@ -1,6 +1,6 @@
 # habiting — INITIAL PRODUCT REQUIREMENTS AND DEVELOPMENT ROADMAP
 
-Historical specification: the current five-phase plan is maintained in [ROADMAP.md](../ROADMAP.md). Later owner instructions may modify proposals here; see the roadmap for active scope, status and unresolved monetization/sharing decisions. The initial phase numbers and old documentation filenames below are preserved as historical context.
+Historical specification: the current five-phase plan is maintained in [ROADMAP.md](../../ROADMAP.md). Later owner instructions may modify proposals here; see the roadmap for active scope, status and unresolved monetization/sharing decisions. The initial phase numbers and old documentation filenames below are preserved as historical context.
 
 ## 1. PROJECT OVERVIEW
 

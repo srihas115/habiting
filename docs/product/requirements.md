@@ -1,6 +1,6 @@
 # Product rules
 
-The [original specification](product-specification.md) remains the complete source. This summary identifies implementation invariants and proposed policies; owner-approved changes must be recorded here.
+The [original specification](specification.md) remains the complete source. This summary identifies implementation invariants and proposed policies; owner-approved changes must be recorded here.
 
 ## Habits and scoring
 

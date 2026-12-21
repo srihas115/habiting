@@ -1,6 +1,6 @@
 # Historical Phase 0 foundation plan
 
-Current phase organization and status: [ROADMAP.md](../ROADMAP.md). This file preserves the initial plan and approval; Phase 0–10 numbers below are historical, not current execution order. Do not infer new scope approvals from renumbering.
+Current phase organization and status: [ROADMAP.md](../../ROADMAP.md). This file preserves the initial plan and approval; Phase 0–10 numbers below are historical, not current execution order. Do not infer new scope approvals from renumbering.
 
 Prepared 2026-12-19. Status: stack and first foundation deliverable approved; local foundation implemented; live authentication proof and protected preview pending. No later phase is approved by this document.
 
@@ -26,9 +26,9 @@ The [interactive mockup](https://momentum-habits-srihas.sleek-duck-5426.chatgpt.
 
 ## Simplest viable architecture
 
-One Next.js application with UI, server API, provider-managed authentication, and Supabase PostgreSQL. Keep scoring/date functions independent of React. Use a small repository layer, shared validation, and SQL transactions for mutations. Use CSS transitions first; add animation/chart dependencies only when needed. No microservices, native placeholder apps, payment dependencies, or monorepo tooling yet. See [architecture](ARCHITECTURE.md).
+One Next.js application with UI, server API, provider-managed authentication, and Supabase PostgreSQL. Keep scoring/date functions independent of React. Use a small repository layer, shared validation, and SQL transactions for mutations. Use CSS transitions first; add animation/chart dependencies only when needed. No microservices, native placeholder apps, payment dependencies, or monorepo tooling yet. See [architecture](../engineering/architecture.md).
 
-Descope is the provisional authentication recommendation because its managed flows can compose password and email verification. Selection depends on proving every-fresh-login enforcement, recovery, secure linking, and Supabase token compatibility on the actual available tier. Supabase Auth is a simpler fallback if the owner accepts a supported different second factor. See [evaluation](authentication.md).
+Descope is the provisional authentication recommendation because its managed flows can compose password and email verification. Selection depends on proving every-fresh-login enforcement, recovery, secure linking, and Supabase token compatibility on the actual available tier. Supabase Auth is a simpler fallback if the owner accepts a supported different second factor. See [evaluation](../engineering/authentication.md).
 
 ## Decisions for owner review
 
@@ -52,7 +52,7 @@ Quit metrics need a precise denominator before Phase 4: propose completed eligib
 
 A foundation PR with a locally running Next.js welcome page, centralized brand configuration and semantic light/dark tokens, strict TypeScript, lint/format commands, CI, and a pure scoring module with the four-habit regression tests. This is foundation verification, not a habit dashboard. No local tracking data or private data are required. Then run a separate authentication proof using synthetic accounts and an owner-controlled free provider project.
 
-Acceptance: clean install and production build pass; baseline scoring tests pass; the welcome page renders at 390px and 1440px in light/dark/system and reduced-motion modes; environment validation fails clearly on invalid configuration; no secrets reach the browser. Record a protected preview and the auth proof results before closing Phase 0. See [testing](testing.md).
+Acceptance: clean install and production build pass; baseline scoring tests pass; the welcome page renders at 390px and 1440px in light/dark/system and reduced-motion modes; environment validation fails clearly on invalid configuration; no secrets reach the browser. Record a protected preview and the auth proof results before closing Phase 0. See [testing](../engineering/testing.md).
 
 ## Review boundary
 
