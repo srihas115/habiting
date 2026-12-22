@@ -4,7 +4,7 @@ Make progress visible. Make progress rewarding. Make perfection optional.
 
 habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
-**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Email/password plus emailed-code sign-in is being connected under MVP-22; cloud habit accounts/synchronization, quit tracking and live integrations remain future work.
+**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (97 unit tests, 36 normal browser tests, two synthetic configured-browser cases and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Email/password plus emailed-code sign-in is implemented and configured on dev under MVP-22, with live delivery/session proof pending; cloud habit accounts/synchronization, quit tracking and live integrations remain future work.
 
 ## Track habits today
 
@@ -16,7 +16,7 @@ Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas1
 
 `/login` runs the managed password and emailed-code flow when configured; `/account` checks and renews the server-validated session. Every fresh login needs both steps; ordinary session renewal does not resend a code. Google is deferred. Setup requires the public `DESCOPE_PROJECT_ID`, `DESCOPE_FLOW_ID=habiting-password-email` and one exact stable `AUTH_ORIGIN`, set together; see [auth setup](docs/operations/authentication-setup.md). Without these values, guest tracking still works and auth endpoints fail closed.
 
-Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured for the [email-login feature Preview](https://habiting-git-feat-email-login-srihas115-projects.vercel.app/login); deployment verification, live delivery and full sign-in proof are pending.
+Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured for the [email-login feature Preview](https://habiting-git-feat-email-login-srihas115-projects.vercel.app/login); feature deployment is READY/protected; [PR #5](https://github.com/srihas115/habiting/pull/5) is merged into dev as `de31f89`, and its deployment is READY/protected. Live delivery and full sign-in proof are pending.
 
 ## Deployments
 
@@ -25,7 +25,7 @@ Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secur
 | Official    | `main` | [habiting.vercel.app](https://habiting.vercel.app)                    | Public foundation demonstration |
 | Development | `dev`  | [Dev preview](https://habiting-git-dev-srihas115-projects.vercel.app) | Vercel sign-in required         |
 
-Both environments use one Vercel Hobby project. No paid services have been activated. Preview access protection is separate from the application's future account system.
+Both environments use one Vercel Hobby project. No paid services have been activated. Vercel Preview protection is separate from the application's email sign-in.
 
 ## Run locally
 

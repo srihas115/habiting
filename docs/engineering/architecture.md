@@ -1,6 +1,6 @@
 # habiting architecture
 
-Last updated: 2026-12-21. Canonical system architecture guide; feature status and dependencies live in [ROADMAP.md](../../ROADMAP.md). The frontend foundation and integration helpers are implemented. Core/quit/integration tables and RLS are now versioned under `supabase/migrations`; none have been applied remotely. The SQL suite passes 609 assertions in hosted CI; the earlier local PostgreSQL initialization was sandbox-blocked. Authentication/persistence commands below remain proposed; no private application backend exists. See [database scope, tests and staging workflow](../operations/database.md).
+Last updated: 2026-12-21. Canonical system architecture guide; feature status and dependencies live in [ROADMAP.md](../../ROADMAP.md). The frontend foundation and integration helpers are implemented. Core/quit/integration tables and RLS are now versioned under `supabase/migrations`; none have been applied remotely. The SQL suite passes 609 assertions in hosted CI; the earlier local PostgreSQL initialization was sandbox-blocked. Cloud profile/habit persistence commands below remain proposed; the email session backend is a separate implemented slice described below. See [database scope, tests and staging workflow](../operations/database.md).
 
 ## Implemented system
 
