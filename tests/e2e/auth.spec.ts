@@ -1,142 +1,119 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+const configured = !!process.env.GOOGLE_CLIENT_ID;
+
 test("guest tracking links to account setup without fabricating a login", async ({
   page,
 }) => {
-  test.skip(!!process.env.DESCOPE_PROJECT_ID, "Unconfigured deployment case");
+  test.skip(configured, "Unconfigured deployment case");
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Email sign-in is being connected." }),
+    page.getByRole("heading", { name: "Google sign-in is being connected." }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continue with Google" }),
   ).toHaveCount(0);
-  const state = await page.request.get("/api/auth/session");
-  expect(await state.json()).toEqual({
-    configured: false,
-    authenticated: false,
-  });
-  expect(state.headers()["cache-control"]).toContain("no-store");
   await page
     .getByRole("link", { name: "Continue to your local habits" })
     .click();
   await expect(page).toHaveURL(/\/habits$/);
 });
 
-test("unconfigured auth endpoints fail closed and unsupported methods cannot sign in", async ({
-  request,
-}) => {
-  test.skip(!!process.env.DESCOPE_PROJECT_ID, "Unconfigured deployment case");
-  for (const path of ["begin", "complete", "refresh", "logout"]) {
-    const response = await request.post(`/api/auth/${path}`);
+test("unconfigured auth endpoints fail closed", async ({ request }) => {
+  test.skip(configured, "Unconfigured deployment case");
+  for (const path of ["session", "csrf", "providers", "signin/google"]) {
+    const response = await request.get(`/api/auth/${path}`);
     expect(response.status()).toBe(503);
+    expect(response.headers()["cache-control"]).toContain("no-store");
     expect(response.headers()["set-cookie"]).toBeUndefined();
   }
-  expect((await request.get("/api/auth/begin")).status()).toBe(405);
-  const callback = await request.post("/api/auth/complete", {
-    data: { authenticated: true },
+  const callback = await request.post("/api/auth/callback/google", {
+    form: { code: "forged" },
   });
   expect(callback.status()).toBe(503);
   expect(callback.headers()["set-cookie"]).toBeUndefined();
 });
 
-test.describe("configured auth", () => {
-  test.skip(
-    !process.env.DESCOPE_PROJECT_ID,
-    "Requires synthetic configured server",
-  );
-  test("cookie transport and incomplete sessions fail closed", async ({
-    context,
+test.describe("configured Google sign-in (synthetic client)", () => {
+  test.skip(!configured, "Requires synthetic configured server");
+
+  test("offers Google only and stays signed out without a session", async ({
+    page,
+    request,
   }) => {
-    const request = context.request;
-    const base = "http://127.0.0.1:3000";
-    const start = await request.post("/api/auth/begin", {
-      headers: { Origin: base },
+    expect(await (await request.get("/api/auth/providers")).json()).toEqual({
+      google: expect.objectContaining({ id: "google", type: "oauth" }),
     });
-    expect(start.status()).toBe(200);
-    const { nonce } = await start.json();
-    const state = (await context.cookies()).find(
-      (cookie) => cookie.name === "habiting_login_state",
+    expect(await (await request.get("/api/auth/session")).json()).toEqual({});
+    await page.goto("/account");
+    await expect(page.getByRole("status")).toHaveText(
+      "You’re not signed in on this browser.",
     );
-    expect(state).toMatchObject({
-      value: nonce,
-      httpOnly: true,
-      sameSite: "Lax",
-      path: "/",
+    await page.goto("/login");
+    await expect(
+      page.getByRole("button", { name: "Continue with Google" }),
+    ).toBeVisible();
+  });
+
+  test("sign-in redirects to Google with PKCE, state and the exact callback", async ({
+    page,
+  }) => {
+    let target: URL | undefined;
+    await page.route("https://accounts.google.com/**", (route) => {
+      target = new URL(route.request().url());
+      return route.fulfill({ body: "synthetic Google stop" });
     });
-    expect(state!.expires).toBeGreaterThan(Date.now() / 1000);
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect.poll(() => target?.pathname).toBe("/o/oauth2/v2/auth");
+    const params = target!.searchParams;
+    expect(params.get("client_id")).toBe(process.env.GOOGLE_CLIENT_ID);
+    expect(params.get("redirect_uri")).toBe(
+      `${process.env.NEXTAUTH_URL!.replace(/\/$/, "")}/api/auth/callback/google`,
+    );
+    expect(params.get("scope")).toBe("openid email profile");
+    expect(params.get("code_challenge_method")).toBe("S256");
+    expect(params.get("state")).toBeTruthy();
+    expect(params.get("prompt")).toBe("select_account");
+    const cookies = await page.context().cookies();
+    const pkce = cookies.find((c) => c.name.endsWith("pkce.code_verifier"));
+    expect(pkce).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  });
+
+  test("a forged callback never creates a session", async ({ page }) => {
+    await page.goto("/api/auth/callback/google?code=forged&state=forged-state");
+    await expect(page).toHaveURL(/\/login\?.*error=OAuthCallback/);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "did not finish" }),
+    ).toBeVisible();
     expect(
-      (
-        await request.post("/api/auth/complete", {
-          headers: { Origin: "https://foreign.example" },
-          data: { nonce },
-        })
-      ).status(),
-    ).toBe(403);
-    const denied = await request.post("/api/auth/complete", {
-      headers: { Origin: base },
-      data: { nonce, sessionToken: "not-a-jwt", refreshToken: "not-a-jwt" },
-    });
-    expect(denied.status()).toBe(401);
-    const session = await request.get("/api/auth/session");
-    expect(await session.json()).toMatchObject({ authenticated: false });
-    expect(
-      (await context.cookies()).some(
-        (cookie) => cookie.name === "habiting_session",
+      (await page.context().cookies()).some((c) =>
+        c.name.endsWith("session-token"),
       ),
     ).toBe(false);
   });
-  test("account UI restores, renews and signs out using server responses", async ({
-    page,
-  }) => {
-    // Synthetic HTTP responses verify the UI lifecycle only, not live provider authentication.
-    let authenticated = false;
-    let renewals = 0;
-    await page.route("**/api/auth/session", (route) =>
-      route.fulfill({
-        json: {
-          configured: true,
-          authenticated,
-          canRefresh: !authenticated,
-          expiresAt: Math.floor(Date.now() / 1000) + 600,
-        },
-      }),
-    );
-    await page.route("**/api/auth/refresh", (route) => {
-      authenticated = true;
-      renewals++;
-      return route.fulfill({
-        json: {
-          authenticated: true,
-          expiresAt: Math.floor(Date.now() / 1000) + 600,
-        },
-      });
-    });
-    await page.route("**/api/auth/logout", (route) => {
-      authenticated = false;
-      return route.fulfill({ json: { authenticated: false, revoked: true } });
-    });
+
+  test("a forged session cookie is rejected", async ({ page, context }) => {
+    await context.addCookies([
+      {
+        name: "next-auth.session-token",
+        value: "not-a-valid-encrypted-token",
+        url: process.env.NEXTAUTH_URL!,
+      },
+    ]);
     await page.goto("/account");
-    await expect(
-      page.getByText("You’re signed in.", { exact: true }),
-    ).toBeVisible();
-    expect(renewals).toBe(1);
-    await page.reload();
-    await expect(
-      page.getByText("You’re signed in.", { exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("You’re signed out");
-    expect(await page.evaluate(() => localStorage.getItem("DSR"))).toBeNull();
+    await expect(page.getByRole("status")).toHaveText(
+      "You’re not signed in on this browser.",
+    );
   });
 });
 
 test("callback errors are fixed messages and query content never becomes HTML", async ({
   page,
 }) => {
-  await page.goto("/login?error=callback");
+  await page.goto("/login?error=Callback");
   await expect(
     page.getByRole("alert").filter({ hasText: "That sign-in" }),
   ).toContainText("Start again");

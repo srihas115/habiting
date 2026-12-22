@@ -1,9 +1,8 @@
 import { z } from "zod";
 
+/** Google OAuth via Auth.js (next-auth v4). All four values are set together or not at all. */
 const schema = z.object({
-  DESCOPE_PROJECT_ID: z.string().regex(/^P[A-Za-z0-9]{10,80}$/),
-  DESCOPE_FLOW_ID: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/),
-  AUTH_ORIGIN: z.url().refine((value) => {
+  NEXTAUTH_URL: z.url().refine((value) => {
     const url = new URL(value);
     return (
       !url.username &&
@@ -16,37 +15,52 @@ const schema = z.object({
           ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
     );
   }),
+  // Encrypts the session cookie. Generate with `openssl rand -base64 32`.
+  NEXTAUTH_SECRET: z.string().min(32).max(512),
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .regex(/^[0-9]{5,30}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com$/),
+  GOOGLE_CLIENT_SECRET: z.string().min(10).max(256),
 });
 
+export const AUTH_VARIABLES = [
+  "NEXTAUTH_URL",
+  "NEXTAUTH_SECRET",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+] as const;
+
 export type AuthConfiguration = {
-  projectId: string;
-  flowId: string;
   origin: string;
+  secret: string;
+  googleClientId: string;
+  googleClientSecret: string;
   secure: boolean;
 };
 
 export function readAuthConfiguration(
   env: Record<string, string | undefined>,
 ): AuthConfiguration | null {
-  if (!env.DESCOPE_PROJECT_ID && !env.DESCOPE_FLOW_ID && !env.AUTH_ORIGIN)
-    return null;
+  if (AUTH_VARIABLES.every((name) => !env[name])) return null;
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
     const fields = [
       ...new Set(parsed.error.issues.map((issue) => issue.path.join("."))),
     ];
+    // Field names only: never echo secrets or other values.
     throw new Error(
       `Invalid authentication configuration: ${fields.join(", ")}`,
     );
   }
-  const origin = new URL(parsed.data.AUTH_ORIGIN).origin;
+  const origin = new URL(parsed.data.NEXTAUTH_URL).origin;
   if (env.APP_ENV && env.APP_ENV !== "local" && !origin.startsWith("https:")) {
-    throw new Error("Invalid authentication configuration: AUTH_ORIGIN");
+    throw new Error("Invalid authentication configuration: NEXTAUTH_URL");
   }
   return {
-    projectId: parsed.data.DESCOPE_PROJECT_ID,
-    flowId: parsed.data.DESCOPE_FLOW_ID,
     origin,
+    secret: parsed.data.NEXTAUTH_SECRET,
+    googleClientId: parsed.data.GOOGLE_CLIENT_ID,
+    googleClientSecret: parsed.data.GOOGLE_CLIENT_SECRET,
     secure: origin.startsWith("https:"),
   };
 }
