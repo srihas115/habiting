@@ -16,7 +16,7 @@ Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas1
 
 `/login` runs the managed password and emailed-code flow when configured; `/account` checks and renews the server-validated session. Every fresh login needs both steps; ordinary session renewal does not resend a code. Google is deferred. Setup requires the public `DESCOPE_PROJECT_ID`, `DESCOPE_FLOW_ID=habiting-password-email` and one exact stable `AUTH_ORIGIN`, set together; see [auth setup](docs/operations/authentication-setup.md). Without these values, guest tracking still works and auth endpoints fail closed.
 
-Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured, but live delivery and full sign-in proof are pending.
+Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured for the [email-login feature Preview](https://habiting-git-feat-email-login-srihas115-projects.vercel.app/login); deployment verification, live delivery and full sign-in proof are pending.
 
 ## Deployments
 
