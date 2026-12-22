@@ -6,6 +6,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Browser-local `/habits` working model: confirmed timezone, daily checkboxes/counters, proportional progress, dated corrections/history, next-day target/archive/restore, reload persistence, storage recovery, cooperating-tab locks and portable validated JSON backup/restore. Local-only/unencrypted storage and absent cloud sync are explicit.
+
 - GitHub Sponsors (`srihas115`) and Buy Me a Coffee (`srihas`) repository funding links, matching TextFitAI, with support links in the README. GitHub display remains pending publication to the default branch and the repository's Sponsorships setting.
 - Version-controlled Supabase MVP/quit/integration storage migrations with RLS, issuer/opaque-subject mapping, same-owner constraints, dated settings and restricted client writes. Trust defaults to deny all; no remote schema/auth changes or provider activation.
 - Disposable local PostgreSQL schema/RLS tests and CI command using installed tools only, plus operator staging instructions. Local SQL execution remains sandbox-blocked; hosted CI now passes 609 SQL assertions against a disposable database.
@@ -21,9 +23,11 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- Prioritized the usable local tracking slice (MVP-21) ahead of managed-auth/cloud activation in the existing five-phase roadmap. No cloud security prerequisite was removed; locked dependency installation was approved without upgrades.
+
 - Added a lean, project-scoped Codex configuration that disables unrelated skills and extra plugin bundles while preserving shared installations and the project's development connections.
 
-- Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification remains blocked by missing installed dependencies.
+- Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification now passes after the later owner-approved locked dependency install.
 
 - Updated README deployment links, current feature status and main/dev workflow; corrected source-branch references after the fully merged `chore/rename-habiting` branch was deleted at the owner's request.
 

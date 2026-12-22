@@ -1,12 +1,20 @@
 # habiting architecture
 
-Last updated: 2026-12-19. Canonical system architecture guide; feature status and dependencies live in [ROADMAP.md](../../ROADMAP.md). The frontend foundation and integration helpers are implemented. Core/quit/integration tables and RLS are now versioned under `supabase/migrations`; none have been applied remotely. The local SQL suite is authored but could not initialize PostgreSQL in the sandbox. Authentication/persistence commands below remain proposed; no private application backend exists. See [database scope, tests and staging workflow](../operations/database.md).
+Last updated: 2026-12-21. Canonical system architecture guide; feature status and dependencies live in [ROADMAP.md](../../ROADMAP.md). The frontend foundation and integration helpers are implemented. Core/quit/integration tables and RLS are now versioned under `supabase/migrations`; none have been applied remotely. The SQL suite passes 609 assertions in hosted CI; the earlier local PostgreSQL initialization was sandbox-blocked. Authentication/persistence commands below remain proposed; no private application backend exists. See [database scope, tests and staging workflow](../operations/database.md).
 
 ## Implemented system
 
-The current Next.js app renders a welcome page and a public integration catalog preview. `src/config` validates foundation configuration and centralizes branding; `src/components` provides browser-local theme controls; `src/domain` implements tested proportional scoring and date utilities. `src/integrations` and `src/server/integrations` provide the fixture-tested import model and WakaTime adapter, not live user synchronization. See [integration boundaries and limitations](integrations.md).
+The current Next.js app renders a welcome page, browser-local `/habits` tracker and public integration catalog preview. `src/config` validates foundation configuration and centralizes branding; `src/components` provides browser-local theme controls; `src/domain` implements tested proportional scoring and date utilities. `src/integrations` and `src/server/integrations` provide the fixture-tested import model and WakaTime adapter, not live user synchronization. See [integration boundaries and limitations](integrations.md).
 
 Current stack: Next.js App Router, React, strict TypeScript, Tailwind semantic CSS, Tabler Icons, next-themes and Zod. Vitest and Playwright/axe cover the implemented scope; see [README](../../README.md) for pinned versions/commands and [testing](testing.md) for evidence. No auth SDK, Supabase application client, durable repository implementation, scheduler or private application route is implemented. Metadata excludes the preview from indexing.
+
+## Browser-local working slice
+
+The owner authorized the local-first `/habits` slice on 2026-12-21, ahead of managed-auth/cloud persistence. `src/features/local-tracker/model.ts` holds validated, pure commands and backup invariants. It reuses core scoring/date utilities; React does not own business rules. `store.ts` reads fresh browser storage under a Web Lock for writes, publishes confirmed saves through `useSyncExternalStore`, receives cross-tab/focus events, and ticks the day on a 15-second timer. Unsupported locking is disclosed as one-tab-only. There are no server mutation endpoints, third-party calls, cloud queues or credentials in this slice.
+
+`habiting.local-tracker.v1` stores a versioned JSON envelope with a confirmed fixed IANA zone, habits, nonoverlapping dated active/settings intervals and immutable day keys/snapshots. Counters clamp atomic local deltas; checkboxes use explicit state and expected versions. Every write rechecks the local day. Settings/archive/restore changes begin tomorrow; old eligible dates without rows remain zero and archive gaps remain untracked. No background zero rows or fabricated starter history are created.
+
+Backups are limited to 2 MB, 200 habits and 20,000 explicit day rows. Imports validate format, targets, dates, UUID uniqueness, interval continuity, same-habit settings references and matching snapshots; replacement requires an explicit confirmation preview. Corrupt data is preserved for recovery export and failed storage writes do not appear saved. The initial zone is fixed; zone changes, manual reordering, permanent tracker deletion, authentication and cloud synchronization remain later work. Browser storage is unencrypted and origin-scoped, so export/restore is required when changing site URLs or devices. Device time is authoritative only for this local prototype.
 
 ## Proposed private backend
 
@@ -18,7 +26,7 @@ One Next.js App Router app contains pages, accessible components, Route Handlers
 
 Request path: UI → validated API command → provider-verified identity → application user mapping → PostgreSQL transaction under the user's RLS context → authoritative result. Route Handlers provide an eventual native-compatible API; server components/actions may call the same services. No duplicated scoring or authorization rules.
 
-Within Phase 1, a small explicitly labeled browser-local habit prototype may precede cloud persistence if separately scoped. It is not cloud sync. The MVP still requires authenticated backend persistence before the phase is complete. Use component state initially; add TanStack Query when server state exists. Start cross-device sync with focus/reconnect refetch plus short polling while visible; introduce authenticated Realtime only if needed. Do not cache private responses in shared/CDN caches.
+The owner has now explicitly scoped the browser-local habit model under MVP-21 to precede cloud persistence. It is not cloud sync. The MVP still requires authenticated backend persistence before the phase is complete. Use component state initially; add TanStack Query when server state exists. Start cross-device sync with focus/reconnect refetch plus short polling while visible; introduce authenticated Realtime only if needed. Do not cache private responses in shared/CDN caches.
 
 ## Identity and RLS
 

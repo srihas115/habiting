@@ -1,0 +1,320 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  applyCommand,
+  dayView,
+  emptyTracker,
+  parseBackup,
+  serializeTracker,
+  settingsOn,
+  shiftDate,
+  validateTracker,
+  type HabitInput,
+  type TrackerCommand,
+  type TrackerData,
+} from "./model";
+import { mutateStored, readStored, STORAGE_KEY } from "./store";
+
+let sequence = 0;
+const id = () =>
+  `00000000-0000-4000-8000-${String(++sequence).padStart(12, "0")}`;
+const day = "2026-12-21";
+const now = new Date("2026-12-21T18:00:00Z");
+const input = (name = "Read", target = 10): HabitInput => ({
+  name,
+  target,
+  trackingType: "counter",
+  unit: "pages",
+});
+function command(
+  data: TrackerData,
+  value: Omit<Extract<TrackerCommand, { type: "delta" }>, "expectedToday">,
+) {
+  return applyCommand(data, { ...value, expectedToday: day }, { now, id });
+}
+function add(data = emptyTracker("America/Chicago"), habit = input()) {
+  return applyCommand(
+    data,
+    { type: "add", input: habit, expectedToday: day },
+    { now, id },
+  );
+}
+function increment(data: TrackerData, habitId: string, times: number) {
+  for (let i = 0; i < times; i++)
+    data = command(data, { type: "delta", habitId, date: day, delta: 1 });
+  return data;
+}
+beforeEach(() => {
+  sequence = 0;
+});
+
+describe("local tracking commands", () => {
+  it("starts with no fabricated habits, progress or score", () => {
+    const data = emptyTracker("America/Chicago");
+    expect(data.habits).toEqual([]);
+    expect(data.progress).toEqual([]);
+    expect(dayView(data, day).score).toBeNull();
+    const next = add(data);
+    expect(dayView(next, day).score).toBe(0);
+    expect(dayView(next, "2026-12-20").score).toBeNull();
+    expect(data.habits).toHaveLength(0);
+  });
+  it("matches the 64.1667 to 66.6667 proportional scoring regression", () => {
+    let data = add(undefined, input("Water", 3));
+    data = add(data, input("Read", 10));
+    data = add(data, {
+      ...input("Move", 1),
+      trackingType: "boolean",
+      unit: "",
+    });
+    data = add(data, {
+      ...input("Pause", 1),
+      trackingType: "boolean",
+      unit: "",
+    });
+    data = increment(data, data.habits[0].id, 2);
+    data = increment(data, data.habits[1].id, 9);
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId: data.habits[2].id,
+        date: day,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBeCloseTo(64.1666666667);
+    expect(dayView(data, day).completed).toBe(1);
+    data = increment(data, data.habits[1].id, 1);
+    expect(dayView(data, day).score).toBeCloseTo(66.6666666667);
+    expect(dayView(data, day).completed).toBe(2);
+  });
+  it("bounds counters and permits corrections after completion", () => {
+    let data = add(undefined, input("Water", 3));
+    const habitId = data.habits[0].id;
+    data = command(data, { type: "delta", habitId, date: day, delta: -1 });
+    expect(data.progress[0].count).toBe(0);
+    data = increment(data, habitId, 8);
+    expect(data.progress[0].count).toBe(3);
+    data = command(data, { type: "delta", habitId, date: day, delta: -1 });
+    expect(data.progress[0].count).toBe(2);
+  });
+  it("uses explicit checkbox state and rejects stale versions", () => {
+    let data = add(undefined, { ...input("Move", 1), trackingType: "boolean" });
+    const request = {
+      type: "check" as const,
+      habitId: data.habits[0].id,
+      date: day,
+      checked: true,
+      expectedVersion: 0,
+      expectedToday: day,
+    };
+    data = applyCommand(data, request, { now, id });
+    expect(() => applyCommand(data, request, { now, id })).toThrow(
+      "Another tab",
+    );
+    data = applyCommand(
+      data,
+      { ...request, checked: false, expectedVersion: 1 },
+      { now, id },
+    );
+    expect(data.progress[0].count).toBe(0);
+  });
+  it("versions tomorrow's target and retains yesterday's fraction and unit", () => {
+    let data = add(undefined, input("Water", 3));
+    const habitId = data.habits[0].id;
+    data = increment(data, habitId, 2);
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: { ...input("Water", 6), unit: "cups" },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBeCloseTo(200 / 3);
+    expect(settingsOn(data.habits[0], day)?.target).toBe(3);
+    expect(settingsOn(data.habits[0], "2026-12-22")?.target).toBe(6);
+    expect(data.progress[0].unitSnapshot).toBe("pages");
+    const tomorrow = new Date("2026-12-22T18:00:00Z");
+    data = applyCommand(
+      data,
+      {
+        type: "delta",
+        habitId,
+        date: "2026-12-22",
+        delta: 1,
+        expectedToday: "2026-12-22",
+      },
+      { now: tomorrow, id },
+    );
+    expect(dayView(data, "2026-12-22").score).toBeCloseTo(100 / 6);
+    expect(dayView(data, day).score).toBeCloseTo(200 / 3);
+  });
+  it("replaces an unused next-day edit without overlapping history", () => {
+    let data = add();
+    const habitId = data.habits[0].id;
+    for (const target of [20, 30, 10])
+      data = applyCommand(
+        data,
+        {
+          type: "edit",
+          habitId,
+          input: input("Read", target),
+          expectedToday: day,
+        },
+        { now, id },
+      );
+    expect(data.habits[0].settings).toHaveLength(1);
+    expect(data.habits[0].settings[0].until).toBeNull();
+  });
+  it("preserves archive gaps and opens restore intervals tomorrow", () => {
+    let data = add();
+    const habitId = data.habits[0].id;
+    data = applyCommand(
+      data,
+      { type: "active", habitId, active: false, expectedToday: day },
+      { now, id },
+    );
+    expect(dayView(data, day).total).toBe(1);
+    expect(dayView(data, "2026-12-22").score).toBeNull();
+    data = applyCommand(
+      data,
+      { type: "active", habitId, active: true, expectedToday: "2026-12-23" },
+      { now: new Date("2026-12-23T18:00:00Z"), id },
+    );
+    expect(dayView(data, "2026-12-23").score).toBeNull();
+    expect(dayView(data, "2026-12-24").score).toBe(0);
+  });
+  it("rejects writes after midnight and starts the next day without overwriting history", () => {
+    let data = add();
+    data = increment(data, data.habits[0].id, 4);
+    const next = new Date("2026-12-22T06:00:00Z");
+    expect(() =>
+      applyCommand(
+        data,
+        {
+          type: "delta",
+          habitId: data.habits[0].id,
+          date: day,
+          delta: 1,
+          expectedToday: day,
+        },
+        { now: next, id },
+      ),
+    ).toThrow("new day");
+    expect(dayView(data, "2026-12-22").score).toBe(0);
+    expect(dayView(data, day).score).toBe(40);
+  });
+  it("supports past-day corrections using the original settings", () => {
+    let data = add();
+    const habitId = data.habits[0].id;
+    data = applyCommand(
+      data,
+      {
+        type: "delta",
+        habitId,
+        date: day,
+        delta: 1,
+        expectedToday: "2026-12-22",
+      },
+      { now: new Date("2026-12-22T18:00:00Z"), id },
+    );
+    expect(data.progress[0].date).toBe(day);
+    expect(data.progress[0].recordedTimeZone).toBe("America/Chicago");
+    expect(dayView(data, day).score).toBe(10);
+  });
+  it("rejects future and pre-creation dates and invalid targets", () => {
+    const data = add();
+    for (const date of ["2026-12-20", "2026-12-22"])
+      expect(() =>
+        command(data, {
+          type: "delta",
+          habitId: data.habits[0].id,
+          date,
+          delta: 1,
+        }),
+      ).toThrow("eligible date");
+    expect(() => add(undefined, input("bad", 0))).toThrow();
+    expect(() =>
+      add(undefined, { ...input("bad", 2), trackingType: "boolean" }),
+    ).toThrow();
+  });
+  it("uses calendar date arithmetic across DST", () => {
+    expect(shiftDate("2026-03-08", -1)).toBe("2026-03-07");
+    expect(shiftDate("2026-11-01", 1)).toBe("2026-11-02");
+  });
+});
+
+describe("local backups and storage", () => {
+  it("round-trips complete history and progress without recalculation", () => {
+    const data = increment(add(), "00000000-0000-4000-8000-000000000001", 4);
+    expect(parseBackup(serializeTracker(data))).toEqual(data);
+  });
+  it("rejects unknown formats, duplicate parents, forged snapshots and overlapping history", () => {
+    const data = increment(add(), "00000000-0000-4000-8000-000000000001", 1);
+    expect(() => parseBackup('{"version":99}')).toThrow();
+    expect(() =>
+      validateTracker({ ...data, habits: [...data.habits, data.habits[0]] }),
+    ).toThrow("Duplicate habit");
+    expect(() =>
+      validateTracker({
+        ...data,
+        progress: [{ ...data.progress[0], targetSnapshot: 99 }],
+      }),
+    ).toThrow("Invalid daily progress");
+    const overlap = structuredClone(data);
+    overlap.habits[0].settings.push({
+      ...overlap.habits[0].settings[0],
+      id: id(),
+    });
+    expect(() => validateTracker(overlap)).toThrow("Invalid settings history");
+    expect(() => parseBackup(" ".repeat(2_000_001))).toThrow("too large");
+  });
+  it("reads fresh storage for consecutive deltas instead of overwriting a stale view", () => {
+    let raw = serializeTracker(add(undefined, input("Water", 3)));
+    const storage = {
+      getItem: () => raw,
+      setItem: (_key: string, value: string) => {
+        raw = value;
+      },
+    };
+    const request = {
+      type: "delta" as const,
+      habitId: "00000000-0000-4000-8000-000000000001",
+      date: day,
+      delta: 1 as const,
+      expectedToday: day,
+    };
+    mutateStored(storage, request, now, id);
+    mutateStored(storage, request, now, id);
+    expect(readStored(storage)?.progress[0].count).toBe(2);
+  });
+  it("does not overwrite corrupt data or a previous save on quota failure", () => {
+    let raw = "not json";
+    const storage = {
+      getItem: () => raw,
+      setItem: () => {
+        throw new Error("quota");
+      },
+    };
+    const request = {
+      type: "delta" as const,
+      habitId: "00000000-0000-4000-8000-000000000001",
+      date: day,
+      delta: 1 as const,
+      expectedToday: day,
+    };
+    expect(() => mutateStored(storage, request, now, id)).toThrow();
+    expect(raw).toBe("not json");
+    raw = serializeTracker(add());
+    const previous = raw;
+    expect(() => mutateStored(storage, request, now, id)).toThrow("quota");
+    expect(raw).toBe(previous);
+    expect(STORAGE_KEY).toBe("habiting.local-tracker.v1");
+  });
+});

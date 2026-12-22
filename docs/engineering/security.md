@@ -25,3 +25,7 @@ No advertising scripts on private dashboards; no targeting using tracking behavi
 ## Required evidence
 
 Two separate user sessions must fail cross-account SELECT/INSERT/UPDATE/DELETE, forged-parent references, RPC/aggregate reads, and unauthorized event/attachment operations. Anonymous, expired, incomplete-login and wrong-environment sessions fail private access. Keep sanitized test output in CI; never print raw tokens. Restrict alpha to consenting testers; public multi-user release requires isolation evidence. Production backup/restore rehearsal and retention policy are public-release gates (Phase 4 growth; verify backups before storing important live data).
+
+## Local working-model boundary
+
+MVP-21 runs entirely in the browser. Stored habits/history and JSON backups are sensitive and unencrypted; use a trusted device and keep backups private. Data is not sent to Supabase, providers, logs or a mutation API. This does not implement account authentication or two-user cloud isolation. Storage/backup validation rejects inconsistent references, intervals, snapshots and oversized files; corrupt storage is preserved, and importing requires confirmation before replacement. Same-origin Web Locks coordinate ordinary cooperating tabs, not hostile scripts/extensions. No shared response contains local data. Full server authorization, privacy retention/deletion, OAuth and cloud import remain future gates.

@@ -1,6 +1,6 @@
 # Main and dev deployments
 
-Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. After both branches were aligned, the owner requested deletion of the fully merged source branch; that cleanup is complete. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
+Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. After both branches were aligned, the owner requested deletion of the fully merged source branch; that cleanup is complete. Main/dev publish the foundation demonstration. The browser-local daily tracker is implemented separately on `feat/local-habit-tracker`; cloud accounts, database persistence and live integrations remain unimplemented.
 
 ## Repository and hosting
 

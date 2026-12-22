@@ -4,7 +4,7 @@ Read [README.md](README.md), [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md) an
 
 ## Development setup
 
-Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the current welcome/catalog preview. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
+Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the welcome/catalog and browser-local tracker. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
 
 ## Working on a change
 
