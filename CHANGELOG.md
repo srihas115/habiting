@@ -38,7 +38,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
-- CI uses preinstalled pinned Node and Chrome and reports missing tools instead of installing runtime/browser/system packages. Locked project dependencies remain the only approved install. The inherited first feature run downloaded Chromium before this correction; local checks used installed Chrome.
+- CI uses preinstalled pinned Node and Chrome and reports missing tools instead of installing runtime/browser/system packages. Locked project dependencies remain the only approved install. The inherited first feature run downloaded Node/Chromium before this correction; corrected CI reports missing preinstalled Node 24.22.0 and stops; local checks used installed Chrome.
 
 - SQL test-runner lint failure caused by a double-space regex; the matcher now handles whitespace explicitly.
 - Feature-branch Vercel staging Preview builds derive an unset origin from the exact deployment hostname. Explicit origins and production validation remain enforced; regression tests cover precedence, host validation and environment boundaries.

@@ -4,7 +4,7 @@ Make progress visible. Make progress rewarding. Make perfection optional.
 
 habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
-**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Accounts, cloud synchronization, quit tracking and live integrations remain future work.
+**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Accounts, cloud synchronization, quit tracking and live integrations remain future work.
 
 ## Track habits today
 
