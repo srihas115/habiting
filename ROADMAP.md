@@ -166,6 +166,8 @@ The five-phase structure supersedes the old numbering. Previously approved found
 
 ## Recent roadmap changes
 
+- 2026-12-22: corrected a documentation assembly error that duplicated architecture content into the agent/auth/security/testing/changelog guides. Restored each guide from its original source, retained current approvals and merge evidence, and verified all changed Markdown link paths and the restored titles. Application code is unchanged.
+
 - 2026-12-22: merged PR #6 normally into dev (`7dbba92`), verified the exact application tree matches the locally checked feature head, and verified its Vercel Preview READY/protected with Google sign-in visibly configured. Removed completed cloud/email/funding work refs and all local feature branches; retained only the fully merged remote tracker/Google preview refs for existing browser-history export. Main and hosted database/credentials are unchanged; future small approved work may stay on dev.
 
 - 2026-12-22: owner requested merging feature work into dev and fewer branches for small changes. All previously published tracker/email/funding features are already ancestors of dev; Google login and the prepared cloud/native-roadmap work are being consolidated through one merge. Added an authenticated account-local fallback so an unconfigured database does not disable dev tracking; records remain on-device until explicit cloud import. Remote database activation is not included in the merge authorization.

@@ -4,7 +4,7 @@ Read [README.md](README.md), [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md) an
 
 ## Development setup
 
-Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the welcome/catalog. The current `/habits` source requires Google sign-in and a restricted database connection; see [cloud setup](docs/operations/cloud-sync-setup.md). Browser tests use synthetic sessions and mocked cloud transport, and the database runner uses only a disposable local cluster. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
+Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the welcome/catalog. The current `/habits` source requires Google sign-in; an optional restricted database connection enables cloud sync, while its absence keeps tracking account-separated in this browser. See [cloud setup](docs/operations/cloud-sync-setup.md). Browser tests use synthetic sessions and mocked cloud transport, and the database runner uses only a disposable local cluster. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
 
 ## Working on a change
 
