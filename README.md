@@ -4,13 +4,19 @@ Make progress visible. Make progress rewarding. Make perfection optional.
 
 habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
-**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Accounts, cloud synchronization, quit tracking and live integrations remain future work.
+**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Email/password plus emailed-code sign-in is being connected under MVP-22; cloud habit accounts/synchronization, quit tracking and live integrations remain future work.
 
 ## Track habits today
 
 Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits) (existing Vercel sign-in), or [run locally](http://127.0.0.1:3000/habits). The tracker is also merged into [dev](https://habiting-git-dev-srihas115-projects.vercel.app/habits). Keep using the address where you started; export/restore before switching origins. Confirm your timezone, add a checkbox or daily counter, and log each small step. The **Progress** tab opens the last 14 days; selecting a date lets you correct that day's counts using its original target. Target/type/unit changes and archive/restore start tomorrow; new habits start today at zero.
 
 **Data stays in this browser and at this exact site address.** It is not encrypted or cloud-synced. Use **Profile → Download backup** regularly and before switching URLs, devices or browsers. **Restore a habiting backup** validates the file and asks before replacing local data. The confirmed timezone stays fixed in this first version; days follow the device clock. Browsers without Web Locks should use one tracker tab at a time. There are no imported starter records or provider requests.
+
+## Email sign-in
+
+`/login` runs the managed password and emailed-code flow when configured; `/account` checks and renews the server-validated session. Every fresh login needs both steps; ordinary session renewal does not resend a code. Google is deferred. Setup requires the public `DESCOPE_PROJECT_ID`, `DESCOPE_FLOW_ID=habiting-password-email` and one exact stable `AUTH_ORIGIN`, set together; see [auth setup](docs/operations/authentication-setup.md). Without these values, guest tracking still works and auth endpoints fail closed.
+
+Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured, but live delivery and full sign-in proof are pending.
 
 ## Deployments
 

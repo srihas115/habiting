@@ -2,6 +2,10 @@
 
 Written 2026-12-19. [ROADMAP.md](../../ROADMAP.md) defines the current five phases; references to the original foundation proof correspond to current Phase 1 MVP prerequisites. The existing staging MCP connection was verified read-only with `SELECT 1` and empty public-table metadata. No cloud resources or credentials were created, no OAuth grants changed and no migrations applied. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
 
+## Current email-login slice
+
+On 2026-12-21 the owner authorized auth setup and selected the displayed existing free Descope project, then deferred Google in favor of email/password followed by an email code. The versioned managed flow and SDK integration are tracked under MVP-22; see [current setup and pending live proof](authentication-setup.md). This does not apply Supabase migrations or complete provider-to-database trust. Older project-creation checklists below remain the full proof plan, not additional credentials/services required for the local tracker.
+
 ## What you need now
 
 For the first local foundation, **no hosted backend is required**. The owner approved the stack and foundation on 2026-12-19. The scaffold now runs with `npm ci` and `npm run dev`; see [README.md](../../README.md). No environment values are required for the local welcome page.

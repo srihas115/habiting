@@ -6,6 +6,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Managed email/password → email-code login slice with provider-validated full-flow assurance, persistent HttpOnly cookies, renewal and sign-out, account/setup screens and a version-controlled Descope flow. Google is deferred; local habits remain unsynced and unassigned to accounts. Live email/session proof is still pending.
+
 - Browser-local `/habits` working model: confirmed timezone, daily checkboxes/counters, proportional progress, dated corrections/history, next-day target/archive/restore, reload persistence, storage recovery, cooperating-tab locks and portable validated JSON backup/restore. Local-only/unencrypted storage and absent cloud sync are explicit.
 
 - GitHub Sponsors (`srihas115`) and Buy Me a Coffee (`srihas`) repository funding links, matching TextFitAI, with support links in the README. GitHub display remains pending publication to the default branch and the repository's Sponsorships setting.
