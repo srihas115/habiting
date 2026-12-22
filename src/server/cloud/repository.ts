@@ -16,6 +16,7 @@ import {
   type CloudMutation,
 } from "../../features/cloud-tracker/contracts";
 import type { CloudIdentity } from "../auth/identity";
+import { databaseTls } from "./tls";
 
 type Account = { id: string; state: TrackerData | null; revision: number };
 let pool: Pool | undefined;
@@ -29,7 +30,7 @@ export function cloudRepository() {
   if (!pool) {
     pool = new Pool({
       ...config,
-      ssl: { rejectUnauthorized: true },
+      ssl: databaseTls(new URL(config.connectionString).hostname),
       max: 2,
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 8000,
