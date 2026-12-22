@@ -21,6 +21,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- Added a lean, project-scoped Codex configuration that disables unrelated skills and extra plugin bundles while preserving shared installations and the project's development connections.
+
 - Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification remains blocked by missing installed dependencies.
 
 - Updated README deployment links, current feature status and main/dev workflow; corrected source-branch references after the fully merged `chore/rename-habiting` branch was deleted at the owner's request.

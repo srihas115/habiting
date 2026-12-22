@@ -62,6 +62,8 @@ Supabase PostgreSQL and Descope are the approved direction for evaluation, not i
 
 ## Project guides
 
+Codex uses [project-only skill/plugin overrides](.codex/config.toml) to keep this workspace lean; shared plugins remain installed for other projects. A fresh Codex session refreshes the loaded catalog.
+
 - [Documentation index](docs/README.md): product, engineering, operations and archived guides.
 - [Central roadmap](ROADMAP.md): current phases, approvals, blockers and evidence.
 - [Changelog](CHANGELOG.md), [contribution standards](CONTRIBUTING.md) and [agent instructions](AGENTS.md).
