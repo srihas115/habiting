@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 import { readServerEnvironment } from "./src/config/env";
+import { readAuthConfiguration } from "./src/config/auth";
 
 readServerEnvironment(process.env);
+readAuthConfiguration(process.env);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

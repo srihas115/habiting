@@ -18,6 +18,7 @@ Start with the root [README](../README.md) for setup, [ROADMAP](../ROADMAP.md) f
 
 ## Operations
 
+- [Email login setup](operations/authentication-setup.md): managed password/email-code flow, cookies and live acceptance.
 - [Backend setup](operations/backend-setup.md): owner setup and agent responsibilities.
 - [Database](operations/database.md): versioned migrations, local SQL tests and staging application.
 - [Development and costs](operations/development.md): environment and free-service constraints.

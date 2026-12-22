@@ -973,6 +973,16 @@ export function LocalTracker() {
                   <h1>A home for your habits.</h1>
                 </div>
                 <section className={styles.panel}>
+                  <h2>Your account</h2>
+                  <p>
+                    Email sign-in remembers your login. Your habits stay local
+                    to this browser while cloud storage is in development.
+                  </p>
+                  <Link className={styles.button} href="/account">
+                    Sign in or manage your account
+                  </Link>
+                </section>
+                <section className={styles.panel}>
                   <h2>On this browser, for now.</h2>
                   <p>
                     Your confirmed timezone is <strong>{data.timeZone}</strong>.

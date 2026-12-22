@@ -68,6 +68,9 @@ export default function Home() {
             <span className="preview-tag">Preview</span>
           </a>
           <div className="header-actions">
+            <Link className="header-link" href="/login">
+              Sign in
+            </Link>
             <a className="header-link" href="#the-idea">
               The idea <IconArrowUpRight size={15} aria-hidden="true" />
             </a>
