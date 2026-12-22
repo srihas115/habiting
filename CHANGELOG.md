@@ -30,6 +30,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- Expanded future planning with example habits and a new-account tutorial, later paid Pro account/UI customization and redeemable owner-generated Pro codes, and a frontend redesign deferred to the end of Phase 5. These are roadmap entries only.
+
 - Deferred optional Google Drive synchronization beside the existing Drive-backup roadmap item; Supabase remains the current cloud-sync direction. No Drive integration was implemented or enabled.
 
 - Consolidated Google sign-in, account tracking, prepared cloud code and roadmap work into dev through PR #6; the dev Preview is READY/protected. Removed completed work refs while retaining history-export previews; main/Production remain unchanged.
