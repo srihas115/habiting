@@ -1,0 +1,91 @@
+import { z } from "zod";
+import { nextLocalDate } from "../../domain/dates";
+import {
+  habitInputSchema,
+  timeZoneSchema,
+  validateTracker,
+  type TrackerData,
+} from "../local-tracker/model";
+
+const day = z.string().refine((value) => {
+  try {
+    nextLocalDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+});
+const dated = { expectedToday: day };
+export const commandSchema = z.discriminatedUnion("type", [
+  z.strictObject({ ...dated, type: z.literal("add"), input: habitInputSchema }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("edit"),
+    habitId: z.uuid(),
+    input: habitInputSchema,
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("active"),
+    habitId: z.uuid(),
+    active: z.boolean(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("delta"),
+    habitId: z.uuid(),
+    date: day,
+    delta: z.union([z.literal(1), z.literal(-1)]),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("check"),
+    habitId: z.uuid(),
+    date: day,
+    checked: z.boolean(),
+    expectedVersion: z.number().int().nonnegative(),
+  }),
+]);
+const tracker = z.unknown().transform((value, ctx): TrackerData => {
+  try {
+    return validateTracker(value);
+  } catch {
+    ctx.addIssue({ code: "custom", message: "Invalid tracker backup" });
+    return z.NEVER;
+  }
+});
+export const mutationSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("initialize"),
+    requestId: z.uuid(),
+    timeZone: timeZoneSchema,
+  }),
+  z.strictObject({
+    type: z.literal("import"),
+    requestId: z.uuid(),
+    data: tracker,
+    expectedRevision: z.number().int().nonnegative().max(2147483646),
+  }),
+  z.strictObject({
+    type: z.literal("command"),
+    requestId: z.uuid(),
+    command: commandSchema,
+  }),
+]);
+export type CloudMutation = z.infer<typeof mutationSchema>;
+export type CloudDocument = {
+  mode?: "cloud" | "local";
+  localOwnerKey?: string;
+  accountId: string;
+  revision: number;
+  data: TrackerData | null;
+  serverTime: string;
+};
+export class CloudError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}

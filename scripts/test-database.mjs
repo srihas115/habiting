@@ -102,6 +102,28 @@ try {
   console.log(
     `Database tests passed: ${assertions} assertions (disposable local PostgreSQL).`,
   );
+  await new Promise((accept, reject) => {
+    const child = spawn(
+      process.execPath,
+      [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--config",
+        "tests/vitest.db.config.ts",
+      ],
+      {
+        cwd: root,
+        env: { ...env, HABITING_TEST_DATABASE_SOCKET: directory },
+        stdio: "inherit",
+      },
+    );
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0
+        ? accept()
+        : reject(new Error(`Cloud PostgreSQL tests failed (${code})`)),
+    );
+  });
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

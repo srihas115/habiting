@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+import { testAuth } from "./fixtures/auth";
+Object.assign(process.env, testAuth);
 export default defineConfig({
   testDir: "./e2e",
   outputDir: fileURLToPath(new URL("../test-results", import.meta.url)),
@@ -32,6 +34,6 @@ export default defineConfig({
     command: "npm run start",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: false,
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...testAuth, NEXT_TELEMETRY_DISABLED: "1" },
   },
 });

@@ -4,13 +4,13 @@ Read [README.md](README.md), [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md) an
 
 ## Development setup
 
-Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the welcome/catalog and browser-local tracker. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
+Use Node 24.22.0 from `.nvmrc`, then `npm ci` and `npm run dev`. The preview runs on loopback at http://127.0.0.1:3000. No backend credentials are required for the welcome/catalog. The current `/habits` source requires Google sign-in and a restricted database connection; see [cloud setup](docs/operations/cloud-sync-setup.md). Browser tests use synthetic sessions and mocked cloud transport, and the database runner uses only a disposable local cluster. Follow [backend setup](docs/operations/backend-setup.md) for future private services; use synthetic data and separate local/staging/production configurations.
 
 ## Working on a change
 
 Use [the documentation index](docs/README.md) to find product, engineering, operations and archived guides. Keep unit tests beside their source; test-runner configs and browser tests belong under `tests/`. When moving files, update links, config-relative paths, npm commands and ignores together.
 
-- Choose a small, independently useful scope and a short branch. Reference a roadmap ID and real GitHub issue if one exists; do not invent issue numbers or create duplicates merely to fill the roadmap.
+- Choose a small, independently useful scope. Per the owner’s consolidation preference, small approved changes may go directly to dev after verification; use a short-lived branch/PR for larger work. Reference a roadmap ID and real GitHub issue if one exists; do not invent issue numbers or create duplicates merely to fill the roadmap.
 - Inspect the working tree, preserve others' work, and avoid unrelated rewrites. Use descriptive commits and a PR for larger changes. Keep `main` functional; never force-push shared history.
 - Put reusable scoring/date/streak rules in pure domain modules. Keep provider calls, credentials and authorization on the server. Prefer simple existing abstractions over new packages/services without a demonstrated need.
 - Use [Design guide](docs/product/design.md), semantic CSS tokens and Tabler Icons. Check mobile/desktop, light/dark/system, keyboard labels/focus, touch targets, empty/loading/error states and reduced motion for UI changes.

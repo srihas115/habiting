@@ -6,13 +6,14 @@ The owner authorized version-controlled tables/RLS and tests on 2026-12-19. No r
 
 Apply the files in `supabase/migrations` in filename order:
 
-| Migration                         | Contents                                                                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `20261219000100_core.sql`         | Profiles, preferences, zone audit, habits, dated settings, progress, mutation receipts and feedback; identity/authorization helpers |
-| `20261219000200_quit.sql`         | Quit trackers, mode history, events, check-in projections and achievements                                                          |
-| `20261219000300_integrations.sql` | Connections, mappings, daily summaries, safe run statuses, private ciphertext envelopes and queue storage                           |
+| Migration                          | Contents                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261219000100_core.sql`          | Profiles, preferences, zone audit, habits, dated settings, progress, mutation receipts and feedback; identity/authorization helpers                              |
+| `20261219000200_quit.sql`          | Quit trackers, mode history, events, check-in projections and achievements                                                                                       |
+| `20261219000300_integrations.sql`  | Connections, mappings, daily summaries, safe run statuses, private ciphertext envelopes and queue storage                                                        |
+| `20261222000100_cloud_tracker.sql` | Separate Google-account tracker document/receipt schema, forced RLS and restricted initially non-login runtime role; locally verified, remote activation pending |
 
-The migrations define 17 public tables and three private tables (including `private.auth_trust`) and enable RLS on all 20. Constraints cover same-owner parent references, nonoverlapping date intervals, target/type snapshots, bounded integer progress, valid time zones, unique requests/check-ins/milestones/source keys, finite integration values and provider/metric compatibility. Existing packaged PostgreSQL `btree_gist` support is enabled in the `extensions` schema for exclusion constraints; no software package is downloaded. If an existing project has that extension in a different schema, stop and review compatibility rather than moving it silently.
+The original three migrations define 17 public tables and three private tables (including `private.auth_trust`) and enable RLS on all 20. The fourth adds two forced-RLS tables in the separate `habiting_sync` schema for the first cloud tracker; it does not depend on or activate the earlier normalized schema. Do not apply all pending files remotely merely to enable this slice. Follow the [specific cloud review/setup](cloud-sync-setup.md) after approval. Constraints cover same-owner parent references, nonoverlapping date intervals, target/type snapshots, bounded integer progress, valid time zones, unique requests/check-ins/milestones/source keys, finite integration values and provider/metric compatibility. Existing packaged PostgreSQL `btree_gist` support is enabled in the `extensions` schema for exclusion constraints; no software package is downloaded. If an existing project has that extension in a different schema, stop and review compatibility rather than moving it silently.
 
 The migrations contain no seed data, real identity, token, encryption key, worker identity or provider activation. No auth SDK, database client, application write commands, sync repository implementation, scheduler, OAuth state, webhook, public storage bucket, billing or sharing is added.
 
@@ -80,3 +81,9 @@ Expect all 20 application tables to have RLS enabled. Access remains denied unti
 ## Failure and rollback
 
 Each local migration is applied transactionally; the SQL Editor alternative explicitly wraps all three. Stop on a failure and inspect schema/migration metadata before retrying. These initial migrations intentionally fail on duplicate tables rather than concealing schema drift. There is no destructive down/reset script. For a committed staging migration, use a separately reviewed forward correction; dropping these tables would destroy tracking/history and is outside this change.
+
+## Current local cloud verification and target (2026-12-22)
+
+The disposable runner now passes locally outside the process sandbox: four migrations, 609 existing SQL assertions and 7 new driver-level integration tests against actual PostgreSQL. `tests/vitest.db.config.ts` selects only `*.dbtest.ts`; its socket is provided by the runner and validated before connecting. Login is enabled for the runtime role only inside this disposable cluster. No hosted database is part of these tests.
+
+Read-only Chrome inspection found Free-plan `habiting-staging`, project `bnyycjseuckmczeepyus`, with zero public tables, no `habiting_sync` schema and no recorded migrations. The prepared cloud activation applies only `20261222000100_cloud_tracker.sql`, creates its restricted credential separately and connects the protected feature Preview. Remote SQL/credentials remain pending approval. Earlier normalized storage/trust/operator instructions above remain a separate scope and must not be bundled into this activation. Manual SQL application must be recorded explicitly; reconcile history before any later blanket CLI migration push.

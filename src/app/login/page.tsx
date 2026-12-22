@@ -30,7 +30,7 @@ export default async function LoginPage({
   const { config, session } = await currentSession();
   if (config && (await headers()).get("host") !== new URL(config.origin).host)
     redirect(`${config.origin}/login`);
-  if (session) redirect("/account");
+  if (session) redirect("/habits");
   const query = await searchParams;
   const error =
     typeof query.error === "string"
@@ -63,19 +63,16 @@ export default async function LoginPage({
         ) : (
           <>
             <h2>Google sign-in is being connected.</h2>
-            <p>
-              Your local tracker is ready to use while the account connection is
-              configured.
-            </p>
+            <p>Habits remain locked until Google sign-in is configured.</p>
           </>
         )}
       </section>
       <p className={styles.muted}>
-        Signing in does not upload or move your saved habits yet. They stay in
-        this browser at this site address. Save a backup before switching
-        devices or URLs.
+        Signing out locks habits on this browser. Use the same Google account to
+        reopen its history. Cloud sync becomes available when storage is
+        connected; importing older browser history requires your confirmation.
       </p>
-      <Link href="/habits">Continue to your local habits</Link>
+      <Link href="/">Return home</Link>
     </AuthShell>
   );
 }

@@ -3,22 +3,18 @@ import AxeBuilder from "@axe-core/playwright";
 
 const configured = !!process.env.GOOGLE_CLIENT_ID;
 
-test("guest tracking links to account setup without fabricating a login", async ({
+test("signed-out habits and cloud API are locked", async ({
   page,
+  request,
 }) => {
-  test.skip(configured, "Unconfigured deployment case");
-  await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Google sign-in is being connected." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Continue with Google" }),
-  ).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "Continue to your local habits" })
-    .click();
-  await expect(page).toHaveURL(/\/habits$/);
+  await page.goto("/habits");
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await request.get("/api/tracker")).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/tracker", { data: { type: "initialize" } })
+    ).status(),
+  ).toBe(401);
 });
 
 test("unconfigured auth endpoints fail closed", async ({ request }) => {
