@@ -20,6 +20,19 @@ The client keeps cloud records in memory, refreshes on focus/reconnect and every
 
 ## Private connection setup after approval
 
+**TLS prerequisite (fixed 2026-12-22 on `fix/supabase-tls-ca`).** Supabase database and pooler certificates chain to the private _Supabase Root 2021 CA_, which Node does not trust by default. A read-only handshake against the us-east-1 pooler with the real `pg` driver failed with `SELF_SIGNED_CERT_IN_CHAIN` under the original settings, so every cloud request would have failed. The app now pins that public root for `*.supabase.com`/`*.supabase.co` hosts (`src/server/cloud/tls.ts`) and keeps certificate and hostname verification on. Its SHA-256 `80:70:25:AD:…:E6:CA:FA` matched both Supabase's official `prod-ca-2021.crt` download and the root the pooler presented. With the pin, the same driver negotiated TLS and reached Supabase's login check, which rejected a deliberately fake tenant. Other hosts still use Node's public CAs. The pin expires on 2031-04-26; replace it if Supabase rotates its root.
+
+**Google prerequisite.** As of 2026-12-22, Google rejects `https://habiting-git-dev-srihas115-projects.vercel.app/api/auth/callback/google` (`redirect_uri_mismatch`). Add that origin and redirect URI to the OAuth client before testing on dev.
+
+**Pre-check before applying.** In the SQL Editor, this must return `0 | 0`; otherwise stop and review drift:
+
+```sql
+select (select count(*) from pg_roles where rolname = 'habiting_runtime') as roles,
+       (select count(*) from pg_namespace where nspname = 'habiting_sync') as schemas;
+```
+
+**Password.** Generate it with `openssl rand -hex 32`. Hex output needs no percent-encoding in the URI. If `psql` is unavailable, `ALTER ROLE habiting_runtime LOGIN PASSWORD '…';` in an unsaved SQL Editor tab is acceptable for this staging role; do not save that snippet.
+
 1. Confirm the project reference above and review the complete migration. Check that neither the role nor schema already exists; stop on drift instead of rerunning creation statements. An authorized SQL Editor operator can apply the one file inside `BEGIN; … COMMIT;`. Never include the disposable test bootstrap or test fixtures. Record the actual applied file/commit, date and verification; manual SQL does not automatically record CLI migration history.
 2. Enable login for `habiting_runtime` and set a strong unique password privately. Prefer the operator's already authenticated `psql` session with `ALTER ROLE habiting_runtime LOGIN;` followed by `\password habiting_runtime`, which prompts without putting the password in SQL text/history. If using browser credential controls, the owner enters/submits the credential. Never paste it into chat or a tracked file; do not use the project administrator's password as the application login.
 3. Copy the project's connection host/port from **Connect**. For the shared transaction pooler, use username `habiting_runtime.bnyycjseuckmczeepyus` and this role's password, percent-encoded as URI components. A direct connection uses username `habiting_runtime`. Store the resulting `postgresql://…` URI under `HABITING_DATABASE_URL`, as a Secret scoped only to the protected `dev` Preview initially. The driver verifies TLS certificates; configuration rejects admin/service-role usernames and insecure TLS overrides. Do not publish the URI or copy it into local or Production environments.

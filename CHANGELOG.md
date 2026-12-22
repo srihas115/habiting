@@ -56,6 +56,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
+- Cloud database connections now trust the pinned public Supabase Root 2021 CA for Supabase hosts, keeping strict certificate and hostname verification. Without it every hosted cloud request failed with `SELF_SIGNED_CERT_IN_CHAIN`.
 - Restored the separate agent, authentication, security, testing and changelog guides after a documentation assembly error; their historical guidance/evidence is retained.
 
 - CI uses preinstalled pinned Node and Chrome and reports missing tools instead of installing runtime/browser/system packages. Locked project dependencies remain the only approved install. The inherited first feature run downloaded Node/Chromium before this correction; corrected CI reports missing preinstalled Node 24.22.0 and stops; local checks used installed Chrome.
