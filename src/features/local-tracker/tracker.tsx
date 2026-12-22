@@ -41,10 +41,13 @@ import {
   getSnapshot,
   initialise,
   perform,
-  recoveryCopy,
+  localCandidate,
+  importLocalHistory,
+  retryLastChange,
   replaceWithBackup,
   subscribe,
-} from "./store";
+} from "../cloud-tracker/store";
+import { SignOutButton } from "../auth/auth-buttons";
 import styles from "./tracker.module.css";
 
 const sections = [
@@ -113,9 +116,11 @@ function HabitCheck({
 function TimeZoneSetup({
   pending,
   onSave,
+  cloud,
 }: {
   pending: boolean;
   onSave: (zone: string) => void;
+  cloud: boolean;
 }) {
   const [zone, setZone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -126,8 +131,9 @@ function TimeZoneSetup({
       <p className={styles.eyebrow}>A small beginning</p>
       <h1 id="setup-title">Make a little room for progress.</h1>
       <p>
-        Start tracking today. Your habits and history stay in this browser, with
-        no account or cloud sync.
+        {cloud
+          ? "Choose the timezone for your account. Your habits and history will be available on every device signed in with the same Google account."
+          : "Choose your timezone. Habits are saved for your Google account in this browser while cloud sync is being connected."}
       </p>
       <form
         className={styles.form}
@@ -156,7 +162,7 @@ function TimeZoneSetup({
         </datalist>
         <p className={styles.hint}>
           Your days follow this timezone, even when you travel. It stays fixed
-          in this first local version.
+          for your saved history.
         </p>
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>
@@ -283,12 +289,12 @@ function Backups({
   data,
   pending,
   onReplace,
-  recovery = false,
+  cloud = true,
 }: {
   data: TrackerData | null;
   pending: boolean;
   onReplace: (data: TrackerData) => Promise<boolean>;
-  recovery?: boolean;
+  cloud?: boolean;
 }) {
   const [candidate, setCandidate] = useState<TrackerData | null>(null);
   const [error, setError] = useState("");
@@ -307,9 +313,8 @@ function Backups({
     <section className={styles.panel} aria-labelledby="backup-title">
       <h2 id="backup-title">Keep a copy of your progress.</h2>
       <p>
-        Browser storage can be cleared or evicted. Save a backup regularly, and
-        before switching devices or site addresses. Backups contain your private
-        habit names and history.
+        Save a private backup before restoring older history. Backups contain
+        your habit names and history; store them somewhere you trust.
       </p>
       <div className={styles.actions}>
         <button
@@ -320,14 +325,6 @@ function Backups({
           <IconDownload size={18} aria-hidden="true" />
           Download backup
         </button>
-        {recovery && (
-          <button
-            className={styles.button}
-            onClick={() => exportData(recoveryCopy, "habiting-recovery.json")}
-          >
-            Download recovery copy
-          </button>
-        )}
       </div>
       <label className={styles.importLabel} htmlFor="tracker-import">
         <IconUpload size={18} aria-hidden="true" />
@@ -359,12 +356,18 @@ function Backups({
       />
       {candidate && (
         <div className={styles.confirmation}>
-          <h3>Replace local data?</h3>
+          <h3>
+            {cloud
+              ? "Replace your cloud history?"
+              : "Replace this browser’s history?"}
+          </h3>
           <p>
             This backup contains {candidate.habits.length} habits and{" "}
             {candidate.progress.length} daily records in {candidate.timeZone}.
-            Restoring replaces everything saved here. Download your current
-            backup first if you want to keep it.
+            {cloud
+              ? "Restoring replaces this account’s history on every device."
+              : "Restoring replaces this account’s history in this browser."}{" "}
+            Download your current backup first if you want to keep it.
           </p>
           <div className={styles.actions}>
             <button
@@ -374,7 +377,7 @@ function Backups({
                 if (await onReplace(candidate)) setCandidate(null);
               }}
             >
-              Replace local data
+              {cloud ? "Replace cloud history" : "Replace browser history"}
             </button>
             <button
               className={styles.button}
@@ -394,17 +397,19 @@ function Backups({
   );
 }
 
-export function LocalTracker() {
+export function CloudTracker({ email }: { email: string }) {
   const snapshot = useSyncExternalStore(
     subscribe,
     getSnapshot,
     getServerSnapshot,
   );
   const { data, error, ready } = snapshot;
+  const cloud = snapshot.mode === "cloud";
   const [section, setSection] = useState<Section>("habits");
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
-  const [pending, setPending] = useState(false);
+  const [saving, setPending] = useState(false);
+  const pending = saving || snapshot.uncertain;
   const today = data
     ? localDateAt(new Date(snapshot.clock), data.timeZone)
     : "";
@@ -444,15 +449,42 @@ export function LocalTracker() {
       <Link className="brand" href="/">
         habiting
       </Link>
-      <ThemeControl />
+      <div className={styles.actions}>
+        <ThemeControl />
+        <SignOutButton />
+      </div>
     </header>
   );
   if (!ready)
     return (
       <div className={styles.setup}>
-        <p role="status">Opening your local tracker…</p>
+        {header}
+        <p role="status">Opening your habits…</p>
       </div>
     );
+  if (snapshot.locked)
+    return (
+      <div className={styles.setup}>
+        {header}
+        <main id="main" className={styles.panel}>
+          <h1>Your habits are locked.</h1>
+          <p>{snapshot.error}</p>
+          <Link href="/login">Sign in with Google</Link>
+        </main>
+      </div>
+    );
+  const candidate = !data ? localCandidate() : null;
+  const retry = snapshot.uncertain ? (
+    <button
+      className={styles.button}
+      disabled={saving}
+      onClick={() => {
+        void run(retryLastChange);
+      }}
+    >
+      Retry last change
+    </button>
+  ) : null;
   if (!data)
     return (
       <div className={styles.setup}>
@@ -462,27 +494,58 @@ export function LocalTracker() {
             <section className={styles.panel}>
               <h1>Your saved data needs attention.</h1>
               <p role="alert">{error}</p>
+              {retry}
               <button
                 className={styles.button}
-                onClick={() => window.location.reload()}
+                onClick={() => {
+                  void run(() =>
+                    import("../cloud-tracker/store").then((store) =>
+                      store.refresh(),
+                    ),
+                  );
+                }}
               >
                 Try again
               </button>
             </section>
           ) : (
             <TimeZoneSetup
+              cloud={cloud}
               pending={pending}
               onSave={(zone) => {
                 void run(() => initialise(zone));
               }}
             />
           )}
-          <Backups
-            data={null}
-            pending={pending}
-            recovery={!!error}
-            onReplace={(value) => run(() => replaceWithBackup(value))}
-          />
+          {candidate && !error && (
+            <section className={styles.panel}>
+              <h2>Bring your browser history with you.</h2>
+              <p>
+                This browser has {candidate.habits.length} habits and{" "}
+                {candidate.progress.length} daily records in{" "}
+                {candidate.timeZone}. Import them into {email} to see them on
+                your other devices once cloud sync is connected. The original
+                browser copy stays intact.
+              </p>
+              <button
+                className={styles.primary}
+                disabled={pending}
+                onClick={() => {
+                  void run(importLocalHistory);
+                }}
+              >
+                Import browser history to my account
+              </button>
+            </section>
+          )}
+          {snapshot.accountId && !error && (
+            <Backups
+              cloud={cloud}
+              data={null}
+              pending={pending}
+              onReplace={(value) => run(() => replaceWithBackup(value))}
+            />
+          )}
         </main>
       </div>
     );
@@ -543,13 +606,19 @@ export function LocalTracker() {
           {header}
           <main id="main" className={styles.main}>
             <div className={styles.localNote}>
-              Saved only in this browser · No account or cloud sync
+              {error
+                ? "Saving needs attention"
+                : cloud
+                  ? "Saved to your Google account"
+                  : "Saved in this browser · Cloud sync is not connected"}{" "}
+              · {email}
             </div>
             {error && (
               <p role="alert" className={styles.error}>
                 {error}
               </p>
             )}
+            {retry}
             {!snapshot.tabLock && (
               <p className={styles.hint}>
                 This browser cannot coordinate writes across tabs. Use one
@@ -913,7 +982,7 @@ export function LocalTracker() {
                 <p className={styles.hint}>
                   Target, type, unit, archive and restore changes start
                   tomorrow. Corrections use each date’s original target. The
-                  device clock determines the day in {data.timeZone}.
+                  server determines the day in {data.timeZone}.
                 </p>
               </section>
             )}
@@ -969,39 +1038,46 @@ export function LocalTracker() {
                 className={styles.stack}
               >
                 <div>
-                  <p className={styles.eyebrow}>Your local space</p>
+                  <p className={styles.eyebrow}>Your private space</p>
                   <h1>A home for your habits.</h1>
                 </div>
                 <section className={styles.panel}>
                   <h2>Your account</h2>
                   <p>
-                    Email sign-in remembers your login. Your habits stay local
-                    to this browser while cloud storage is in development.
+                    Signed in as {email}.{" "}
+                    {cloud
+                      ? "Open this same website and sign in with the same Google account on your phone to see your habits."
+                      : "Your habits stay in this browser for this Google account. Cloud sync is not connected yet."}
                   </p>
                   <Link className={styles.button} href="/account">
-                    Sign in or manage your account
+                    Manage your account
                   </Link>
                 </section>
                 <section className={styles.panel}>
-                  <h2>On this browser, for now.</h2>
+                  <h2>
+                    {cloud
+                      ? "Your habits, across devices."
+                      : "Your account, on this browser."}
+                  </h2>
                   <p>
                     Your confirmed timezone is <strong>{data.timeZone}</strong>.
                     It stays fixed in this version. Every date keeps its
                     original target and recorded timezone.
                   </p>
                   <p>
-                    Nothing is sent to a habit server. Another device, browser,
-                    or site address has separate storage. Private browsing or
-                    clearing site data can remove your progress. This browser
-                    storage is not encrypted by habiting; use your own device
-                    and save a private backup.
+                    {cloud
+                      ? "Your habits are saved to your cloud account and refresh across devices when you return or every 15 seconds while open."
+                      : "History is saved only in this browser and site address, under this Google account. Keep a private backup before changing devices or clearing browser storage."}{" "}
+                    An internet connection is required to verify sign-in before
+                    saving changes.
                   </p>
                   <p>
-                    Quit tracking, accounts and cloud sync are still in
-                    development. Your saved habits do not depend on them.
+                    Sign out to lock habits on this browser. Another Google
+                    account has its own separate history.
                   </p>
                 </section>
                 <Backups
+                  cloud={cloud}
                   data={data}
                   pending={pending}
                   onReplace={(value) => run(() => replaceWithBackup(value))}

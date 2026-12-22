@@ -238,10 +238,9 @@ export default function Home() {
           <aside className="foundation-note" aria-label="Preview availability">
             <span className="status-dot" />
             <p>
-              <strong>A working local beginning.</strong> Track habits in this
-              browser today, and save a backup of your history. Accounts and
-              cloud sync are still in development; the example above is not your
-              saved activity.
+              <strong>Your own space for small steps.</strong> Sign in with
+              Google to open your habits. Cloud tracking needs a connected
+              account database; the example above is not your saved activity.
             </p>
           </aside>
           <Link className="integration-entry" href="/settings/integrations">

@@ -1,38 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { readAuthConfiguration } from "@/config/auth";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { GoogleSignInButton } from "@/features/auth/auth-buttons";
 import { AuthShell } from "@/features/auth/auth-shell";
 import styles from "@/features/auth/auth.module.css";
-import { LoginPanel } from "@/features/auth/login-panel";
-import { headers } from "next/headers";
+import { currentSession } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Sign in · habiting" };
+export const dynamic = "force-dynamic";
+
+// Fixed messages keyed by Auth.js error codes; query text never becomes HTML.
 const errors: Record<string, string> = {
-  unavailable: "Email sign-in is temporarily unavailable. Please try again.",
-  callback: "That sign-in could not be completed. Start again from this page.",
-  cancelled:
+  AccessDenied:
+    "That Google account could not be used. Use an account with a verified email address.",
+  OAuthSignin: "Google sign-in could not start. Please try again.",
+  OAuthCallback:
     "Sign-in was cancelled or did not finish. You can try again when you’re ready.",
+  Callback: "That sign-in could not be completed. Start again from this page.",
+  Configuration: "Google sign-in is temporarily unavailable. Please try again.",
+  Default: "That sign-in could not be completed. Start again from this page.",
 };
+
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; signedOut?: string }>;
 }) {
-  const config = readAuthConfiguration(process.env);
+  const { config, session } = await currentSession();
+  if (config && (await headers()).get("host") !== new URL(config.origin).host)
+    redirect(`${config.origin}/login`);
+  if (session) redirect("/habits");
   const query = await searchParams;
-  const canonical =
-    !config || (await headers()).get("host") === new URL(config.origin).host;
   const error =
-    typeof query.error === "string" ? errors[query.error] : undefined;
+    typeof query.error === "string"
+      ? (errors[query.error] ?? errors.Default)
+      : undefined;
   return (
     <AuthShell>
       <div>
         <p className={styles.eyebrow}>Welcome back</p>
         <h1>A little progress, together.</h1>
-        <p className={styles.muted}>
-          Sign in with your email and password, then enter the code sent to your
-          email.
-        </p>
+        <p className={styles.muted}>Sign in with your Google account.</p>
       </div>
       <section className={styles.card}>
         {error && (
@@ -40,37 +49,30 @@ export default async function LoginPage({
             {error}
           </p>
         )}
+        {query.signedOut && !error && (
+          <p role="status">You’re signed out of habiting on this browser.</p>
+        )}
         {config ? (
           <>
-            {canonical ? (
-              <LoginPanel projectId={config.projectId} flowId={config.flowId} />
-            ) : (
-              <a className={styles.primary} href={`${config.origin}/login`}>
-                Open secure sign-in
-              </a>
-            )}
+            <GoogleSignInButton />
             <p className={styles.muted}>
-              Every fresh sign-in needs your password and a code sent to your
-              email. Background session renewal does not ask for another code.
+              Google handles your password and 2-step verification. habiting
+              only receives your name, email address and profile picture.
             </p>
-            <Link href="/account">Already signed in? Check your account</Link>
           </>
         ) : (
           <>
-            <h2>Email sign-in is being connected.</h2>
-            <p>
-              Your local tracker is ready to use while the account connection is
-              configured.
-            </p>
+            <h2>Google sign-in is being connected.</h2>
+            <p>Habits remain locked until Google sign-in is configured.</p>
           </>
         )}
       </section>
       <p className={styles.muted}>
-        Signing in does not upload or move your saved habits yet. They stay in
-        this browser at this site address. Save a backup before switching
-        devices or URLs.
+        Signing out locks habits on this browser. Use the same Google account to
+        reopen its history. Cloud sync becomes available when storage is
+        connected; importing older browser history requires your confirmation.
       </p>
-      <Link href="/habits">Continue to your local habits</Link>
+      <Link href="/">Return home</Link>
     </AuthShell>
   );
 }

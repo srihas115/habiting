@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
+import { cloudFixture } from "../fixtures/cloud";
+
+test.beforeEach(async ({ context }) => {
+  await cloudFixture().attach(context);
+});
 
 async function setup(page: Page) {
   await page.goto("/habits");
@@ -28,7 +33,7 @@ async function add(page: Page, name: string, target?: number) {
 const score = (page: Page) =>
   page.getByLabel("Daily progress", { exact: true });
 
-test("tracks real local counts, corrections and reloads without server mutations", async ({
+test("tracks counts, corrections and reloads through the cloud transport", async ({
   page,
 }) => {
   const mutations: string[] = [];
@@ -59,7 +64,8 @@ test("tracks real local counts, corrections and reloads without server mutations
     .click();
   await page.getByRole("checkbox", { name: "Mark Move complete" }).uncheck();
   await expect(score(page)).toHaveText("0.00%");
-  expect(mutations).toEqual([]);
+  expect(mutations.length).toBeGreaterThan(0);
+  expect(mutations.every((url) => url.endsWith("/api/tracker"))).toBe(true);
 });
 
 test("next-day targets, archive gaps and restore retain earlier fractions", async ({
@@ -118,7 +124,7 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   ).toBeVisible();
 });
 
-test("downloads and previews a backup before explicitly replacing local data", async ({
+test("downloads and previews a backup before explicitly replacing cloud history", async ({
   page,
 }) => {
   await setup(page);
@@ -140,10 +146,10 @@ test("downloads and previews a backup before explicitly replacing local data", a
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles(file!);
   await expect(
-    page.getByRole("heading", { name: "Replace local data?" }),
+    page.getByRole("heading", { name: "Replace your cloud history?" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Replace local data", exact: true })
+    .getByRole("button", { name: "Replace cloud history", exact: true })
     .click();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await expect(
@@ -180,19 +186,17 @@ test("serializes counter writes across two tabs", async ({ page, context }) => {
   await expect(score(other)).toHaveText("66.67%");
 });
 
-test("preserves corrupt data and offers recovery instead of resetting it", async ({
+test("preserves a corrupt browser archive without uploading or resetting it", async ({
   page,
 }) => {
   await page.addInitScript(() =>
     localStorage.setItem("habiting.local-tracker.v1", "corrupt synthetic data"),
   );
   await page.goto("/habits");
+  await expect(page.getByLabel("Your timezone", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Your saved data needs attention." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Download recovery copy" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Import browser history to my account" }),
+  ).toHaveCount(0);
   expect(
     await page.evaluate(() =>
       localStorage.getItem("habiting.local-tracker.v1"),
@@ -200,38 +204,34 @@ test("preserves corrupt data and offers recovery instead of resetting it", async
   ).toBe("corrupt synthetic data");
 });
 
-test("reports failed writes without showing unsaved progress as saved", async ({
+test("confirms a lost-response retry without incrementing twice", async ({
   page,
+  context,
 }) => {
+  const cloud = cloudFixture();
+  await cloud.attach(context);
   await setup(page);
   await add(page, "Read", 3);
-  await add(page, "Move");
-  await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === "habiting.local-tracker.v1")
-        throw new DOMException("Synthetic quota failure", "QuotaExceededError");
-      return original.call(this, key, value);
-    };
-  });
+  cloud.loseResponse();
   await page
     .getByRole("button", { name: "Increase Read", exact: true })
     .click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "could not be saved" }),
-  ).toContainText("could not be saved");
-  await expect(score(page)).toHaveText("0.00%");
-  const checkbox = page.getByRole("checkbox", { name: "Mark Move complete" });
-  await checkbox.check();
-  await expect(checkbox).not.toBeChecked();
-  await expect(score(page)).toHaveText("0.00%");
-  await page.reload();
-  await expect(score(page)).toHaveText("0.00%");
+    page.getByRole("alert").filter({ hasText: "could not be confirmed" }),
+  ).toContainText("could not be confirmed");
+  await expect(
+    page.getByRole("button", { name: "Increase Read", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Retry last change", exact: true })
+    .click();
+  await expect(score(page)).toHaveText("33.33%");
+  expect(cloud.state()!.progress[0].count).toBe(1);
 });
 
 for (const width of [320, 390, 1440]) {
   for (const theme of ["light", "dark"] as const) {
-    test(`local tracker ${width}px ${theme}: accessible controls and sections`, async ({
+    test(`cloud tracker ${width}px ${theme}: accessible controls and sections`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1000 });

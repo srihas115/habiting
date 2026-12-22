@@ -40,7 +40,13 @@ Use a separate owner-controlled free development project, two synthetic users an
 
 Pass: all access and recovery cases above work under the approved policy and available budget; protected preview evidence is recorded. If credentials/setup are unavailable, mark blocked rather than mocking a successful provider integration. If failed, present supported alternatives for owner choice before adopting or integrating a final provider into the MVP. Auth selection remains provisional until the spike passes.
 
-## Immediate email-login implementation (2026-12-21)
+## Google sign-in replaces Descope (2026-12-21)
+
+The owner changed the login decision on 2026-12-21: Google-only sign-in with the owner's own Google Cloud OAuth client, handled by Auth.js (`next-auth` 4.24.15, an established library; no custom OAuth or session code), with Descope removed entirely. A Google sign-in alone is sufficient (Google provides the account's password and 2-step verification); only Google accounts with `email_verified` are accepted. Password + email-code login no longer exists, so same-email merging does not arise; the owner said to auto-merge by email if password accounts ever return, which would override the earlier "never merge by email alone" rule and needs revisiting then. Sessions are encrypted 30-day HttpOnly cookies issued by Auth.js. Setup and live acceptance: [Google sign-in setup](../operations/authentication-setup.md). Database trust is unresolved: Supabase cannot verify Auth.js cookies directly; see [architecture](architecture.md#google-sign-in-session-slice).
+
+The historical sections above and below describe the superseded Descope evaluation.
+
+## Superseded: email-login implementation (2026-12-21)
 
 The owner deferred Google and authorized password followed by an email code plus persistent login. MVP-22 implements that slice using official Descope React 3.7.2 and Node 3.1.0 SDKs. The existing owner-selected project has the validated `habiting-password-email` flow, enabled password authentication and three-minute email OTP. The versioned template removes the already-verified shortcut, routes every successful password step to email verification, prevents automatic email-string account merging, and returns recovery to fresh login. Only then does the managed flow add the secured policy claim accepted by the app. No credentials or provider user records were retrieved, and Google remains disabled.
 
