@@ -1,6 +1,6 @@
 # Main and dev deployments
 
-Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. After both branches were aligned, the owner requested deletion of the fully merged source branch; that cleanup is complete. This publishes the foundation demonstration; accounts, habit logging, database persistence and live integrations remain unimplemented.
+Setup recorded 2026-12-19. The owner approved public main, a protected dev Preview, initial preservation of `chore/rename-habiting`, and free services only. After both branches were aligned, the owner requested deletion of the fully merged source branch; that cleanup is complete. Main/dev publish the foundation demonstration. The browser-local daily tracker is implemented separately on `feat/local-habit-tracker`; cloud accounts, database persistence and live integrations remain unimplemented.
 
 ## Repository and hosting
 
@@ -67,3 +67,11 @@ Following [Vercel's onboarding guide](https://vercel.com/get-started.md?user=sri
 - The local CLI is not yet linked through a `.vercel/project.json`. For future project commands, explicitly select the team/project and link only when necessary. Keep human confirmation for MCP mutations; this setup does not relax the current session's approval controls.
 
 For future sign-in, complete browser approval yourself; never paste access tokens or passwords into chat. Record actual state rather than assuming a cached handoff means access still works.
+
+## Local tracker feature Preview (2026-12-21)
+
+[PR #4](https://github.com/srihas115/habiting/pull/4) targets dev from `feat/local-habit-tracker`. Commit `b72b87e9e2748587fc9691390efb44c7b2331baa` built READY as Preview deployment `dpl_3CZJPn2uoskVpkkwJxh3niMe769n`, with no Production target. Its assigned stable branch alias is [the working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits). An unauthenticated HEAD request to that `/habits` URL returned HTTP 302 with redirect host `vercel.com`; no bypass or access setting change was used. Local verification passes (79 unit tests, 27 browser tests and app checks); hosted CI is recorded separately in the testing guide.
+
+Use that stable alias consistently: local records belong to the exact browser/site origin. Generated per-deployment URLs, localhost, dev and main have separate storage. Export from Profile before switching URLs/devices, then restore with explicit confirmation. This feature Preview requires the owner's existing Vercel sign-in but no application account/backend configuration. Main/dev and staging Supabase remain unchanged; a feature Preview is not a public release or cloud persistence.
+
+The subsequent `82d3ede3f4530c8ef62b75a4380398c64b243b8c` documentation/CI correction also built READY as `dpl_HUmXwu5zM5zuKKn3QVqxgdMMZkFv`; the same stable tracker alias is assigned. Corrected GitHub CI separately stops before tests because Node 24.22.0 is not preinstalled on that runner; no runtime was installed by the corrected workflow. Preview readiness and local tests do not override that explicit CI blocker. See [testing correction and exact run](../engineering/testing.md#ci-installation-correction).

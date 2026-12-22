@@ -4,7 +4,13 @@ Make progress visible. Make progress rewarding. Make perfection optional.
 
 habiting is a private habit tracker in development: proportional daily habit progress alongside supportive quit tracking. The responsive website comes first; PWA and native apps follow validation.
 
-**Status: Phase 1 MVP foundations implemented; the MVP is not complete.** The welcome page, themes, scoring/date functions, configuration checks and integration helpers work locally. Version-controlled Supabase tables/RLS and a local SQL test harness now exist; they have not been applied to staging. [Hosted CI](https://github.com/srihas115/habiting/actions/runs/50651294765) passes 609 SQL assertions; local SQL execution remains sandbox-blocked. Habit logging, accounts, authentication and live synchronization do not exist yet. [ROADMAP.md](ROADMAP.md) is the central progress reference and uses the current five phases; the older Phase 0 numbering is historical. Existing foundation/integration approvals retain their scope, and this documentation request does not authorize the remaining features.
+**Status: a browser-local habit tracker is now implemented at `/habits`; the full private/cloud MVP is still in progress.** Track daily checkboxes and counters, correct progress, view earlier days and back up/restore your data without an account. Local verification passes (79 unit tests, 27 browser tests and app checks); [ROADMAP.md](ROADMAP.md) records the exact verified scope and delivery order. The protected tracker Preview is READY; corrected hosted CI is blocked by missing preinstalled Node 24.22.0 under the no-extra-install rule. Supabase tables/RLS are versioned and covered by 609 hosted SQL assertions, but are not applied to staging. Accounts, cloud synchronization, quit tracking and live integrations remain future work.
+
+## Track habits today
+
+Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits) (existing Vercel sign-in), or [run locally](http://127.0.0.1:3000/habits). Confirm your timezone, add a checkbox or daily counter, and log each small step. The **Progress** tab opens the last 14 days; selecting a date lets you correct that day's counts using its original target. Target/type/unit changes and archive/restore start tomorrow; new habits start today at zero.
+
+**Data stays in this browser and at this exact site address.** It is not encrypted or cloud-synced. Use **Profile → Download backup** regularly and before switching URLs, devices or browsers. **Restore a habiting backup** validates the file and asks before replacing local data. The confirmed timezone stays fixed in this first version; days follow the device clock. Browsers without Web Locks should use one tracker tab at a time. There are no imported starter records or provider requests.
 
 ## Deployments
 
@@ -24,9 +30,9 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). No backend, API keys or `.env.local` are needed for the foundation. If you use nvm, `nvm install` then `nvm use` selects the pinned runtime. The Next.js dev server binds to loopback only.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). No backend, API keys or `.env.local` are needed for the foundation or local tracker. If you use nvm, `nvm install` then `nvm use` selects the pinned runtime. The Next.js dev server binds to loopback only.
 
-Optionally copy `.env.example` to `.env.local`. `APP_ENV` accepts `local`, `staging`, `production`; `APP_ORIGIN` must be an HTTP(S) origin and use HTTPS outside local. On Vercel staging previews only, an unset `APP_ORIGIN` derives from the exact generated `VERCEL_URL` hostname; explicit origins take precedence and production remains explicit. `NEXT_PUBLIC_APP_NAME` changes the name throughout the UI, metadata and branding configuration. Restart/rebuild after changing environment values. Theme preference is stored on this browser; no tracking activity is collected or saved.
+Optionally copy `.env.example` to `.env.local`. `APP_ENV` accepts `local`, `staging`, `production`; `APP_ORIGIN` must be an HTTP(S) origin and use HTTPS outside local. On Vercel staging previews only, an unset `APP_ORIGIN` derives from the exact generated `VERCEL_URL` hostname; explicit origins take precedence and production remains explicit. `NEXT_PUBLIC_APP_NAME` changes the name throughout the UI, metadata and branding configuration. Restart/rebuild after changing environment values. Theme preference and local tracker records are stored in this browser; tracking activity is not sent to a server.
 
 ## Commands
 
@@ -46,10 +52,11 @@ For browser tests, first run `npm run build` and `npx playwright install chromiu
 
 ## Stack and structure
 
-Next.js 16.5.3 App Router, React 19.3.1, strict TypeScript, Tailwind 4, Tabler Icons, next-themes, and Zod. Package versions are pinned in `package.json` and `package-lock.json`; keep both aligned. Their locked dependency/peer ranges are consistent with the app's declared packages. This checkout has no `node_modules`, so runtime checks remain blocked under the owner's no-install instruction. ESLint 10 uses compatible Next.js/TypeScript/React Hooks plugins directly; the Next.js preset currently pulls plugins with older ESLint peer ranges. Vitest tests pure domain rules; Playwright and axe check real browser behavior and accessibility.
+Next.js 16.5.3 App Router, React 19.3.1, strict TypeScript, Tailwind 4, Tabler Icons, next-themes, and Zod. Package versions are pinned in `package.json` and `package-lock.json`; keep both aligned. Their locked dependency/peer ranges are consistent with the app's declared packages. The owner approved installation of existing locked packages on 2026-12-21; no versions or lockfile entries changed. ESLint 10 uses compatible Next.js/TypeScript/React Hooks plugins directly; the Next.js preset currently pulls plugins with older ESLint peer ranges. Vitest tests pure domain rules; Playwright and axe check real browser behavior and accessibility.
 
 - `src/app`: welcome page, semantic CSS tokens, metadata and fallback screens.
 - `src/components`: theme provider and working light/dark/system controls.
+- `src/features/local-tracker`: browser-local habit UI, pure commands and validated storage/backups.
 - `src/config`: configurable brand and separately validated public/server configuration.
 - `src/domain`: framework-independent scoring and local-date functions with unit tests.
 - `tests`: test-runner configs and browser tests in `tests/e2e`; unit tests stay beside their source.
@@ -61,6 +68,8 @@ Next.js 16.5.3 App Router, React 19.3.1, strict TypeScript, Tailwind 4, Tabler I
 Supabase PostgreSQL and Descope are the approved direction for evaluation, not integrated services. The real authentication proof must pass before a final provider choice. No privileged credential or authentication SDK is needed for this welcome page. [Database migrations, test prerequisites and staging instructions](docs/operations/database.md) are separate from the preview; the trust gate defaults to deny all access.
 
 ## Project guides
+
+Codex uses [project-only skill/plugin overrides](.codex/config.toml) to keep this workspace lean; shared plugins remain installed for other projects. A fresh Codex session refreshes the loaded catalog.
 
 - [Documentation index](docs/README.md): product, engineering, operations and archived guides.
 - [Central roadmap](ROADMAP.md): current phases, approvals, blockers and evidence.
@@ -80,7 +89,7 @@ The merged `chore/rename-habiting` branch was deleted locally and on GitHub at t
 
 [Deployment setup](docs/operations/deployment.md) records project IDs, environment separation, access protection, verification and agent tooling. The [backend setup guide](docs/operations/backend-setup.md) covers the later account/database proof; the current public demonstration needs no backend credentials.
 
-Next within Phase 1: provider-managed login/recovery/Google proof, Supabase token trust and two-user authorization checks. Hosting protection does not implement private application accounts, habit storage or synchronization.
+Delivery order: usable local tracking first (MVP-21), then provider-managed login/recovery/Google proof, Supabase token trust and owned transactional commands before cloud sync. Hosting protection does not implement private application accounts, habit storage or synchronization.
 
 ## Third-party integration foundation
 

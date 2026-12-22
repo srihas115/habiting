@@ -89,7 +89,11 @@ export default function Home() {
                 A calmer space to build good habits, leave old ones behind, and
                 see how far the little things take you.
               </p>
-              <a className="primary-link" href="#the-idea">
+              <Link className="primary-link" href="/habits">
+                Start tracking today{" "}
+                <IconArrowUpRight size={18} stroke={1.75} aria-hidden="true" />
+              </Link>
+              <a className="header-link" href="#the-idea">
                 Discover habiting{" "}
                 <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
               </a>
@@ -231,9 +235,10 @@ export default function Home() {
           <aside className="foundation-note" aria-label="Preview availability">
             <span className="status-dot" />
             <p>
-              <strong>A small beginning.</strong> This is an early design
-              preview. Habit tracking and accounts are coming next; no activity
-              is collected or saved.
+              <strong>A working local beginning.</strong> Track habits in this
+              browser today, and save a backup of your history. Accounts and
+              cloud sync are still in development; the example above is not your
+              saved activity.
             </p>
           </aside>
           <Link className="integration-entry" href="/settings/integrations">

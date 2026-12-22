@@ -1,0 +1,1006 @@
+"use client";
+
+import Link from "next/link";
+import {
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import {
+  IconArchive,
+  IconChartBar,
+  IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircleCheck,
+  IconDownload,
+  IconMinus,
+  IconPencil,
+  IconPlus,
+  IconUpload,
+  IconUser,
+} from "@tabler/icons-react";
+import { ThemeControl } from "../../components/theme-control";
+import { localDateAt, nextLocalDate } from "../../domain/dates";
+import {
+  BACKUP_LIMIT,
+  dayView,
+  habitInputSchema,
+  parseBackup,
+  settingsOn,
+  shiftDate,
+  timeZoneSchema,
+  type HabitInput,
+  type LocalHabit,
+  type TrackerData,
+} from "./model";
+import {
+  currentBackup,
+  getServerSnapshot,
+  getSnapshot,
+  initialise,
+  perform,
+  recoveryCopy,
+  replaceWithBackup,
+  subscribe,
+} from "./store";
+import styles from "./tracker.module.css";
+
+const sections = [
+  { id: "habits", label: "Habits", Icon: IconCircleCheck },
+  { id: "progress", label: "Progress", Icon: IconChartBar },
+  { id: "profile", label: "Profile", Icon: IconUser },
+] as const;
+type Section = (typeof sections)[number]["id"];
+const formatDay = (day: string) =>
+  new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T12:00:00Z`));
+
+function download(raw: string, name: string) {
+  const url = URL.createObjectURL(
+    new Blob([raw], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function HabitCheck({
+  name,
+  checked,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => Promise<boolean>;
+}) {
+  const [requested, setRequested] = useState<boolean | null>(null);
+  return (
+    <label className={styles.checkbox}>
+      <input
+        type="checkbox"
+        aria-label={`Mark ${name} complete`}
+        aria-busy={requested !== null}
+        checked={requested ?? checked}
+        disabled={disabled || requested !== null}
+        onChange={async (event) => {
+          const next = event.target.checked;
+          // A native checkbox needs an immediate controlled value. The score
+          // still reflects saved data, and a failed save rolls this back.
+          setRequested(next);
+          try {
+            await onChange(next);
+          } finally {
+            setRequested(null);
+          }
+        }}
+      />
+      <span>{requested !== null ? "Saving…" : "Done"}</span>
+    </label>
+  );
+}
+
+function TimeZoneSetup({
+  pending,
+  onSave,
+}: {
+  pending: boolean;
+  onSave: (zone: string) => void;
+}) {
+  const [zone, setZone] = useState(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+  const [error, setError] = useState("");
+  return (
+    <section className={styles.panel} aria-labelledby="setup-title">
+      <p className={styles.eyebrow}>A small beginning</p>
+      <h1 id="setup-title">Make a little room for progress.</h1>
+      <p>
+        Start tracking today. Your habits and history stay in this browser, with
+        no account or cloud sync.
+      </p>
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!timeZoneSchema.safeParse(zone).success) {
+            setError("Choose a valid IANA timezone, such as America/Chicago.");
+            return;
+          }
+          onSave(zone);
+        }}
+      >
+        <label htmlFor="tracker-zone">Your timezone</label>
+        <input
+          id="tracker-zone"
+          value={zone}
+          list="tracker-zones"
+          onChange={(event) => setZone(event.target.value)}
+          required
+          autoComplete="off"
+        />
+        <datalist id="tracker-zones">
+          {["UTC", ...Intl.supportedValuesOf("timeZone")].map((value) => (
+            <option key={value} value={value} />
+          ))}
+        </datalist>
+        <p className={styles.hint}>
+          Your days follow this timezone, even when you travel. It stays fixed
+          in this first local version.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <button className={styles.primary} disabled={pending}>
+          Start tracking
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function HabitForm({
+  initial,
+  pending,
+  onSave,
+  onCancel,
+}: {
+  initial?: HabitInput;
+  pending: boolean;
+  onSave: (input: HabitInput) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [type, setType] = useState<"boolean" | "counter">(
+    initial?.trackingType ?? "boolean",
+  );
+  const [target, setTarget] = useState(String(initial?.target ?? 1));
+  const [unit, setUnit] = useState(initial?.unit ?? "");
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = habitInputSchema.safeParse({
+      name,
+      trackingType: type,
+      target: type === "boolean" ? 1 : Number(target),
+      unit: type === "boolean" ? "" : unit,
+    });
+    if (!result.success) {
+      setError(
+        "Use a name and a positive whole-number target, up to 1,000,000.",
+      );
+      return;
+    }
+    if (await onSave(result.data)) onCancel();
+  }
+  return (
+    <section className={styles.panel} aria-labelledby="habit-form-title">
+      <h2 id="habit-form-title">{initial ? "Edit habit" : "New habit"}</h2>
+      <form className={styles.form} onSubmit={submit}>
+        <label htmlFor="habit-name">Habit name</label>
+        <input
+          id="habit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          required
+          autoFocus
+        />
+        <div className={styles.formColumns}>
+          <div>
+            <label htmlFor="habit-type">Tracking</label>
+            <select
+              id="habit-type"
+              value={type}
+              onChange={(event) =>
+                setType(event.target.value as "boolean" | "counter")
+              }
+            >
+              <option value="boolean">Checkbox · once a day</option>
+              <option value="counter">Counter · a little at a time</option>
+            </select>
+          </div>
+          {type === "counter" && (
+            <>
+              <div>
+                <label htmlFor="habit-target">Daily target</label>
+                <input
+                  id="habit-target"
+                  type="number"
+                  min={1}
+                  max={1_000_000}
+                  step={1}
+                  value={target}
+                  onChange={(event) => setTarget(event.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="habit-unit">Unit (optional)</label>
+                <input
+                  id="habit-unit"
+                  value={unit}
+                  onChange={(event) => setUnit(event.target.value)}
+                  maxLength={40}
+                  placeholder="pages, glasses, minutes…"
+                />
+              </div>
+            </>
+          )}
+        </div>
+        <p className={styles.hint}>
+          {initial
+            ? "Name changes appear now. Target, tracking type and unit changes start tomorrow; earlier progress keeps its original goal."
+            : "Starts today, at zero. Every increment earns its share of progress."}
+        </p>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.actions}>
+          <button className={styles.primary} disabled={pending}>
+            {initial ? "Save changes" : "Save habit"}
+          </button>
+          <button className={styles.button} type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function Backups({
+  data,
+  pending,
+  onReplace,
+  recovery = false,
+}: {
+  data: TrackerData | null;
+  pending: boolean;
+  onReplace: (data: TrackerData) => Promise<boolean>;
+  recovery?: boolean;
+}) {
+  const [candidate, setCandidate] = useState<TrackerData | null>(null);
+  const [error, setError] = useState("");
+  const [reading, setReading] = useState(false);
+  function exportData(raw: () => string, filename: string) {
+    try {
+      download(raw(), filename);
+      setError("");
+    } catch {
+      setError(
+        "A backup could not be read. Check this browser's storage permissions.",
+      );
+    }
+  }
+  return (
+    <section className={styles.panel} aria-labelledby="backup-title">
+      <h2 id="backup-title">Keep a copy of your progress.</h2>
+      <p>
+        Browser storage can be cleared or evicted. Save a backup regularly, and
+        before switching devices or site addresses. Backups contain your private
+        habit names and history.
+      </p>
+      <div className={styles.actions}>
+        <button
+          className={styles.button}
+          disabled={!data || pending}
+          onClick={() => exportData(currentBackup, "habiting-backup.json")}
+        >
+          <IconDownload size={18} aria-hidden="true" />
+          Download backup
+        </button>
+        {recovery && (
+          <button
+            className={styles.button}
+            onClick={() => exportData(recoveryCopy, "habiting-recovery.json")}
+          >
+            Download recovery copy
+          </button>
+        )}
+      </div>
+      <label className={styles.importLabel} htmlFor="tracker-import">
+        <IconUpload size={18} aria-hidden="true" />
+        Restore a habiting backup (JSON, up to 2 MB)
+      </label>
+      <input
+        id="tracker-import"
+        type="file"
+        accept="application/json,.json"
+        disabled={pending || reading}
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          setReading(true);
+          setCandidate(null);
+          setError("");
+          try {
+            if (file.size > BACKUP_LIMIT) throw new Error();
+            setCandidate(parseBackup(await file.text()));
+          } catch {
+            setError(
+              "This is not a supported habiting backup, or exceeds 2 MB. Your saved data has not changed.",
+            );
+          } finally {
+            setReading(false);
+          }
+        }}
+      />
+      {candidate && (
+        <div className={styles.confirmation}>
+          <h3>Replace local data?</h3>
+          <p>
+            This backup contains {candidate.habits.length} habits and{" "}
+            {candidate.progress.length} daily records in {candidate.timeZone}.
+            Restoring replaces everything saved here. Download your current
+            backup first if you want to keep it.
+          </p>
+          <div className={styles.actions}>
+            <button
+              className={styles.primary}
+              disabled={pending}
+              onClick={async () => {
+                if (await onReplace(candidate)) setCandidate(null);
+              }}
+            >
+              Replace local data
+            </button>
+            <button
+              className={styles.button}
+              onClick={() => setCandidate(null)}
+            >
+              Cancel restore
+            </button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function LocalTracker() {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+  const { data, error, ready } = snapshot;
+  const [section, setSection] = useState<Section>("habits");
+  const [dayChoice, setDayChoice] = useState("today");
+  const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
+  const [pending, setPending] = useState(false);
+  const today = data
+    ? localDateAt(new Date(snapshot.clock), data.timeZone)
+    : "";
+  const day = dayChoice === "today" ? today : dayChoice;
+  const view = data ? dayView(data, day) : null;
+  async function run(operation: () => Promise<void>) {
+    setPending(true);
+    try {
+      await operation();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }
+  function selectSection(next: Section) {
+    setEditor(null);
+    setSection(next);
+  }
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const key = event.key;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+    event.preventDefault();
+    const next =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? sections.length - 1
+          : (index + (key === "ArrowRight" ? 1 : -1) + sections.length) %
+            sections.length;
+    selectSection(sections[next].id);
+    document.getElementById(`tab-${sections[next].id}`)?.focus();
+  }
+  const header = (
+    <header className={styles.header}>
+      <Link className="brand" href="/">
+        habiting
+      </Link>
+      <ThemeControl />
+    </header>
+  );
+  if (!ready)
+    return (
+      <div className={styles.setup}>
+        <p role="status">Opening your local tracker…</p>
+      </div>
+    );
+  if (!data)
+    return (
+      <div className={styles.setup}>
+        {header}
+        <main id="main" className={styles.stack}>
+          {error ? (
+            <section className={styles.panel}>
+              <h1>Your saved data needs attention.</h1>
+              <p role="alert">{error}</p>
+              <button
+                className={styles.button}
+                onClick={() => window.location.reload()}
+              >
+                Try again
+              </button>
+            </section>
+          ) : (
+            <TimeZoneSetup
+              pending={pending}
+              onSave={(zone) => {
+                void run(() => initialise(zone));
+              }}
+            />
+          )}
+          <Backups
+            data={null}
+            pending={pending}
+            recovery={!!error}
+            onReplace={(value) => run(() => replaceWithBackup(value))}
+          />
+        </main>
+      </div>
+    );
+
+  const archived = data.habits.filter(
+    (habit) => settingsOn(habit, today)?.active === false,
+  );
+  const editInput =
+    editor && editor !== "new"
+      ? { name: editor.name, ...settingsOn(editor, nextLocalDate(today))! }
+      : undefined;
+  const initial: HabitInput | undefined = editInput
+    ? {
+        name: editInput.name,
+        trackingType: editInput.trackingType,
+        target: editInput.target,
+        unit: editInput.unit,
+      }
+    : undefined;
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className={styles.app}>
+        <aside className={styles.sidebar}>
+          <div className={styles.sidebarBrand}>
+            habiting<span>Small steps, every day.</span>
+          </div>
+          <div
+            className={styles.nav}
+            role="tablist"
+            aria-label="Tracker sections"
+          >
+            {sections.map(({ id, label, Icon }, index) => (
+              <button
+                key={id}
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={section === id}
+                aria-controls={section === id ? `panel-${id}` : undefined}
+                tabIndex={section === id ? 0 : -1}
+                onKeyDown={(event) => moveTab(event, index)}
+                onClick={() => selectSection(id)}
+              >
+                <Icon size={21} stroke={1.75} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className={styles.sidebarNote}>
+            A little, often.
+            <br />
+            Make perfection optional.
+          </p>
+        </aside>
+        <div className={styles.workspace}>
+          {header}
+          <main id="main" className={styles.main}>
+            <div className={styles.localNote}>
+              Saved only in this browser · No account or cloud sync
+            </div>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
+            {!snapshot.tabLock && (
+              <p className={styles.hint}>
+                This browser cannot coordinate writes across tabs. Use one
+                tracker tab at a time.
+              </p>
+            )}
+            {section === "habits" && (
+              <section
+                role="tabpanel"
+                id="panel-habits"
+                aria-labelledby="tab-habits"
+                className={styles.stack}
+              >
+                <div className={styles.titleRow}>
+                  <div>
+                    <p className={styles.eyebrow}>
+                      {day === today
+                        ? "Today is a fresh page"
+                        : "A page from your history"}
+                    </p>
+                    <h1>Your habits.</h1>
+                  </div>
+                  <button
+                    className={styles.primary}
+                    onClick={() => setEditor("new")}
+                    disabled={pending}
+                  >
+                    <IconPlus size={19} aria-hidden="true" />
+                    New habit
+                  </button>
+                </div>
+                <div className={styles.dateBar}>
+                  <div className={styles.dateControls}>
+                    <button
+                      className={styles.iconButton}
+                      aria-label="Previous day"
+                      onClick={() => setDayChoice(shiftDate(day, -1))}
+                    >
+                      <IconChevronLeft size={20} aria-hidden="true" />
+                    </button>
+                    <label className={styles.dateLabel}>
+                      Tracking date
+                      <input
+                        type="date"
+                        aria-label="Tracking date"
+                        value={day}
+                        max={today}
+                        onChange={(event) => {
+                          if (event.target.value && event.target.value <= today)
+                            setDayChoice(
+                              event.target.value === today
+                                ? "today"
+                                : event.target.value,
+                            );
+                        }}
+                      />
+                    </label>
+                    <button
+                      className={styles.iconButton}
+                      aria-label="Next day"
+                      disabled={day >= today}
+                      onClick={() =>
+                        setDayChoice(
+                          nextLocalDate(day) === today
+                            ? "today"
+                            : nextLocalDate(day),
+                        )
+                      }
+                    >
+                      <IconChevronRight size={20} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <button
+                    className={styles.button}
+                    onClick={() => setDayChoice("today")}
+                  >
+                    Today
+                  </button>
+                  <span className={styles.hint}>{data.timeZone}</span>
+                </div>
+                {editor && (
+                  <HabitForm
+                    key={editor === "new" ? "new" : editor.id}
+                    initial={initial}
+                    pending={pending}
+                    onCancel={() => setEditor(null)}
+                    onSave={(input) =>
+                      run(() =>
+                        perform(
+                          editor === "new"
+                            ? { type: "add", input, expectedToday: today }
+                            : {
+                                type: "edit",
+                                habitId: editor.id,
+                                input,
+                                expectedToday: today,
+                              },
+                        ),
+                      )
+                    }
+                  />
+                )}
+                <section className={styles.summary} aria-label="Daily summary">
+                  <div>
+                    <p className={styles.eyebrow}>{formatDay(day)}</p>
+                    <output
+                      aria-label="Daily progress"
+                      aria-live="polite"
+                      className={styles.score}
+                    >
+                      {view!.score === null
+                        ? "—"
+                        : `${view!.score.toFixed(2)}%`}
+                    </output>
+                    <p>
+                      {view!.total
+                        ? `${view!.completed} of ${view!.total} habits complete. Every little bit counts.`
+                        : "No habits tracked on this date."}
+                    </p>
+                  </div>
+                  <svg
+                    className={styles.ring}
+                    viewBox="0 0 100 100"
+                    role="img"
+                    aria-label={
+                      view!.score === null
+                        ? "No daily score"
+                        : `Daily progress: ${view!.score.toFixed(2)} percent`
+                    }
+                  >
+                    <circle
+                      className={styles.ringTrack}
+                      cx="50"
+                      cy="50"
+                      r="40"
+                    />
+                    <circle
+                      className={styles.ringValue}
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      pathLength="100"
+                      strokeDasharray={`${view!.score ?? 0} 100`}
+                    />
+                    <IconCheck
+                      x="36"
+                      y="36"
+                      width="28"
+                      height="28"
+                      stroke={1.5}
+                      aria-hidden="true"
+                    />
+                  </svg>
+                </section>
+                <div className={styles.stack}>
+                  {view!.rows.map(
+                    ({ habit, settings, entry, count, fraction }) => {
+                      const tomorrow = settingsOn(habit, nextLocalDate(today))!;
+                      const changing =
+                        tomorrow.target !== settings.target ||
+                        tomorrow.trackingType !== settings.trackingType ||
+                        tomorrow.unit !== settings.unit;
+                      return (
+                        <article
+                          key={habit.id}
+                          className={`${styles.habit} ${fraction === 1 ? styles.complete : ""}`}
+                          aria-label={habit.name}
+                        >
+                          <div className={styles.habitInfo}>
+                            <h2>{habit.name}</h2>
+                            <p>
+                              {settings.trackingType === "counter"
+                                ? `${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`
+                                : count
+                                  ? "Done for this day"
+                                  : "One small step"}
+                            </p>
+                            <progress
+                              max={settings.target}
+                              value={count}
+                              aria-label={`${habit.name} progress`}
+                            />
+                            {day === today && !tomorrow.active && (
+                              <span className={styles.hint}>
+                                Archives tomorrow
+                              </span>
+                            )}
+                            {day === today && changing && (
+                              <span className={styles.hint}>
+                                Tomorrow: {tomorrow.target}{" "}
+                                {tomorrow.unit ||
+                                  (tomorrow.trackingType === "boolean"
+                                    ? "check-in"
+                                    : "steps")}
+                              </span>
+                            )}
+                          </div>
+                          <div className={styles.habitActions}>
+                            {settings.trackingType === "boolean" ? (
+                              <HabitCheck
+                                key={`${habit.id}:${day}`}
+                                name={habit.name}
+                                checked={count === 1}
+                                disabled={pending}
+                                onChange={(checked) =>
+                                  run(() =>
+                                    perform({
+                                      type: "check",
+                                      habitId: habit.id,
+                                      date: day,
+                                      checked,
+                                      expectedVersion: entry?.version ?? 0,
+                                      expectedToday: today,
+                                    }),
+                                  )
+                                }
+                              />
+                            ) : (
+                              <div className={styles.counter}>
+                                <button
+                                  className={styles.iconButton}
+                                  aria-label={`Decrease ${habit.name}`}
+                                  disabled={pending || count === 0}
+                                  onClick={() => {
+                                    void run(() =>
+                                      perform({
+                                        type: "delta",
+                                        habitId: habit.id,
+                                        date: day,
+                                        delta: -1,
+                                        expectedToday: today,
+                                      }),
+                                    );
+                                  }}
+                                >
+                                  <IconMinus size={19} aria-hidden="true" />
+                                </button>
+                                <span className={styles.count}>{count}</span>
+                                <button
+                                  className={styles.iconButton}
+                                  aria-label={`Increase ${habit.name}`}
+                                  disabled={
+                                    pending || count === settings.target
+                                  }
+                                  onClick={() => {
+                                    void run(() =>
+                                      perform({
+                                        type: "delta",
+                                        habitId: habit.id,
+                                        date: day,
+                                        delta: 1,
+                                        expectedToday: today,
+                                      }),
+                                    );
+                                  }}
+                                >
+                                  <IconPlus size={19} aria-hidden="true" />
+                                </button>
+                              </div>
+                            )}
+                            <div className={styles.rowTools}>
+                              <button
+                                className={styles.iconButton}
+                                aria-label={`Edit ${habit.name}`}
+                                onClick={() => setEditor(habit)}
+                                disabled={pending}
+                              >
+                                <IconPencil size={18} aria-hidden="true" />
+                              </button>
+                              <button
+                                className={styles.iconButton}
+                                aria-label={
+                                  tomorrow.active
+                                    ? `Archive ${habit.name}`
+                                    : `Cancel archive for ${habit.name}`
+                                }
+                                disabled={pending}
+                                onClick={() => {
+                                  void run(() =>
+                                    perform({
+                                      type: "active",
+                                      habitId: habit.id,
+                                      active: !tomorrow.active,
+                                      expectedToday: today,
+                                    }),
+                                  );
+                                }}
+                              >
+                                <IconArchive size={18} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    },
+                  )}
+                  {!view!.total && (
+                    <div className={styles.empty}>
+                      <IconCircleCheck
+                        size={32}
+                        stroke={1.5}
+                        aria-hidden="true"
+                      />
+                      <h2>
+                        {data.habits.length
+                          ? "A little room to breathe."
+                          : "Your first small step."}
+                      </h2>
+                      <p>
+                        {data.habits.length
+                          ? "Only habits active on this date contribute to your score. New habits start today."
+                          : "Add a checkbox or a daily target. Your story starts at zero, with you."}
+                      </p>
+                      {!data.habits.length && (
+                        <button
+                          className={styles.button}
+                          onClick={() => setEditor("new")}
+                        >
+                          Add your first habit
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {!!archived.length && (
+                  <details className={styles.panel}>
+                    <summary>Archived habits ({archived.length})</summary>
+                    {archived.map((habit) => {
+                      const next = settingsOn(habit, nextLocalDate(today))!;
+                      return (
+                        <div key={habit.id} className={styles.archivedRow}>
+                          <div>
+                            <strong>{habit.name}</strong>
+                            <p className={styles.hint}>
+                              {next.active
+                                ? "Restores tomorrow"
+                                : "History kept. Restore starts tomorrow."}
+                            </p>
+                          </div>
+                          <button
+                            className={styles.button}
+                            disabled={pending}
+                            onClick={() => {
+                              void run(() =>
+                                perform({
+                                  type: "active",
+                                  habitId: habit.id,
+                                  active: !next.active,
+                                  expectedToday: today,
+                                }),
+                              );
+                            }}
+                          >
+                            {next.active ? "Cancel restore" : "Restore"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </details>
+                )}
+                <p className={styles.hint}>
+                  Target, type, unit, archive and restore changes start
+                  tomorrow. Corrections use each date’s original target. The
+                  device clock determines the day in {data.timeZone}.
+                </p>
+              </section>
+            )}
+            {section === "progress" && (
+              <section
+                role="tabpanel"
+                id="panel-progress"
+                aria-labelledby="tab-progress"
+                className={styles.stack}
+              >
+                <div>
+                  <p className={styles.eyebrow}>Little things add up</p>
+                  <h1>Your progress.</h1>
+                  <p className={styles.muted}>
+                    The last 14 calendar days. Missing progress on an eligible
+                    day is zero; an untracked day has no score.
+                  </p>
+                </div>
+                <div className={styles.panel}>
+                  {Array.from({ length: 14 }, (_, index) =>
+                    shiftDate(today, -index),
+                  ).map((date) => {
+                    const summary = dayView(data, date);
+                    return (
+                      <button
+                        key={date}
+                        className={styles.historyRow}
+                        onClick={() => {
+                          setDayChoice(date === today ? "today" : date);
+                          selectSection("habits");
+                        }}
+                      >
+                        <span>
+                          {date === today ? "Today" : formatDay(date)}
+                        </span>
+                        <span>
+                          {summary.score === null
+                            ? "Untracked"
+                            : `${summary.score.toFixed(2)}% · ${summary.completed}/${summary.total} complete`}
+                        </span>
+                        <IconChevronRight size={18} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+            {section === "profile" && (
+              <section
+                role="tabpanel"
+                id="panel-profile"
+                aria-labelledby="tab-profile"
+                className={styles.stack}
+              >
+                <div>
+                  <p className={styles.eyebrow}>Your local space</p>
+                  <h1>A home for your habits.</h1>
+                </div>
+                <section className={styles.panel}>
+                  <h2>On this browser, for now.</h2>
+                  <p>
+                    Your confirmed timezone is <strong>{data.timeZone}</strong>.
+                    It stays fixed in this version. Every date keeps its
+                    original target and recorded timezone.
+                  </p>
+                  <p>
+                    Nothing is sent to a habit server. Another device, browser,
+                    or site address has separate storage. Private browsing or
+                    clearing site data can remove your progress. This browser
+                    storage is not encrypted by habiting; use your own device
+                    and save a private backup.
+                  </p>
+                  <p>
+                    Quit tracking, accounts and cloud sync are still in
+                    development. Your saved habits do not depend on them.
+                  </p>
+                </section>
+                <Backups
+                  data={data}
+                  pending={pending}
+                  onReplace={(value) => run(() => replaceWithBackup(value))}
+                />
+              </section>
+            )}
+          </main>
+        </div>
+      </div>
+    </>
+  );
+}
