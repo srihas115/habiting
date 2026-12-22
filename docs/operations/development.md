@@ -4,16 +4,16 @@ Planning snapshot: 2026-12-19. USD before taxes, usage and messaging charges. Ve
 
 ## Infrastructure budget
 
-| Service       | Verified starting point                                                           | Limits and consequence                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase Free | $0; 500MB database, 1GB storage, 5GB egress, 50,000 Auth MAU                      | Two active projects, inactivity pausing after one week; do not assume production backup guarantees                                |
-| Supabase Pro  | From $25/month, first project included; additional projects from $10/month        | Paid compute, storage and egress can exceed the base; configure spend controls                                                    |
-| Descope Free  | $0; 7,500 MAU, all auth methods and MFA listed                                    | Five test users listed separately; verify what counts as a test user, project isolation, email limits and integration eligibility |
-| Descope Pro   | Starts $249/month billed annually                                                 | Custom-domain/integration requirements could cause a large price jump; free MAU allowance does not settle all feature costs       |
-| Vercel Hobby  | $0                                                                                | Quotas, preview-access rules and usage eligibility must fit the intended alpha; exceeding limits can pause service                |
-| Vercel Pro    | Page currently shows $20/month and promotional/renewal terms mentioning $25/month | Budget $25 as a provisional base, check actual checkout terms; usage/seats may add cost                                           |
+| Service       | Verified starting point                                                           | Limits and consequence                                                                                             |
+| ------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Supabase Free | $0; 500MB database, 1GB storage, 5GB egress, 50,000 Auth MAU                      | Two active projects, inactivity pausing after one week; do not assume production backup guarantees                 |
+| Supabase Pro  | From $25/month, first project included; additional projects from $10/month        | Paid compute, storage and egress can exceed the base; configure spend controls                                     |
+| Auth.js       | $0; open-source library running inside the app                                    | No hosted service or per-user fee                                                                                  |
+| Google OAuth  | $0 for sign-in scopes                                                             | Testing mode is limited to 100 listed test users; public publishing needs consent-screen verification later        |
+| Vercel Hobby  | $0                                                                                | Quotas, preview-access rules and usage eligibility must fit the intended alpha; exceeding limits can pause service |
+| Vercel Pro    | Page currently shows $20/month and promotional/renewal terms mentioning $25/month | Budget $25 as a provisional base, check actual checkout terms; usage/seats may add cost                            |
 
-Sources: [Supabase pricing](https://supabase.com/pricing), [Descope pricing](https://www.descope.com/pricing), [Vercel pricing](https://vercel.com/pricing), [Hobby quotas](https://vercel.com/docs/plans/hobby).
+Sources: [Supabase pricing](https://supabase.com/pricing), [Vercel pricing](https://vercel.com/pricing), [Hobby quotas](https://vercel.com/docs/plans/hobby).
 
 Third-party auth also has a Supabase MAU meter beyond the plan allowance: [integration pricing](https://supabase.com/docs/guides/auth/third-party/overview). Do not simply combine provider and Supabase headline auth allowances. Supabase's [default email service](https://supabase.com/docs/guides/auth/auth-smtp) is restricted and unsuitable as an assumed production sender; selected provider delivery configuration and a verified domain must be checked before inviting testers.
 

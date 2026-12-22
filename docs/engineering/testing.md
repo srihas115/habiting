@@ -143,7 +143,21 @@ Corrected-head evidence on `82d3ede`: [CI run 50953982194](https://github.com/sr
 
 Post-merge verification: dev merge `d8b4992` has the exact same tree as feature head `b425fd5`; no application test rerun was needed for the merge. Vercel's dev Preview is READY and protected (HEAD `/habits` → 302 to `vercel.com`). [Dev CI run 50954458998](https://github.com/srihas115/habiting/actions/runs/50954458998) remains blocked at the preinstalled runtime check. The merge adds no software installation or new test-success claim. See [merge/deployment evidence](../operations/deployment.md#tracker-merge-into-dev-2026-12-21-local-date).
 
-## Managed email/password and email-code session slice (2026-12-21)
+## Google sign-in slice (2026-12-21)
+
+The owner replaced Descope with Google-only Auth.js sign-in and approved the new dependency. `@descope/node-sdk` and `@descope/react-sdk` were removed; `next-auth` 4.24.15 (current stable; v5 is still beta) was added with an exact pin. Its peer ranges cover Next 16 and React 19, and `npm audit --omit=dev` reported 0 vulnerabilities. No other dependency versions changed.
+
+Local evidence on `feat/google-login`: **88 unit tests across eight files** pass. They include strict configuration validation without echoing values, a verified-email-only Google policy, one provider, secure stateless sessions, same-origin redirects and a minimal session payload. Format, lint, typecheck and production build also pass. The standard installed-Chrome suite passes **36 browser tests**, with 4 configured-only cases skipped; unconfigured `/api/auth/*` routes return 503 no-store without cookies. A separate run with a synthetic Google client passes all **11 applicable auth browser tests**:
+
+- providers list only Google, and the account shows signed-out without a session;
+- sign-in redirects to Google's authorization endpoint with the exact client ID, `redirect_uri=<origin>/api/auth/callback/google`, `openid email profile`, PKCE S256, `state`, `select_account` and an HttpOnly PKCE cookie;
+- a forged callback is rejected (missing state cookie) without a session cookie;
+- a forged session cookie is treated as signed out;
+- axe passes at 320/390/1440px in light and dark themes.
+
+These synthetic cases do not prove a real Google account round trip, Supabase RLS or cloud isolation; the owner's live test in [auth setup](../operations/authentication-setup.md) is still required. Hosted CI remains blocked by absent preinstalled Node 24.22.0.
+
+## Superseded: managed email/password and email-code session slice (2026-12-21)
 
 The owner authorized official auth SDKs and necessary setup, then deferred Google. React 3.7.2 / Node 3.1.0 Descope SDKs were added with exact pins; existing dependency versions were preserved. The initially attempted Next.js 1.1.1 wrapper had a missing published server export and was removed, rather than deep-importing its internals. Only the official SDKs needed by the managed-flow implementation remain.
 

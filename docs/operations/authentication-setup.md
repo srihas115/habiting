@@ -1,31 +1,79 @@
-# Email/password and email-code sign-in
+# Google sign-in setup
 
-MVP-22 is the owner's immediate account scope. Google is deferred. Use official Descope-managed flows and SDKs; [ROADMAP](../../ROADMAP.md) records verified status. Existing local habits remain guest/browser-local and are not moved or isolated by signing in.
+MVP-22 is Google-only sign-in through [Auth.js](https://next-auth.js.org/) (`next-auth` 4.24.15) with the owner's own Google Cloud OAuth client. On 2026-12-21 the owner replaced the earlier Descope password + email-code flow and asked for Descope to be removed entirely. [ROADMAP](../../ROADMAP.md) records the verified status. Existing local habits remain guest/browser-local and are not moved or isolated by signing in.
 
-## Current provider setup
+## How it works
 
-The owner identified the displayed existing free project `lively-magenta-einstein`, public ID `P3NiO4cXup3l6AhcdjpKYpuv3PdQ`, and requested setup on their behalf. Created `habiting-password-email` from the official password template with these changes: no already-verified email bypass, fresh email OTP after every successful password path, no automatic account merge by an email string, recovery returns to fresh login, and a secured completion claim. Validation and import dry run returned no errors/warnings before creation. The source is [version-controlled JSON](../../config/descope/habiting-password-email.flow.json).
+- `/login` shows **Continue with Google**. Auth.js sends the browser to Google with PKCE, `state` and `prompt=select_account`, requesting only `openid email profile`.
+- Google redirects to `<origin>/api/auth/callback/google`. Auth.js exchanges the code, validates Google's ID token, and habiting accepts the account only if Google reports `email_verified: true`.
+- The session is an encrypted (JWE) HttpOnly cookie signed with `NEXTAUTH_SECRET`, valid for 30 days. `/account` reads it on the server. **Sign out** clears it.
+- There is no database adapter yet. The stable Google subject (`sub`) is kept in the session for a later cloud profile; no habit data is attached to the account.
+- With no auth variables set, every `/api/auth/*` route returns 503 and the local tracker keeps working.
 
-Password authentication is enabled with the existing uppercase/lowercase/number/symbol rules, a 12-character minimum and temporary lock after five failures for five minutes. Email OTP is enabled with a three-minute expiry and built-in delivery. Session settings remain the existing ten-minute session / thirty-day refresh policy. Google remains disabled. No management key, client secret, signing key, real password, code or user record was retrieved or committed. No Supabase change or paid service was made. Approved Domains are restricted to localhost/127.0.0.1, the exact dev/email-feature Preview hosts and the Descope-hosted flow preview. The managed screens have visible field labels and no inert legal links. The [email-login feature Preview](https://habiting-git-feat-email-login-srihas115-projects.vercel.app/login) is READY/protected on `f8e93bb`. All three public configuration values are scoped separately to `feat/email-login` and `dev` Preview branches, each with its own exact stable origin. PR #5 merged into dev as `de31f89`; its deployment is READY/protected. Main auth values were not changed. Live email/session verification remains pending.
+The old Descope project `P3NiO4cXup3l6AhcdjpKYpuv3PdQ` and its `habiting-password-email` flow are no longer used by the code. The owner can delete them, and their three public `DESCOPE_*`/`AUTH_ORIGIN` variables, from the Descope console and Vercel.
 
-[Review the managed flow](https://app.descope.com/flows/builder/habiting-password-email?pid=P3NiO4cXup3l6AhcdjpKYpuv3PdQ). The [provider-hosted flow preview](https://api.descope.com/login/P3NiO4cXup3l6AhcdjpKYpuv3PdQ?flow=habiting-password-email) runs against the actual project and can send email/create accounts; use the habiting app's login page for its own persistent cookies.
+## Step-by-step setup (owner actions)
 
-## Application configuration
+Never paste the client secret or `NEXTAUTH_SECRET` into chat, commits, screenshots or issues.
 
-Set all three together in the target environment; none is a credential:
+### 1. Create the Google OAuth client (free)
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project, for example `habiting-dev`.
+2. Go to **Google Auth Platform → Branding** (older consoles: **APIs & Services → OAuth consent screen**). Choose **External**, set the app name `habiting`, a support email and a developer contact email. Save.
+3. Under **Audience**, leave the publishing status as **Testing** and add each Google account that should be able to sign in as a **test user**. Up to 100 test users are allowed while testing; publishing for everyone is a later release decision.
+4. Under **Data access** (scopes), the defaults `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` are enough. Do not add other scopes.
+5. Go to **Clients → Create client** (older consoles: **Credentials → Create credentials → OAuth client ID**). Choose **Web application**, name it `habiting web`.
+6. Under **Authorized JavaScript origins**, add each origin exactly (no trailing slash):
+   - `http://127.0.0.1:3000`
+   - `https://habiting-git-feat-google-login-srihas115-projects.vercel.app`
+   - `https://habiting-git-dev-srihas115-projects.vercel.app`
+7. Under **Authorized redirect URIs**, add each origin plus `/api/auth/callback/google`:
+   - `http://127.0.0.1:3000/api/auth/callback/google`
+   - `https://habiting-git-feat-google-login-srihas115-projects.vercel.app/api/auth/callback/google`
+   - `https://habiting-git-dev-srihas115-projects.vercel.app/api/auth/callback/google`
+8. Click **Create**. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) and the **Client secret** straight into the places below.
+
+Per-build Vercel URLs (with a random hash) are not registered and cannot sign in. The login page sends visitors to the stable branch origin instead.
+
+### 2. Run it locally
+
+Create an ignored `.env.local` in the repository root:
 
 ```dotenv
-DESCOPE_PROJECT_ID=P3NiO4cXup3l6AhcdjpKYpuv3PdQ
-DESCOPE_FLOW_ID=habiting-password-email
-AUTH_ORIGIN=http://127.0.0.1:3000
+NEXTAUTH_URL=http://127.0.0.1:3000
+NEXTAUTH_SECRET=<output of: openssl rand -base64 32>
+GOOGLE_CLIENT_ID=<your client ID>
+GOOGLE_CLIENT_SECRET=<your client secret>
 ```
 
-Use an exact stable HTTPS origin for a hosted Preview. Do not use per-build URLs or wildcards. Cookies and local habit history are tied to the exact host. Configuration is optional: with all three unset, local habits work and auth endpoints fail closed. Partial/invalid values fail validation without echoing their contents. No privileged SDK management key belongs in the app environment.
+Then run `npm run dev` and open http://127.0.0.1:3000/login. Use `127.0.0.1`, not `localhost`: the origin must match `NEXTAUTH_URL` and Google's redirect URI exactly.
 
-Allow only the intended local/Preview hosts in the provider's Approved Domains. Do not enable production login merely by copying Preview configuration. Production release and the full database/auth trust proof remain separate steps. The existing CI runtime prerequisite blocker is unchanged; use installed tools and approved locked auth dependencies only.
+### 3. Configure a Vercel Preview branch
 
-## Live acceptance still required
+In Vercel → habiting → **Settings → Environment Variables**, add these four variables for the **Preview** environment, scoped to one **Git branch** (for example `feat/google-login`). Repeat for `dev` with its own origin:
 
-Use an account/mailbox you control. Verify signup, password login followed by the emailed code even on a known browser, wrong/expired/reused code and resend behavior. Verify password-only and standalone-code tokens are refused, and the completed session contains the trusted root policy and both method claims. Do not copy real tokens/codes to chat or logs.
+| Name                   | Value                                                                  | Sensitive |
+| ---------------------- | ---------------------------------------------------------------------- | --------- |
+| `NEXTAUTH_URL`         | `https://habiting-git-feat-google-login-srihas115-projects.vercel.app` | No        |
+| `NEXTAUTH_SECRET`      | a new `openssl rand -base64 32` value, different for each branch       | Yes       |
+| `GOOGLE_CLIENT_ID`     | the client ID                                                          | No        |
+| `GOOGLE_CLIENT_SECRET` | the client secret                                                      | Yes       |
 
-Reload and reopen the browser: the account page should restore or renew the session without another code while refresh is valid. Test an expired/revoked refresh, sign-out and failed revocation, and recovery returning to fresh two-step login. Provider rate/delivery limits and actual token/revocation behavior must be recorded rather than assumed. Synthetic handler/SDK tests and flow graph checks do not prove these live cases or Supabase isolation.
+All four are required together; a partial set fails the build and names only the missing variables, never their values. Then redeploy that branch (**Deployments → … → Redeploy**). Do not set these for Production until a production release is approved.
+
+### 4. Test it
+
+1. Open the branch Preview's `/login`. Vercel Deployment Protection asks you to sign in to Vercel first; that is separate from habiting's login.
+2. Click **Continue with Google**, choose a test-user account and consent.
+3. You should land on `/account` showing “You’re signed in… as <your email>”.
+4. Reload and reopen the browser: you should still be signed in.
+5. Click **Sign out**: you return to `/login` with “You’re signed out”, and `/account` shows that you're not signed in.
+6. Try a Google account that is not a test user: Google blocks it with an “access denied” screen.
+
+## Environment rules
+
+`NEXTAUTH_URL` must be an exact origin: HTTPS outside local development, and only `localhost`/`127.0.0.1` over HTTP. No path, query, credentials or wildcard. `NEXTAUTH_SECRET` must be at least 32 characters. The client ID must have Google's `…apps.googleusercontent.com` form. None of these gets a `NEXT_PUBLIC_` prefix. Keep local, Preview and future production clients/secrets separate.
+
+## Not yet verified
+
+Live Google sign-in has not been run by an agent: it needs the owner's client and Google account. Synthetic browser tests prove the redirect to Google (exact client, callback URI, PKCE S256, state, scopes), forged-callback and forged-cookie rejection, and fail-closed unconfigured endpoints. They do not prove a real Google account round trip, Supabase RLS or cloud isolation.

@@ -2,9 +2,9 @@
 
 Written 2026-12-19. [ROADMAP.md](../../ROADMAP.md) defines the current five phases; references to the original foundation proof correspond to current Phase 1 MVP prerequisites. The existing staging MCP connection was verified read-only with `SELECT 1` and empty public-table metadata. No cloud resources or credentials were created, no OAuth grants changed and no migrations applied. This is a checklist to follow when the corresponding work is approved; it is not evidence that setup is complete. Dashboard labels may change: use the linked official documentation rather than guessing URLs, credentials or callback paths.
 
-## Current email-login slice
+## Current sign-in slice
 
-On 2026-12-21 the owner authorized auth setup and selected the displayed existing free Descope project, then deferred Google in favor of email/password followed by an email code. The versioned managed flow and SDK integration are tracked under MVP-22; see [current setup and pending live proof](authentication-setup.md). This does not apply Supabase migrations or complete provider-to-database trust. Older project-creation checklists below remain the full proof plan, not additional credentials/services required for the local tracker.
+On 2026-12-21 the owner replaced the Descope password/email-code flow with Google-only sign-in through Auth.js and their own Google Cloud OAuth client, and removed Descope. Follow [Google sign-in setup](authentication-setup.md) for the exact owner steps. This does not apply Supabase migrations or complete provider-to-database trust. Sections 3–5 below are the older Descope proof plan, kept for history.
 
 ## What you need now
 
@@ -51,7 +51,7 @@ Publishable keys identify the application, not the user. RLS and validated user 
 
 Migrations now exist. Rehearse them locally and follow [the operator staging procedure](database.md). The agent is not authorized to apply them remotely or expand the read-only MCP connection. Do not blindly paste draft schemas into a dashboard or run remote schema pushes before reviewing the target and changes. Keep schema changes in Git so another developer can reproduce them. See [environment and migration workflow](https://supabase.com/docs/guides/deployment/managing-environments).
 
-## 3. Managed authentication proof (Descope candidate)
+## 3. Superseded: managed authentication proof (Descope candidate)
 
 1. Open the [Descope console](https://app.descope.com/) and create/select a dedicated free development project if the available tier fits the proof. Keep production configuration separate later. Record the public project ID; keep management credentials private.
 2. Have the agent configure and document a managed email/password signup with verified email, password-then-email-code login, provider-managed recovery, and Google sign-in. Provide exact local/staging origins only once the actual app routes are established. A flow ID is an additional public identifier the implementation may need; the agent must add it to `.env.example` if consumed.
@@ -61,7 +61,9 @@ Migrations now exist. Rehearse them locally and follow [the operator staging pro
 
 Use the [Descope Next.js guide](https://docs.descope.com/getting-started/nextjs) for the SDK integration. Do not independently enable Supabase Auth as a second password/recovery system while Descope is under evaluation.
 
-## 4. Google sign-in configuration
+## 4. Superseded: Google sign-in through a managed provider
+
+Current Google setup uses Auth.js directly; see [Google sign-in setup](authentication-setup.md). The text below described routing Google through Descope.
 
 The provider may offer a shared Google connection for development. Confirm its restrictions before using it. Your own Google OAuth application is needed when the chosen setup requires your own credentials/branding.
 
@@ -81,16 +83,17 @@ Use synthetic rows in an isolated database for the proof (a minimal private `aut
 
 Once code consumes them, copy `.env.example` to the ignored `.env.local` and replace only necessary placeholders. The current template contains only consumed foundation values (APP_ENV, APP_ORIGIN and NEXT_PUBLIC_APP_NAME). The remaining names below are future integration proposals; add them only when the integration code consumes them.
 
-| Proposed variable                    | Value/source                                                        | Handling                                                         |
-| ------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| APP_ENV                              | `local` for your machine; separate staging/production configuration | Server configuration; validate it                                |
-| APP_ORIGIN                           | Actual local origin, initially proposed as `http://localhost:3000`  | Must match actual app/redirect configuration                     |
-| NEXT_PUBLIC_APP_NAME                 | `habiting`                                                          | Public branding                                                  |
-| NEXT_PUBLIC_SUPABASE_URL             | Staging project URL, or local URL when using local stack            | Public; never point previews at production                       |
-| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Matching project's publishable key                                  | Public; not authorization by itself                              |
-| NEXT_PUBLIC_DESCOPE_PROJECT_ID       | Development Descope project ID                                      | Public identifier, not a management key                          |
-| DESCOPE_ISSUER                       | Exact issuer verified from the supported integration                | Trusted server configuration, not a guessed URL                  |
-| DESCOPE_AUDIENCE                     | Actual expected audience for accepted tokens                        | Set after inspecting the supported integration; do not invent it |
+| Proposed variable                    | Value/source                                                        | Handling                                               |
+| ------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| APP_ENV                              | `local` for your machine; separate staging/production configuration | Server configuration; validate it                      |
+| APP_ORIGIN                           | Actual local origin, initially proposed as `http://localhost:3000`  | Must match actual app/redirect configuration           |
+| NEXT_PUBLIC_APP_NAME                 | `habiting`                                                          | Public branding                                        |
+| NEXT_PUBLIC_SUPABASE_URL             | Staging project URL, or local URL when using local stack            | Public; never point previews at production             |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Matching project's publishable key                                  | Public; not authorization by itself                    |
+| NEXTAUTH_URL                         | Exact origin of this environment                                    | Must match a Google redirect URI; consumed now         |
+| NEXTAUTH_SECRET                      | `openssl rand -base64 32`, unique per environment                   | Secret; `.env.local` or Vercel sensitive variable only |
+| GOOGLE_CLIENT_ID                     | Google Cloud OAuth web client ID                                    | Server configuration; consumed now                     |
+| GOOGLE_CLIENT_SECRET                 | Google Cloud OAuth web client secret                                | Secret; `.env.local` or Vercel sensitive variable only |
 
 If server-only database/migration/provider-management credentials become necessary, the agent must explain the specific purpose and add placeholder variable names, then have you store actual values in the appropriate secret store. Never put them under `NEXT_PUBLIC_` or paste them into chat. Avoid duplicate/redundant credentials.
 

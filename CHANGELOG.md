@@ -6,6 +6,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Google-only sign-in through Auth.js (`next-auth` 4.24.15) with the owner's Google Cloud OAuth client: **Continue with Google**, verified-email-only policy, PKCE/state OAuth, encrypted 30-day HttpOnly session, server-rendered account page and sign-out, plus step-by-step setup docs. Live Google sign-in awaits the owner's client configuration.
+
 - Managed email/password → email-code login slice with provider-validated full-flow assurance, persistent HttpOnly cookies, renewal and sign-out, account/setup screens and a version-controlled Descope flow. Google is deferred; local habits remain unsynced and unassigned to accounts. Merged into dev through PR #5 with branch-scoped public configuration; live email/session proof is still pending.
 
 - Browser-local `/habits` working model: confirmed timezone, daily checkboxes/counters, proportional progress, dated corrections/history, next-day target/archive/restore, reload persistence, storage recovery, cooperating-tab locks and portable validated JSON backup/restore. Local-only/unencrypted storage and absent cloud sync are explicit.
@@ -24,6 +26,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 - Backend setup, authentication evaluation, proposed database/security designs, testing evidence and AI-agent guidance. Schema references are not applied migrations.
 
 ### Changed
+
+- Removed Descope entirely (SDKs, managed flow JSON, custom session/refresh/logout routes and `DESCOPE_*`/`AUTH_ORIGIN` variables), superseding the password → email-code login slice.
 
 - Merged the browser-local tracker and lean project tooling into dev through PR #4 after owner approval; verified its protected dev Preview. Retained the feature URL for existing local history and recorded the unchanged hosted CI prerequisite blocker.
 

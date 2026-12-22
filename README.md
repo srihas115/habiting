@@ -14,7 +14,7 @@ Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas1
 
 ## Email sign-in
 
-`/login` runs the managed password and emailed-code flow when configured; `/account` checks and renews the server-validated session. Every fresh login needs both steps; ordinary session renewal does not resend a code. Google is deferred. Setup requires the public `DESCOPE_PROJECT_ID`, `DESCOPE_FLOW_ID=habiting-password-email` and one exact stable `AUTH_ORIGIN`, set together; see [auth setup](docs/operations/authentication-setup.md). Without these values, guest tracking still works and auth endpoints fail closed.
+`/login` offers **Continue with Google** when configured (Auth.js / `next-auth` 4.24.15 with the owner's own Google Cloud OAuth client); `/account` reads the encrypted 30-day session cookie on the server and offers sign-out. Only Google accounts with a verified email are accepted. Setup requires `NEXTAUTH_URL` (one exact origin), `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, set together; follow the [step-by-step Google setup](docs/operations/authentication-setup.md). Without these values, guest tracking still works and auth endpoints fail closed.
 
 Provider-issued session/refresh tokens live in host-only HttpOnly cookies (Secure on HTTPS). Refresh cookies last up to 30 days, subject to the provider's expiry/revocation. Signing in currently remembers login only: local habits are neither uploaded nor isolated by account, and signing out does not erase them. Use a trusted browser and save backups. The managed flow is configured for the [email-login feature Preview](https://habiting-git-feat-email-login-srihas115-projects.vercel.app/login); feature deployment is READY/protected; [PR #5](https://github.com/srihas115/habiting/pull/5) is merged into dev as `de31f89`, and its deployment is READY/protected. Live delivery and full sign-in proof are pending.
 
@@ -71,7 +71,7 @@ Next.js 16.5.3 App Router, React 19.3.1, strict TypeScript, Tailwind 4, Tabler I
 - `supabase/tests` and `scripts/test-database.mjs`: isolated synthetic PostgreSQL tests.
 - `.github/workflows/ci.yml`: checks on pushes and pull requests; Vercel Git integration handles deployments separately.
 
-Supabase PostgreSQL and Descope are the approved direction for evaluation, not integrated services. The real authentication proof must pass before a final provider choice. No privileged credential or authentication SDK is needed for this welcome page. [Database migrations, test prerequisites and staging instructions](docs/operations/database.md) are separate from the preview; the trust gate defaults to deny all access.
+Supabase PostgreSQL is the approved database direction but is not yet integrated. Google sign-in through Auth.js replaced the earlier Descope evaluation on 2026-12-21; connecting signed-in users to database rows is still an open design step. [Database migrations, test prerequisites and staging instructions](docs/operations/database.md) are separate from the preview; the trust gate defaults to deny all access.
 
 ## Project guides
 
