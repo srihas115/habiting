@@ -1,6 +1,6 @@
 # Google-account cloud tracker setup
 
-The owner requested web/phone cloud sync, a visible sign-out button and account-locked habits on 2026-12-22. Code was prepared on `feat/cloud-sync`; the owner has now approved merging all features into dev. Hosted cloud activation remains pending. [ROADMAP](../../ROADMAP.md) owns status. This scope uses mobile web, not a native app or offline mutation queue.
+The owner requested web/phone cloud sync, a visible sign-out button and account-locked habits on 2026-12-22. Code was prepared on `feat/cloud-sync` and is now merged into dev through [PR #6](https://github.com/srihas115/habiting/pull/6), with its Preview READY/protected. Hosted cloud activation remains pending. [ROADMAP](../../ROADMAP.md) owns status. This scope uses mobile web, not a native app or offline mutation queue.
 
 ## Reviewed target and pending approval
 
