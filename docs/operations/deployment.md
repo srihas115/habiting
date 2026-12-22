@@ -67,3 +67,9 @@ Following [Vercel's onboarding guide](https://vercel.com/get-started.md?user=sri
 - The local CLI is not yet linked through a `.vercel/project.json`. For future project commands, explicitly select the team/project and link only when necessary. Keep human confirmation for MCP mutations; this setup does not relax the current session's approval controls.
 
 For future sign-in, complete browser approval yourself; never paste access tokens or passwords into chat. Record actual state rather than assuming a cached handoff means access still works.
+
+## Local tracker feature Preview (2026-12-21)
+
+[PR #4](https://github.com/srihas115/habiting/pull/4) targets dev from `feat/local-habit-tracker`. Commit `b72b87e9e2748587fc9691390efb44c7b2331baa` built READY as Preview deployment `dpl_3CZJPn2uoskVpkkwJxh3niMe769n`, with no Production target. Its assigned stable branch alias is [the working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits). An unauthenticated HEAD request to that `/habits` URL returned HTTP 302 with redirect host `vercel.com`; no bypass or access setting change was used. Local verification passes (79 unit tests, 27 browser tests and app checks); hosted CI is recorded separately in the testing guide.
+
+Use that stable alias consistently: local records belong to the exact browser/site origin. Generated per-deployment URLs, localhost, dev and main have separate storage. Export from Profile before switching URLs/devices, then restore with explicit confirmation. This feature Preview requires the owner's existing Vercel sign-in but no application account/backend configuration. Main/dev and staging Supabase remain unchanged; a feature Preview is not a public release or cloud persistence.

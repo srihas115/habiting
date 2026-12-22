@@ -19,7 +19,7 @@ Use [the documentation index](docs/README.md) to find product, engineering, oper
 
 ## Validation
 
-Run `npm run check` for format/lint/typecheck/unit/build verification when changing application code. For relevant UI/navigation changes, build first, then run `npm run test:e2e` with Playwright Chromium installed; installed Chrome can use `PLAYWRIGHT_CHANNEL=chrome`. The browser suite starts its own port-3000 server, so stop any existing preview first. See [testing instructions and limits](docs/engineering/testing.md).
+Run `npm run check` for format/lint/typecheck/unit/build verification when changing application code. For relevant UI/navigation changes, build first, then run `npm run test:e2e` with Playwright Chromium installed; installed Chrome can use `PLAYWRIGHT_CHANNEL=chrome`. CI requires the pinned Node and Chrome to be preinstalled and reports missing tools without downloading them; it installs only locked project dependencies. The browser suite starts its own port-3000 server, so stop any existing preview first. See [testing instructions and limits](docs/engineering/testing.md).
 
 For documentation-only changes, run formatting, local-link/path validation, and check claims against actual code/history; do not rerun unrelated browser suites without a reason. Report which checks ran, where they ran and what remains unverified. Hosted CI and local results are separate evidence.
 
