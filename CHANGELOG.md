@@ -23,6 +23,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- Merged the browser-local tracker and lean project tooling into dev through PR #4 after owner approval; verified its protected dev Preview. Retained the feature URL for existing local history and recorded the unchanged hosted CI prerequisite blocker.
+
 - Prioritized the usable local tracking slice (MVP-21) ahead of managed-auth/cloud activation in the existing five-phase roadmap. No cloud security prerequisite was removed; locked dependency installation was approved without upgrades.
 
 - Added a lean, project-scoped Codex configuration that disables unrelated skills and extra plugin bundles while preserving shared installations and the project's development connections.

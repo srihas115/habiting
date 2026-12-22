@@ -8,7 +8,7 @@ habiting is a private habit tracker in development: proportional daily habit pro
 
 ## Track habits today
 
-Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits) (existing Vercel sign-in), or [run locally](http://127.0.0.1:3000/habits). Confirm your timezone, add a checkbox or daily counter, and log each small step. The **Progress** tab opens the last 14 days; selecting a date lets you correct that day's counts using its original target. Target/type/unit changes and archive/restore start tomorrow; new habits start today at zero.
+Open the [working tracker](https://habiting-git-feat-local-habit-tracker-srihas115-projects.vercel.app/habits) (existing Vercel sign-in), or [run locally](http://127.0.0.1:3000/habits). The tracker is also merged into [dev](https://habiting-git-dev-srihas115-projects.vercel.app/habits). Keep using the address where you started; export/restore before switching origins. Confirm your timezone, add a checkbox or daily counter, and log each small step. The **Progress** tab opens the last 14 days; selecting a date lets you correct that day's counts using its original target. Target/type/unit changes and archive/restore start tomorrow; new habits start today at zero.
 
 **Data stays in this browser and at this exact site address.** It is not encrypted or cloud-synced. Use **Profile → Download backup** regularly and before switching URLs, devices or browsers. **Restore a habiting backup** validates the file and asks before replacing local data. The confirmed timezone stays fixed in this first version; days follow the device clock. Browsers without Web Locks should use one tracker tab at a time. There are no imported starter records or provider requests.
 
