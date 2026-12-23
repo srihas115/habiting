@@ -672,9 +672,9 @@ export function CloudTracker({ email }: { email: string }) {
       </a>
       <div className={styles.app}>
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarBrand}>
+          <Link className={styles.sidebarBrand} href="/">
             habiting<span>Small steps, every day.</span>
-          </div>
+          </Link>
           <div
             className={styles.nav}
             role="tablist"

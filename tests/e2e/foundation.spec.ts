@@ -114,3 +114,9 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
     await expect(link).toHaveAttribute("target", "_blank");
   }
 });
+
+test("the top-left logo on the home page links back home", async ({ page }) => {
+  await page.goto("/#the-idea");
+  await page.locator("header .brand").click();
+  await expect(page).toHaveURL(/\/$/);
+});

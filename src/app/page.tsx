@@ -62,13 +62,13 @@ export default function Home() {
       </a>
       <div className="page-shell">
         <header className="site-header">
-          <a className="brand" href="#">
+          <Link className="brand" href="/">
             <span className="brand-mark">
               <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
             </span>
             <BrandName />
             <span className="preview-tag">Preview</span>
-          </a>
+          </Link>
           <div className="header-actions">
             <Link className="header-link" href="/login">
               Sign in

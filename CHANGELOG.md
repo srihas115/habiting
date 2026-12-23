@@ -11,6 +11,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Changed
 
 - The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- Keyboard and text-field focus rings use the theme green instead of purple in light and dark themes.
+- The "habiting" logo at the top left of the tracker sidebar and home page now links to the home page.
 - The home page footer shows the same GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links in place of the "A little, often." caption, on every screen size.
 - The tracker sidebar shows small GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links (Tabler icons) in place of the "A little, often" note, following the TextFitAI footer.
 - Removed the "Today is a fresh page" eyebrow, the "Every little bit counts." line (tracker and home page) and the settings note about next-day changes and timezone from the tracker.

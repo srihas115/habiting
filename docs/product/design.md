@@ -22,10 +22,12 @@ These values are starting points for implementation and contrast testing, not cl
 | primary-hover            | #115D3C | #87E3B7 |
 | on-primary               | #FFFFFF | #10271C |
 | quit-progress            | #7153B7 | #B39AE9 |
-| focus                    | #6545AC | #C0AAED |
+| focus                    | #16734B | #63D6A0 |
 | success                  | #16734B | #63D6A0 |
 | warning                  | #8A5900 | #E8BA67 |
 | danger                   | #B43246 | #F292A2 |
+
+Focus rings use the theme green (changed from purple on 2026-12-23 at the owner's request), keeping purple for quit tracking.
 
 Use a system sans stack initially, with locally bundled Inter as an optional later choice. No proprietary font assets. Body and inputs 16px, secondary labels 14px, screen title 28–32px, daily score 48–64px with tabular numerals. Use weights 400/500/600. Keep long labels readable and allow wrapping.
 
