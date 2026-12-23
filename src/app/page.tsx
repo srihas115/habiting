@@ -208,10 +208,6 @@ export default function Home() {
             <div className="section-heading">
               <p className="eyebrow">How it works</p>
               <h2 id="idea-heading">Built for consistency</h2>
-              <p>
-                Track partial progress, reset quits without losing history, and
-                review your month at a glance.
-              </p>
             </div>
             <div className="principles-grid">
               <article>
