@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   IconArrowDown,
   IconArrowUpRight,
+  IconBrandGithub,
   IconCheck,
   IconCircleCheck,
   IconLeaf,
@@ -90,10 +91,21 @@ export default function Home() {
                 A calmer space to build good habits, leave old ones behind, and
                 see how far the little things take you.
               </p>
-              <a className="primary-link" href="#the-idea">
-                Discover habiting{" "}
-                <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
-              </a>
+              <div className="hero-actions">
+                <a className="primary-link" href="#the-idea">
+                  Discover habiting{" "}
+                  <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
+                </a>
+                <a
+                  className="secondary-link"
+                  href="https://github.com/srihas115/habiting"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <IconBrandGithub size={18} stroke={1.75} aria-hidden="true" />
+                  View source code
+                </a>
+              </div>
               <p className="hero-note">Progress over perfection. Always.</p>
             </div>
             <div

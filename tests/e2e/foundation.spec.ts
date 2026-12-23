@@ -94,3 +94,14 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
     await expect(link).toHaveAttribute("target", "_blank");
   }
 });
+
+test("the home page links to the source code on GitHub", async ({ page }) => {
+  await page.goto("/");
+  const source = page.getByRole("link", { name: "View source code" });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/srihas115/habiting",
+  );
+  await expect(source).toHaveAttribute("target", "_blank");
+});

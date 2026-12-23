@@ -238,6 +238,32 @@ h1 span {
 .primary-link:hover {
   background: var(--primary-hover);
 }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+.hero-actions .primary-link {
+  margin-top: 0;
+}
+.secondary-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.secondary-link:hover {
+  background: var(--surface-muted);
+}
 .hero-note {
   font-size: 11px;
   color: var(--foreground-muted);
