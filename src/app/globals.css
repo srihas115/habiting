@@ -495,8 +495,38 @@ h3 {
 .site-footer p {
   margin: 0;
 }
-.footer-caption {
-  font-style: italic;
+.footer-links {
+  display: flex;
+  gap: 4px;
+}
+.footer-links a {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--foreground-muted);
+  opacity: 0.6;
+  transition:
+    opacity 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+.footer-links a:hover,
+.footer-links a:focus-visible {
+  opacity: 1;
+  color: var(--foreground);
+  background: var(--surface-muted);
+  transform: translateY(-1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-links a {
+    transition: none;
+  }
+  .footer-links a:hover {
+    transform: none;
+  }
 }
 .error-page {
   padding: 80px 24px;
@@ -622,9 +652,6 @@ h3 {
   }
   .foundation-note p {
     font-size: 12px;
-  }
-  .footer-caption {
-    display: none;
   }
 }
 @media (max-width: 370px) {
