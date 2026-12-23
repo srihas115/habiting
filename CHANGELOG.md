@@ -32,6 +32,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- The "habiting" wordmark in every header now has a small lowercase "by srihas" line beneath it (shared `BrandName` component; byline in the central brand config).
 - Timezone choice (setup and Profile) is now a real dropdown of every IANA zone, grouped by region and labelled with the place and current UTC offset (for example "Chicago (GMT-6)"). A saved or device zone the browser does not list is still offered, so existing selections are kept.
 - The account timezone is asked once at account creation and can be changed later in Profile. A change applies from then on; recorded days keep their dates, targets and recorded timezone. The Habits screen no longer shows the zone.
 

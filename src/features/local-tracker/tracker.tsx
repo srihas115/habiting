@@ -51,6 +51,7 @@ import {
 } from "../cloud-tracker/store";
 import { SignOutButton } from "../auth/auth-buttons";
 import styles from "./tracker.module.css";
+import { BrandName } from "@/components/brand-name";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
@@ -545,7 +546,7 @@ export function CloudTracker({ email }: { email: string }) {
   const header = (
     <header className={styles.header}>
       <Link className="brand" href="/">
-        habiting
+        <BrandName />
       </Link>
       <div className={styles.actions}>
         <ThemeControl />

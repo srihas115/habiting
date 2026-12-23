@@ -12,6 +12,7 @@ import {
 import { ThemeControl } from "@/components/theme-control";
 import { brand } from "@/config/brand";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
+import { BrandName } from "@/components/brand-name";
 
 const example: (HabitProgress & {
   name: string;
@@ -64,7 +65,7 @@ export default function Home() {
             <span className="brand-mark">
               <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
             </span>
-            {brand.name}
+            <BrandName />
             <span className="preview-tag">Preview</span>
           </a>
           <div className="header-actions">

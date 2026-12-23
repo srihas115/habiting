@@ -9,6 +9,7 @@ import {
 import { providers, statusLabels } from "@/integrations/catalog";
 import { ThemeControl } from "@/components/theme-control";
 import { brand } from "@/config/brand";
+import { BrandName } from "@/components/brand-name";
 export default function IntegrationsPage() {
   return (
     <>
@@ -19,7 +20,7 @@ export default function IntegrationsPage() {
         <header className="site-header">
           <Link href="/" className="brand">
             <IconArrowLeft size={20} aria-hidden="true" />
-            {brand.name}
+            <BrandName />
           </Link>
           <ThemeControl />
         </header>
