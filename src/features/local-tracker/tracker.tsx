@@ -1129,12 +1129,22 @@ export function CloudTracker({
                       <IconChevronRight size={20} aria-hidden="true" />
                     </button>
                   </div>
-                  <button
-                    className={styles.button}
-                    onClick={() => setDayChoice("today")}
-                  >
-                    Today
-                  </button>
+                  {day !== today && (
+                    <button
+                      className={styles.button}
+                      onClick={() => {
+                        setDayChoice("today");
+                        // The button disappears on today; keep focus nearby.
+                        document
+                          .querySelector<HTMLInputElement>(
+                            'input[aria-label="Tracking date"]',
+                          )
+                          ?.focus();
+                      }}
+                    >
+                      Today
+                    </button>
+                  )}
                 </div>
                 {editor && (
                   <HabitForm

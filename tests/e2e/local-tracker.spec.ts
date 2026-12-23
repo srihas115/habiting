@@ -105,6 +105,10 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await page.getByLabel("Tracking date", { exact: true }).fill("2026-12-21");
   await expect(score(page)).toHaveText("66.67%");
   await page.getByRole("button", { name: "Today", exact: true }).click();
+  // Already on today: no Today button.
+  await expect(
+    page.getByRole("button", { name: "Today", exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Increase Water", exact: true })
     .click();

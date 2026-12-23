@@ -15,6 +15,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- The **Today** button beside the date picker only appears when you're viewing another day.
 - Downloaded backups are indented JSON, so they read cleanly in an editor. If indentation would push a very large backup past the 2 MB restore limit, it is saved compact instead. Restoring accepts both forms.
 - A habit card's pencil and trash buttons are combined into one ⋮ menu with **Edit** and **Delete** (or **Cancel delete**). It follows the standard menu-button pattern: arrow keys move between items, and Escape or a click outside closes it and returns focus.
 - The separate account page is folded into **Settings → Your account**, which now says how long the login is remembered. `/account` redirects to the Settings tab (`/habits?tab=settings`), and sign-in's off-origin fallback returns to `/habits`.
