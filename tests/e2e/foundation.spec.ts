@@ -15,8 +15,11 @@ for (const width of [320, 390, 768, 1440]) {
       );
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(
-        page.getByRole("button", { name: "System theme" }),
-      ).toHaveAttribute("aria-pressed", "true");
+        page.getByRole("button", { name: /^Appearance/ }),
+      ).toContainText("");
+      await expect(
+        page.getByRole("button", { name: "Appearance (System theme)" }),
+      ).toBeVisible();
       await expect(page.getByText("Example · not saved")).toBeVisible();
       expect(
         await page.evaluate(
@@ -37,15 +40,17 @@ test("theme selection persists across reload and follows system changes", async 
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+  await page.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Dark theme", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("button", { name: "Appearance (Dark theme)" }),
+  ).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "System theme" }).click();
+  await page.getByRole("button", { name: /^Appearance/ }).click();
+  await page.getByRole("menuitemradio", { name: "System" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

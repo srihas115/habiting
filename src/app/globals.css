@@ -324,31 +324,63 @@ summary:focus-visible {
   color: var(--foreground);
 }
 .theme-control {
-  display: flex;
-  width: fit-content;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  gap: 2px;
+  position: relative;
+  display: inline-flex;
 }
-.theme-control button {
+.theme-trigger {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--foreground-muted);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
-.theme-control button:hover {
+.theme-trigger:hover {
   color: var(--foreground);
   background: var(--surface-muted);
 }
-.theme-control button[aria-pressed="true"] {
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-popover);
+  min-width: 156px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 2px;
+}
+.theme-option {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--foreground);
-  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+  text-align: left;
+}
+.theme-option:hover {
+  background: var(--surface-muted);
+}
+.theme-option[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--primary);
+}
+.theme-check {
+  margin-left: auto;
 }
 .hero {
   display: grid;
@@ -797,13 +829,6 @@ h3 {
   .header-anchor {
     display: none;
   }
-  .theme-control button {
-    width: 44px;
-    height: 44px;
-  }
-  .theme-control {
-    padding: 2px;
-  }
   .hero {
     grid-template-columns: 1fr;
     gap: 52px;
@@ -871,9 +896,6 @@ h3 {
   .brand {
     font-size: 18px;
     gap: 6px;
-  }
-  .theme-control button {
-    width: 44px;
   }
   .header-actions {
     gap: 0;
