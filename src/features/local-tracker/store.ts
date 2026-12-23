@@ -132,7 +132,7 @@ export function initialise(timeZone: string) {
   return save((storage) => {
     const existing = readStored(storage);
     if (existing) return existing;
-    const data = emptyTracker(timeZone);
+    const data = emptyTracker(timeZone, new Date());
     storage.setItem(STORAGE_KEY, serializeTracker(data));
     return data;
   });

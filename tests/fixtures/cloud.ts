@@ -66,7 +66,7 @@ export function cloudFixture() {
           const mutation = request.postDataJSON() as CloudMutation;
           if (!seen.has(mutation.requestId)) {
             if (mutation.type === "initialize")
-              data = emptyTracker(mutation.timeZone);
+              data = emptyTracker(mutation.timeZone, now);
             else if (mutation.type === "import") data = mutation.data;
             else
               data = applyCommand(data!, mutation.command, {

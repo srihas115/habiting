@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -11,7 +12,6 @@ import {
   type KeyboardEvent,
 } from "react";
 import {
-  IconArchive,
   IconChartBar,
   IconCheck,
   IconChevronLeft,
@@ -23,11 +23,13 @@ import {
   IconPencil,
   IconPlus,
   IconUpload,
-  IconUser,
+  IconSettings,
+  IconTrash,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
+import { elapsedBetween, formatElapsed } from "./elapsed";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -36,7 +38,9 @@ import {
   parseBackup,
   settingsOn,
   shiftDate,
+  trackingSince,
   timeZoneSchema,
+  type DeleteTiming,
   type HabitInput,
   type LocalHabit,
   type TrackerData,
@@ -61,7 +65,7 @@ import { HabitIcon } from "../habit-icons/icons";
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
   { id: "progress", label: "Progress", Icon: IconChartBar },
-  { id: "profile", label: "Profile", Icon: IconUser },
+  { id: "settings", label: "Settings", Icon: IconSettings },
 ] as const;
 type Section = (typeof sections)[number]["id"];
 const formatDay = (day: string) =>
@@ -198,7 +202,7 @@ function TimeZoneSetup({
         />
         <p className={styles.hint}>
           We detected this from your device. You only choose it once; change it
-          later in Profile if you move.
+          later in Settings if you move.
         </p>
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>
@@ -209,7 +213,93 @@ function TimeZoneSetup({
   );
 }
 
-/** Profile setting: change the account timezone after the one-time setup. */
+/** A live "tracking for" stopwatch from when the account started tracking. */
+function TrackingSince({
+  since,
+  timeZone,
+}: {
+  since: string;
+  timeZone: string;
+}) {
+  const start = useMemo(() => new Date(since), [since]);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <div className={styles.trackingSince}>
+      <p className={styles.hint}>
+        Tracking since{" "}
+        <time dateTime={since}>
+          {new Intl.DateTimeFormat("en", {
+            dateStyle: "long",
+            timeZone,
+          }).format(start)}
+        </time>
+      </p>
+      <p className={styles.stopwatch} role="timer" aria-label="Time tracking">
+        {formatElapsed(elapsedBetween(start, now))}
+      </p>
+    </div>
+  );
+}
+
+/** Settings: whether Delete and Restore act right away, from tomorrow, or ask each time. */
+function DeleteTimingSetting({
+  value,
+  pending,
+  onChange,
+}: {
+  value: DeleteTiming;
+  pending: boolean;
+  onChange: (value: DeleteTiming) => Promise<boolean>;
+}) {
+  // Shows the new choice at once; goes back if saving fails.
+  const [choice, setChoice] = useState(value);
+  const options: [DeleteTiming, string, string][] = [
+    ["now", "Right away", "The habit leaves today’s list and score at once."],
+    [
+      "tomorrow",
+      "From tomorrow",
+      "It stays today, with its progress, and goes tomorrow.",
+    ],
+    ["ask", "Ask me each time", "Choose when you delete or restore."],
+  ];
+  return (
+    <section className={styles.panel}>
+      <fieldset className={styles.choiceList} disabled={pending}>
+        <legend>
+          <h2>When I delete a habit</h2>
+        </legend>
+        {options.map(([key, label, hint]) => (
+          <label key={key}>
+            <input
+              type="radio"
+              name="delete-timing"
+              checked={choice === key}
+              onChange={() => {
+                setChoice(key);
+                void onChange(key).then((saved) => {
+                  if (!saved) setChoice(value);
+                });
+              }}
+            />
+            <span>
+              {label}
+              <span className={styles.hint}>{hint}</span>
+            </span>
+          </label>
+        ))}
+        <p className={styles.hint}>
+          Restoring a deleted habit works the same way.
+        </p>
+      </fieldset>
+    </section>
+  );
+}
+
+/** Settings: change the account timezone after the one-time setup. */
 function TimeZoneSettings({
   current,
   pending,
@@ -585,6 +675,7 @@ export function CloudTracker({ email }: { email: string }) {
   const { data, error, ready } = snapshot;
   const cloud = snapshot.mode === "cloud";
   const [section, setSection] = useState<Section>("habits");
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
   const [saving, setPending] = useState(false);
@@ -623,28 +714,30 @@ export function CloudTracker({ email }: { email: string }) {
     selectSection(sections[next].id);
     document.getElementById(`tab-${sections[next].id}`)?.focus();
   }
-  const header = (
+  // Setup, loading and error screens keep Sign out in the header; in the
+  // tracker itself it lives in Settings.
+  const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/">
         <BrandName />
       </Link>
       <div className={styles.actions}>
         <ThemeControl />
-        <SignOutButton />
+        {signOut && <SignOutButton />}
       </div>
     </header>
   );
   if (!ready)
     return (
       <div className={styles.setup}>
-        {header}
+        {header(true)}
         <p role="status">Opening your habits…</p>
       </div>
     );
   if (snapshot.locked)
     return (
       <div className={styles.setup}>
-        {header}
+        {header(true)}
         <main id="main" className={styles.panel}>
           <h1>Your habits are locked.</h1>
           <p>{snapshot.error}</p>
@@ -667,7 +760,7 @@ export function CloudTracker({ email }: { email: string }) {
   if (!data)
     return (
       <div className={styles.setup}>
-        {header}
+        {header(true)}
         <main id="main" className={styles.stack}>
           {error ? (
             <section className={styles.panel}>
@@ -729,9 +822,24 @@ export function CloudTracker({ email }: { email: string }) {
       </div>
     );
 
-  const archived = data.habits.filter(
+  const deleted = data.habits.filter(
     (habit) => settingsOn(habit, today)?.active === false,
   );
+  const since = trackingSince(data);
+  const deleteTiming: DeleteTiming =
+    data.preferences?.deleteTiming ?? "tomorrow";
+  function remove(habitId: string, startsToday: boolean) {
+    setConfirmDelete(null);
+    void run(() =>
+      perform({
+        type: "active",
+        habitId,
+        active: false,
+        ...(startsToday ? { startsToday } : {}),
+        expectedToday: today,
+      }),
+    );
+  }
   const editInput =
     editor && editor !== "new"
       ? {
@@ -783,7 +891,7 @@ export function CloudTracker({ email }: { email: string }) {
           <SocialLinks className={styles.sidebarLinks} />
         </aside>
         <div className={styles.workspace}>
-          {header}
+          {header(false)}
           <main id="main" className={styles.main}>
             {(error || !cloud) && (
               <div className={styles.localNote}>
@@ -982,7 +1090,7 @@ export function CloudTracker({ email }: { email: string }) {
                             />
                             {day === today && !tomorrow.active && (
                               <span className={styles.hint}>
-                                Archives tomorrow
+                                Deletes tomorrow
                               </span>
                             )}
                             {day === today && changing && (
@@ -1071,25 +1179,78 @@ export function CloudTracker({ email }: { email: string }) {
                                 className={styles.iconButton}
                                 aria-label={
                                   tomorrow.active
-                                    ? `Archive ${habit.name}`
-                                    : `Cancel archive for ${habit.name}`
+                                    ? `Delete ${habit.name}`
+                                    : `Cancel delete for ${habit.name}`
                                 }
-                                disabled={pending}
+                                aria-expanded={
+                                  tomorrow.active && deleteTiming !== "tomorrow"
+                                    ? confirmDelete === habit.id
+                                    : undefined
+                                }
+                                disabled={pending || day !== today}
                                 onClick={() => {
-                                  void run(() =>
-                                    perform({
-                                      type: "active",
-                                      habitId: habit.id,
-                                      active: !tomorrow.active,
-                                      expectedToday: today,
-                                    }),
-                                  );
+                                  if (!tomorrow.active)
+                                    void run(() =>
+                                      perform({
+                                        type: "active",
+                                        habitId: habit.id,
+                                        active: true,
+                                        expectedToday: today,
+                                      }),
+                                    );
+                                  else if (deleteTiming === "tomorrow")
+                                    remove(habit.id, false);
+                                  else
+                                    setConfirmDelete(
+                                      confirmDelete === habit.id
+                                        ? null
+                                        : habit.id,
+                                    );
                                 }}
                               >
-                                <IconArchive size={18} aria-hidden="true" />
+                                <IconTrash size={18} aria-hidden="true" />
                               </button>
                             </div>
                           </div>
+                          {confirmDelete === habit.id && tomorrow.active && (
+                            <div
+                              className={styles.confirmDelete}
+                              role="group"
+                              aria-label={`Delete ${habit.name}?`}
+                            >
+                              <p>
+                                Delete {habit.name}?{" "}
+                                {count > 0 &&
+                                  "Deleting now discards today’s progress for it. "}
+                                Earlier days are kept, and you can restore it in
+                                Settings.
+                              </p>
+                              <div className={styles.actions}>
+                                <button
+                                  className={styles.danger}
+                                  disabled={pending}
+                                  onClick={() => remove(habit.id, true)}
+                                >
+                                  Delete now
+                                </button>
+                                {deleteTiming === "ask" && (
+                                  <button
+                                    className={styles.button}
+                                    disabled={pending}
+                                    onClick={() => remove(habit.id, false)}
+                                  >
+                                    Delete from tomorrow
+                                  </button>
+                                )}
+                                <button
+                                  className={styles.button}
+                                  onClick={() => setConfirmDelete(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </article>
                       );
                     },
@@ -1122,50 +1283,6 @@ export function CloudTracker({ email }: { email: string }) {
                     </div>
                   )}
                 </div>
-                {!!archived.length && (
-                  <details className={styles.panel}>
-                    <summary>Archived habits ({archived.length})</summary>
-                    {archived.map((habit) => {
-                      const next = settingsOn(habit, nextLocalDate(today))!;
-                      return (
-                        <div key={habit.id} className={styles.archivedRow}>
-                          <div>
-                            <strong>
-                              {habit.icon && (
-                                <HabitIcon
-                                  value={habit.icon}
-                                  className={styles.habitIcon}
-                                />
-                              )}
-                              {habit.name}
-                            </strong>
-                            <p className={styles.hint}>
-                              {next.active
-                                ? "Restores tomorrow"
-                                : "History kept. Restore starts tomorrow."}
-                            </p>
-                          </div>
-                          <button
-                            className={styles.button}
-                            disabled={pending}
-                            onClick={() => {
-                              void run(() =>
-                                perform({
-                                  type: "active",
-                                  habitId: habit.id,
-                                  active: !next.active,
-                                  expectedToday: today,
-                                }),
-                              );
-                            }}
-                          >
-                            {next.active ? "Cancel restore" : "Restore"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </details>
-                )}
               </section>
             )}
             {section === "progress" && (
@@ -1211,15 +1328,15 @@ export function CloudTracker({ email }: { email: string }) {
                 </div>
               </section>
             )}
-            {section === "profile" && (
+            {section === "settings" && (
               <section
                 role="tabpanel"
-                id="panel-profile"
-                aria-labelledby="tab-profile"
+                id="panel-settings"
+                aria-labelledby="tab-settings"
                 className={styles.stack}
               >
                 <div>
-                  <h1>Your profile.</h1>
+                  <h1>Settings.</h1>
                 </div>
                 <section className={styles.panel}>
                   <h2>Your account</h2>
@@ -1229,9 +1346,15 @@ export function CloudTracker({ email }: { email: string }) {
                       ? "Your habits sync to any device signed in with this Google account."
                       : "Saved only in this browser. Keep a backup before switching devices."}
                   </p>
-                  <Link className={styles.button} href="/account">
-                    Manage your account
-                  </Link>
+                  {since && (
+                    <TrackingSince since={since} timeZone={data.timeZone} />
+                  )}
+                  <div className={styles.actions}>
+                    <Link className={styles.button} href="/account">
+                      Manage your account
+                    </Link>
+                    <SignOutButton />
+                  </div>
                 </section>
                 <TimeZoneSettings
                   key={data.timeZone}
@@ -1247,6 +1370,112 @@ export function CloudTracker({ email }: { email: string }) {
                     )
                   }
                 />
+                <DeleteTimingSetting
+                  key={deleteTiming}
+                  value={deleteTiming}
+                  pending={pending}
+                  onChange={(value) =>
+                    run(() =>
+                      perform({
+                        type: "preferences",
+                        deleteTiming: value,
+                        expectedToday: today,
+                      }),
+                    )
+                  }
+                />
+                <section
+                  className={styles.panel}
+                  aria-labelledby="deleted-title"
+                >
+                  <h2 id="deleted-title">Deleted habits</h2>
+                  {deleted.length ? (
+                    deleted.map((habit) => {
+                      const next = settingsOn(habit, nextLocalDate(today))!;
+                      const restore = (startsToday: boolean) =>
+                        void run(() =>
+                          perform({
+                            type: "active",
+                            habitId: habit.id,
+                            active: true,
+                            ...(startsToday ? { startsToday } : {}),
+                            expectedToday: today,
+                          }),
+                        );
+                      return (
+                        <div key={habit.id} className={styles.archivedRow}>
+                          <div>
+                            <strong>
+                              {habit.icon && (
+                                <HabitIcon
+                                  value={habit.icon}
+                                  className={styles.habitIcon}
+                                />
+                              )}
+                              {habit.name}
+                            </strong>
+                            <p className={styles.hint}>
+                              {next.active
+                                ? "Restores tomorrow"
+                                : "Its history is kept."}
+                            </p>
+                          </div>
+                          <div className={styles.actions}>
+                            {next.active ? (
+                              <button
+                                className={styles.button}
+                                disabled={pending}
+                                aria-label={`Cancel restore for ${habit.name}`}
+                                onClick={() =>
+                                  void run(() =>
+                                    perform({
+                                      type: "active",
+                                      habitId: habit.id,
+                                      active: false,
+                                      expectedToday: today,
+                                    }),
+                                  )
+                                }
+                              >
+                                Cancel restore
+                              </button>
+                            ) : deleteTiming === "ask" ? (
+                              <>
+                                <button
+                                  className={styles.button}
+                                  disabled={pending}
+                                  aria-label={`Restore ${habit.name} today`}
+                                  onClick={() => restore(true)}
+                                >
+                                  Restore today
+                                </button>
+                                <button
+                                  className={styles.button}
+                                  disabled={pending}
+                                  aria-label={`Restore ${habit.name} tomorrow`}
+                                  onClick={() => restore(false)}
+                                >
+                                  Restore tomorrow
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                className={styles.button}
+                                disabled={pending}
+                                aria-label={`Restore ${habit.name}`}
+                                onClick={() => restore(deleteTiming === "now")}
+                              >
+                                Restore
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className={styles.hint}>No deleted habits.</p>
+                  )}
+                </section>
                 <Backups
                   cloud={cloud}
                   data={data}

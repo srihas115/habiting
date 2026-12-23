@@ -541,3 +541,101 @@ describe("edits that start today", () => {
     expect(settingsOn(later.habits[0]!, "2026-12-22")!.target).toBe(6);
   });
 });
+
+describe("deleting and restoring habits", () => {
+  function setActive(
+    data: TrackerData,
+    habitId: string,
+    active: boolean,
+    startsToday?: boolean,
+  ) {
+    return applyCommand(
+      data,
+      {
+        type: "active",
+        habitId,
+        active,
+        ...(startsToday ? { startsToday } : {}),
+        expectedToday: day,
+      },
+      { now, id },
+    );
+  }
+
+  it("deletes right away: gone from today, today's progress discarded, earlier days kept", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      { type: "add", input: input("Read", 10), expectedToday: "2026-12-20" },
+      { now: new Date("2026-12-20T18:00:00Z"), id },
+    );
+    const habitId = data.habits[0]!.id;
+    data = applyCommand(
+      data,
+      {
+        type: "delta",
+        habitId,
+        date: "2026-12-20",
+        delta: 1,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    data = increment(data, habitId, 4);
+    data = setActive(data, habitId, false, true);
+    expect(dayView(data, day).rows).toHaveLength(0);
+    expect(dayView(data, day).score).toBeNull();
+    expect(data.progress.filter((row) => row.date === day)).toHaveLength(0);
+    expect(dayView(data, "2026-12-20").rows[0]!.count).toBe(1);
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.active).toBe(false);
+
+    data = setActive(data, habitId, true, true);
+    expect(dayView(data, day).rows[0]!).toMatchObject({ count: 0 });
+    expect(settingsOn(data.habits[0]!, day)!).toMatchObject({
+      active: true,
+      target: 10,
+    });
+    expect(dayView(data, "2026-12-20").rows[0]!.count).toBe(1);
+    expect(validateTracker(data)).toEqual(data);
+  });
+
+  it("deletes from tomorrow by default, keeping today's progress", () => {
+    let data = add();
+    const habitId = data.habits[0]!.id;
+    data = increment(data, habitId, 3);
+    data = setActive(data, habitId, false);
+    expect(dayView(data, day).rows[0]!.count).toBe(3);
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.active).toBe(false);
+  });
+
+  it("deletes a habit created today and restores it the same day", () => {
+    let data = add();
+    const habitId = data.habits[0]!.id;
+    data = setActive(data, habitId, false, true);
+    expect(data.habits[0]!.settings).toHaveLength(1);
+    expect(dayView(data, day).rows).toHaveLength(0);
+    data = setActive(data, habitId, true, true);
+    expect(dayView(data, day).rows).toHaveLength(1);
+  });
+
+  it("stores the delete-timing preference and rejects unknown values", () => {
+    let data = emptyTracker("UTC");
+    expect(data.preferences).toBeUndefined();
+    data = applyCommand(
+      data,
+      { type: "preferences", deleteTiming: "ask", expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences).toEqual({ deleteTiming: "ask" });
+    expect(() =>
+      applyCommand(
+        data,
+        {
+          type: "preferences",
+          deleteTiming: "never" as "ask",
+          expectedToday: day,
+        },
+        { now, id },
+      ),
+    ).toThrow();
+  });
+});

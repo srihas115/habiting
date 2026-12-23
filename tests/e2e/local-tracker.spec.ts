@@ -102,22 +102,24 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
     .getByRole("button", { name: "Increase Water", exact: true })
     .click();
   await expect(score(page)).toHaveText("16.67%");
-  await page
-    .getByRole("button", { name: "Archive Water", exact: true })
-    .click();
+  // Default: Delete takes effect tomorrow, no prompt.
+  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
   await expect(
-    page.getByText("Archives tomorrow", { exact: true }),
+    page.getByText("Deletes tomorrow", { exact: true }),
   ).toBeVisible();
   await page.clock.setSystemTime(new Date("2026-12-23T18:00:00Z"));
   await page.clock.fastForward(15_001);
   await expect(score(page)).toHaveText("—");
-  await page.getByText("Archived habits (1)", { exact: true }).click();
-  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Restore Water", exact: true })
+    .click();
   await expect(
     page.getByText("Restores tomorrow", { exact: true }),
   ).toBeVisible();
   await page.clock.setSystemTime(new Date("2026-12-24T18:00:00Z"));
   await page.clock.fastForward(15_001);
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await expect(score(page)).toHaveText("0.00%");
   await page.getByRole("tab", { name: "Progress", exact: true }).click();
   await expect(
@@ -131,7 +133,7 @@ test("downloads and previews a backup before explicitly replacing cloud history"
   await setup(page);
   await add(page, "Move");
   await page.getByRole("checkbox", { name: "Mark Move complete" }).check();
-  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
   const saved = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download backup", exact: true })
@@ -142,7 +144,7 @@ test("downloads and previews a backup before explicitly replacing cloud history"
   expect(backup.progress[0].count).toBe(1);
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await page.getByRole("checkbox", { name: "Mark Move complete" }).uncheck();
-  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles(file!);
@@ -156,7 +158,7 @@ test("downloads and previews a backup before explicitly replacing cloud history"
   await expect(
     page.getByRole("checkbox", { name: "Mark Move complete" }),
   ).toBeChecked();
-  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles({
@@ -258,7 +260,7 @@ for (const width of [320, 390, 1440]) {
       });
       await page.getByRole("tab", { name: "Progress", exact: true }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await page.getByRole("tab", { name: "Profile", exact: true }).click();
+      await page.getByRole("tab", { name: "Settings", exact: true }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole("tab", { name: "Habits", exact: true }).focus();
       await page.keyboard.press("ArrowRight");
@@ -304,4 +306,83 @@ test("a checkbox can become a counter from today, keeping today's check as 1", a
   await expect(score(page)).toHaveText("66.67%");
   await page.reload();
   await expect(score(page)).toHaveText("66.67%");
+});
+
+test("delete timing is a setting: right away with a prompt, or ask each time", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await add(page, "Water", 3);
+  await add(page, "Read", 10);
+  await page
+    .getByRole("button", { name: "Increase Water", exact: true })
+    .click();
+
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Settings." })).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: /From tomorrow/ }),
+  ).toBeChecked();
+  await expect(page.getByText("No deleted habits.")).toBeVisible();
+  await page.getByRole("radio", { name: /Right away/ }).check();
+  await expect(page.getByRole("radio", { name: /Right away/ })).toBeChecked();
+
+  // Right away: a confirm prompt, then gone from today with its progress.
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
+  const prompt = page.getByRole("group", { name: "Delete Water?" });
+  await expect(prompt).toContainText("discards today’s progress");
+  await expect(
+    prompt.getByRole("button", { name: "Delete from tomorrow" }),
+  ).toHaveCount(0);
+  await prompt.getByRole("button", { name: "Delete now" }).click();
+  await expect(page.getByRole("article", { name: "Water" })).toHaveCount(0);
+  await expect(score(page)).toHaveText("0.00%");
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Water" })).toHaveCount(0);
+
+  // Restore right away from Settings.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Restore Water", exact: true })
+    .click();
+  await expect(page.getByText("No deleted habits.")).toBeVisible();
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Water" })).toBeVisible();
+
+  // Ask each time: the prompt offers both, and Cancel keeps the habit.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("radio", { name: /Ask me each time/ }).check();
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Read", exact: true }).click();
+  const ask = page.getByRole("group", { name: "Delete Read?" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(ask).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete Read", exact: true }).click();
+  await ask.getByRole("button", { name: "Delete from tomorrow" }).click();
+  await expect(
+    page.getByText("Deletes tomorrow", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Cancel delete for Read", exact: true })
+    .click();
+  await expect(page.getByText("Deletes tomorrow", { exact: true })).toHaveCount(
+    0,
+  );
+});
+
+test("Settings shows when tracking started and a live stopwatch", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(
+    page.getByText(/Tracking since December 2[01], 2026/),
+  ).toBeVisible();
+  const timer = page.getByRole("timer", { name: "Time tracking" });
+  await expect(timer).toHaveText(/^\d+s$/);
+  await page.clock.fastForward("01:05:00");
+  await expect(timer).toHaveText(/^1h 5m \d+s$/);
 });

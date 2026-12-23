@@ -53,7 +53,7 @@ export function mutateDevice(
       throw new TrackerError(
         "This account already has browser history. Refresh to open it.",
       );
-    data = emptyTracker(mutation.timeZone);
+    data = emptyTracker(mutation.timeZone, new Date(document.serverTime));
   } else if (mutation.type === "import") {
     if (current.revision !== mutation.expectedRevision)
       throw new TrackerError(

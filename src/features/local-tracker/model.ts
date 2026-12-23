@@ -61,10 +61,19 @@ const progressSchema = z.strictObject({
   version: z.number().int().positive(),
   updatedAt: z.iso.datetime(),
 });
+export const deleteTimings = ["now", "tomorrow", "ask"] as const;
+export type DeleteTiming = (typeof deleteTimings)[number];
+const preferencesSchema = z.strictObject({
+  /** When Delete/Restore take effect: right away, from tomorrow, or ask each time. */
+  deleteTiming: z.enum(deleteTimings),
+});
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
   version: z.literal(1),
   timeZone: timeZoneSchema,
+  /** When this account's tracker was set up. Older trackers do not have it. */
+  createdAt: z.iso.datetime().optional(),
+  preferences: preferencesSchema.optional(),
   habits: z.array(habitSchema).max(200),
   progress: z.array(progressSchema).max(20_000),
 });
@@ -86,7 +95,14 @@ export type TrackerCommand = Dated &
         /** Apply type/target/unit changes from today instead of tomorrow. */
         startsToday?: boolean;
       }
-    | { type: "active"; habitId: string; active: boolean }
+    | {
+        type: "active";
+        habitId: string;
+        active: boolean;
+        /** Delete or restore from today instead of tomorrow. */
+        startsToday?: boolean;
+      }
+    | { type: "preferences"; deleteTiming: DeleteTiming }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
     | {
         type: "check";
@@ -126,14 +142,22 @@ export function dayView(data: TrackerData, day: string) {
   );
   return { rows, ...summary };
 }
-export function emptyTracker(timeZone: string): TrackerData {
+export function emptyTracker(timeZone: string, createdAt?: Date): TrackerData {
   return {
     format: "habiting-local",
     version: 1,
     timeZone: timeZoneSchema.parse(timeZone),
+    ...(createdAt ? { createdAt: createdAt.toISOString() } : {}),
     habits: [],
     progress: [],
   };
+}
+
+/** When tracking began: the tracker's setup time, or for older trackers their first habit. */
+export function trackingSince(data: TrackerData): string | null {
+  if (data.createdAt) return data.createdAt;
+  const times = data.habits.map((habit) => habit.createdAt).sort();
+  return times[0] ?? null;
 }
 
 /** Validate imports and stored data without trusting owner-supplied JSON references. */
@@ -245,7 +269,7 @@ function restartToday(
   habit: LocalHabit,
   data: TrackerData,
   today: string,
-  input: HabitInput,
+  settings: Omit<HabitSettings, "id" | "from" | "until">,
   context: Context,
 ) {
   const removed = new Set(
@@ -256,15 +280,17 @@ function restartToday(
     .map((item) => ({ ...item }));
   if (past.length) past.at(-1)!.until = today;
   const next: HabitSettings = {
+    ...settings,
     id: context.id(),
     from: today,
     until: null,
-    active: true,
-    trackingType: input.trackingType,
-    target: input.target,
-    unit: input.unit,
   };
   habit.settings = [...past, next];
+  // A habit deleted from today has no day to record: today's progress for it goes.
+  if (!next.active)
+    data.progress = data.progress.filter(
+      (row) => row.habitId !== habit.id || row.date < today,
+    );
   for (const row of data.progress) {
     if (row.habitId !== habit.id) continue;
     if (row.date < today) {
@@ -295,6 +321,12 @@ export function applyCommand(
     throw new TrackerError(
       "A new day has started. Review the date and try again.",
     );
+  if (command.type === "preferences") {
+    data.preferences = preferencesSchema.parse({
+      deleteTiming: command.deleteTiming,
+    });
+    return validateTracker(data);
+  }
   if (command.type === "timezone") {
     // Applies from now on: existing dated records keep their calendar dates,
     // settings intervals and recordedTimeZone snapshots.
@@ -347,7 +379,18 @@ export function applyCommand(
           current.target !== input.target ||
           current.unit !== input.unit)
       ) {
-        restartToday(habit, data, today, input, context);
+        restartToday(
+          habit,
+          data,
+          today,
+          {
+            active: true,
+            trackingType: input.trackingType,
+            target: input.target,
+            unit: input.unit,
+          },
+          context,
+        );
         if (!baseline.active)
           schedule(
             habit,
@@ -368,6 +411,23 @@ export function applyCommand(
         target: input.target,
         unit: input.unit,
       });
+    } else if (
+      command.startsToday &&
+      settingsOn(habit, today)?.active !== command.active
+    ) {
+      restartToday(
+        habit,
+        data,
+        today,
+        {
+          active: command.active,
+          trackingType: baseline.trackingType,
+          target: baseline.target,
+          unit: baseline.unit,
+        },
+        context,
+      );
+      return validateTracker(data);
     } else next.active = command.active;
     schedule(habit, data, tomorrow, next, context.id);
     return validateTracker(data);

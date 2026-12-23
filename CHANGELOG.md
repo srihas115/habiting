@@ -11,6 +11,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Changed
 
 - The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- The Profile tab is now **Settings**. It holds Sign out (the header keeps it only on setup, loading and error screens), the account panel with **Tracking since** the account's start date and a live stopwatch (new trackers record their setup time; older ones use their first habit's creation time), a **When I delete a habit** setting (right away, from tomorrow (default) or ask each time) and a **Deleted habits** list with Restore.
+- The habit archive button is now a **Delete** (trash) button. Deleted habits keep their history and can be restored from Settings; deleting right away asks for confirmation and discards today's progress for that habit. Restoring follows the same timing setting.
 - Editing a habit's tracking type, target or unit asks whether the change starts **today** or **tomorrow** (default today). From today, the habit switches immediately and today's progress carries over, capped at the new target (a checked box counts as 1); earlier days keep their original goal. Previously such changes always started tomorrow.
 - Checkbox habit cards no longer show "One small step" / "Done for this day"; counters keep their count.
 - The footer and sidebar support links are merged into one Buy Me a Coffee link (GitHub Sponsors removed), and the Progress and Profile pages lose their small eyebrow captions; Profile is titled "Your profile."

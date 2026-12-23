@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { nextLocalDate } from "../../domain/dates";
 import {
+  deleteTimings,
   habitInputSchema,
   timeZoneSchema,
   validateTracker,
@@ -20,6 +21,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...dated, type: z.literal("add"), input: habitInputSchema }),
   z.strictObject({
     ...dated,
+    type: z.literal("preferences"),
+    deleteTiming: z.enum(deleteTimings),
+  }),
+  z.strictObject({
+    ...dated,
     type: z.literal("timezone"),
     timeZone: timeZoneSchema,
   }),
@@ -35,6 +41,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("active"),
     habitId: z.uuid(),
     active: z.boolean(),
+    startsToday: z.boolean().optional(),
   }),
   z.strictObject({
     ...dated,

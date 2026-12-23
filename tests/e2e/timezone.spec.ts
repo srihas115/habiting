@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { cloudFixture } from "../fixtures/cloud";
 import { emptyTracker } from "../../src/features/local-tracker/model";
 
-test("the timezone is chosen once at account creation and then lives in Profile", async ({
+test("the timezone is chosen once at account creation and then lives in Settings", async ({
   context,
   page,
 }) => {
@@ -30,8 +30,8 @@ test("the timezone is chosen once at account creation and then lives in Profile"
   );
   await expect(page.locator("main")).not.toContainText("America/Chicago");
 
-  // Profile keeps it editable.
-  await page.getByRole("tab", { name: "Profile" }).click();
+  // Settings keeps it editable.
+  await page.getByRole("tab", { name: "Settings" }).click();
   const field = page.getByLabel("Account timezone", { exact: true });
   await expect(field).toHaveValue("America/Chicago");
   const save = page.getByRole("button", { name: "Save timezone" });
@@ -58,7 +58,7 @@ test("the timezone is chosen once at account creation and then lives in Profile"
   await expect(page.getByLabel("Your timezone", { exact: true })).toHaveCount(
     0,
   );
-  await page.getByRole("tab", { name: "Profile" }).click();
+  await page.getByRole("tab", { name: "Settings" }).click();
   await expect(
     page.getByLabel("Account timezone", { exact: true }),
   ).toHaveValue("Asia/Tokyo");
@@ -84,7 +84,7 @@ test("an existing account keeps its saved timezone and is not asked again", asyn
     await expect(page.getByLabel("Your timezone", { exact: true })).toHaveCount(
       0,
     );
-    await page.getByRole("tab", { name: "Profile" }).click();
+    await page.getByRole("tab", { name: "Settings" }).click();
     // The device zone differs, but the saved selection is kept until changed.
     await expect(
       page.getByLabel("Account timezone", { exact: true }),

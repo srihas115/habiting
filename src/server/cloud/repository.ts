@@ -150,7 +150,7 @@ export class CloudRepository {
             409,
             "Your account already has habits. Refresh to open them.",
           );
-        state = emptyTracker(mutation.timeZone);
+        state = emptyTracker(mutation.timeZone, new Date());
       } else if (mutation.type === "import") {
         if (row.revision !== mutation.expectedRevision)
           throw new CloudError(

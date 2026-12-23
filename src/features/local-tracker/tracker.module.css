@@ -178,6 +178,7 @@
 }
 .button,
 .primary,
+.danger,
 .iconButton {
   min-height: 44px;
   border: 1px solid var(--border);
@@ -204,6 +205,75 @@
 .primary:hover {
   background: var(--primary-hover);
 }
+.trackingSince {
+  margin: 4px 0 16px;
+}
+.trackingSince p {
+  margin: 0;
+}
+.stopwatch {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--surface);
+}
+.danger:hover {
+  filter: brightness(1.08);
+}
+.confirmDelete {
+  flex-basis: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+.confirmDelete p {
+  margin: 0 0 10px;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.choiceList {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.choiceList legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.choiceList legend h2 {
+  margin: 0;
+}
+.choiceList label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.choiceList input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--primary);
+}
+.choiceList label > span {
+  display: grid;
+  gap: 2px;
+}
+.choiceList p {
+  margin: 4px 0 0;
+}
 .iconButton {
   width: 44px;
   padding: 0;
@@ -211,6 +281,7 @@
 }
 .button:disabled,
 .primary:disabled,
+.danger:disabled,
 .iconButton:disabled {
   cursor: default;
   opacity: 0.45;
@@ -395,6 +466,7 @@
 }
 .habit {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
