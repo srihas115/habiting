@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  IconArrowDown,
+  IconArrowUp,
   IconChartBar,
   IconCheck,
   IconMoodPlus,
@@ -22,6 +24,12 @@ import { instantAt } from "../../domain/dates";
 import { HabitIcon } from "../habit-icons/icons";
 import { ConfirmDialog } from "../local-tracker/confirm-dialog";
 import { HabitMenu } from "../local-tracker/habit-menu";
+import { SortControl } from "../local-tracker/sort-control";
+import {
+  defaultSortPreference,
+  moveId,
+  sortQuits,
+} from "../local-tracker/sort";
 import { elapsedBetween, formatElapsed } from "../local-tracker/elapsed";
 import {
   shiftDate,
@@ -350,6 +358,9 @@ function QuitCard({
   onEdit,
   onDelete,
   onStartAgain,
+  onMove,
+  canMoveUp,
+  canMoveDown,
   perform,
 }: {
   quit: Quit;
@@ -359,6 +370,9 @@ function QuitCard({
   onEdit: (trigger: HTMLElement | null) => void;
   onDelete: () => void;
   onStartAgain: () => void;
+  onMove?: (direction: "up" | "down") => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
   perform: Perform;
 }) {
   const cardRef = useRef<HTMLElement>(null);
@@ -405,6 +419,22 @@ function QuitCard({
           name={quit.name}
           disabled={pending}
           items={[
+            ...(onMove
+              ? [
+                  {
+                    label: "Move up",
+                    icon: <IconArrowUp size={18} aria-hidden="true" />,
+                    disabled: !canMoveUp,
+                    onSelect: () => onMove("up"),
+                  },
+                  {
+                    label: "Move down",
+                    icon: <IconArrowDown size={18} aria-hidden="true" />,
+                    disabled: !canMoveDown,
+                    onSelect: () => onMove("down"),
+                  },
+                ]
+              : []),
             {
               label: "Edit",
               icon: <IconPencil size={18} aria-hidden="true" />,
@@ -543,7 +573,14 @@ export function QuitTab({
     }
   }, [editor]);
 
-  const quits = (data.quits ?? []).filter((quit) => !isQuitDeleted(quit));
+  const quitSort = data.preferences?.quitSort ?? defaultSortPreference;
+  const quits = sortQuits(
+    (data.quits ?? []).filter((quit) => !isQuitDeleted(quit)),
+    quitSort,
+    today,
+    clockOffset,
+  );
+  const orderedIds = quits.map((quit) => quit.id);
   return (
     <section
       role="tabpanel"
@@ -553,18 +590,33 @@ export function QuitTab({
     >
       <div className={base.titleRow}>
         <h1>Quits</h1>
-        <button
-          ref={newQuitRef}
-          className={base.primary}
-          onClick={() => {
-            returnFocusRef.current = newQuitRef.current;
-            setEditor("new");
-          }}
-          disabled={pending}
-        >
-          <IconPlus size={19} aria-hidden="true" />
-          New quit
-        </button>
+        <div className={base.titleActions}>
+          <SortControl
+            value={quitSort}
+            onChange={(sort) =>
+              void perform({
+                type: "sort",
+                target: "quits",
+                sort,
+                expectedToday: today,
+              })
+            }
+            disabled={pending}
+            label="Sort quits"
+          />
+          <button
+            ref={newQuitRef}
+            className={base.primary}
+            onClick={() => {
+              returnFocusRef.current = newQuitRef.current;
+              setEditor("new");
+            }}
+            disabled={pending}
+          >
+            <IconPlus size={19} aria-hidden="true" />
+            New quit
+          </button>
+        </div>
       </div>
       {editor && (
         <QuitForm
@@ -592,7 +644,7 @@ export function QuitTab({
           }
         />
       )}
-      {quits.map((quit) => (
+      {quits.map((quit, index) => (
         <QuitCard
           key={quit.id}
           quit={quit}
@@ -600,6 +652,19 @@ export function QuitTab({
           clockOffset={clockOffset}
           pending={pending}
           perform={perform}
+          onMove={
+            quitSort.by === "custom" && quits.length > 1
+              ? (direction) =>
+                  void perform({
+                    type: "reorder",
+                    target: "quits",
+                    ids: moveId(orderedIds, quit.id, direction),
+                    expectedToday: today,
+                  })
+              : undefined
+          }
+          canMoveUp={index > 0}
+          canMoveDown={index < quits.length - 1}
           onEdit={(trigger) => {
             returnFocusRef.current = trigger;
             setEditor(quit);

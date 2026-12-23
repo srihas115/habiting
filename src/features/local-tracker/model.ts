@@ -71,9 +71,20 @@ const progressSchema = z.strictObject({
 });
 export const deleteTimings = ["now", "tomorrow", "ask"] as const;
 export type DeleteTiming = (typeof deleteTimings)[number];
+export const sortFields = ["custom", "start", "progress", "name"] as const;
+export type SortField = (typeof sortFields)[number];
+export const sortOrders = ["asc", "desc"] as const;
+export type SortOrder = (typeof sortOrders)[number];
+export const sortPreferenceSchema = z.strictObject({
+  by: z.enum(sortFields),
+  order: z.enum(sortOrders),
+});
+export type SortPreference = z.infer<typeof sortPreferenceSchema>;
 const preferencesSchema = z.strictObject({
   /** When Delete/Restore take effect: right away, from tomorrow, or ask each time. */
-  deleteTiming: z.enum(deleteTimings),
+  deleteTiming: z.enum(deleteTimings).optional(),
+  habitSort: sortPreferenceSchema.optional(),
+  quitSort: sortPreferenceSchema.optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -113,6 +124,8 @@ export type TrackerCommand = Dated &
         startsToday?: boolean;
       }
     | { type: "preferences"; deleteTiming: DeleteTiming }
+    | { type: "sort"; target: "habits" | "quits"; sort: SortPreference }
+    | { type: "reorder"; target: "habits" | "quits"; ids: string[] }
     /** Permanently removes every habit and its history; settings stay. */
     | { type: "clearAll" }
     /** Permanently removes deleted habits and every day they were tracked. */
@@ -399,8 +412,52 @@ export function applyCommand(
   }
   if (command.type === "preferences") {
     data.preferences = preferencesSchema.parse({
+      ...data.preferences,
       deleteTiming: command.deleteTiming,
     });
+    return validateTracker(data);
+  }
+  if (command.type === "sort") {
+    const sort = sortPreferenceSchema.parse(command.sort);
+    data.preferences = preferencesSchema.parse({
+      ...data.preferences,
+      ...(command.target === "habits"
+        ? { habitSort: sort }
+        : { quitSort: sort }),
+    });
+    return validateTracker(data);
+  }
+  if (command.type === "reorder") {
+    if (new Set(command.ids).size !== command.ids.length)
+      throw new TrackerError("Duplicate items in reorder list.");
+    if (command.target === "habits") {
+      const byId = new Map(data.habits.map((h) => [h.id, h]));
+      const ordered = command.ids.map((id) => {
+        const item = byId.get(id);
+        if (!item) throw new TrackerError("That habit no longer exists.");
+        byId.delete(id);
+        return item;
+      });
+      data.habits = [...ordered, ...byId.values()];
+      data.preferences = preferencesSchema.parse({
+        ...data.preferences,
+        habitSort: { by: "custom", order: "asc" },
+      });
+    } else {
+      const quits = data.quits ?? [];
+      const byId = new Map(quits.map((q) => [q.id, q]));
+      const ordered = command.ids.map((id) => {
+        const item = byId.get(id);
+        if (!item) throw new TrackerError("That quit no longer exists.");
+        byId.delete(id);
+        return item;
+      });
+      data.quits = [...ordered, ...byId.values()];
+      data.preferences = preferencesSchema.parse({
+        ...data.preferences,
+        quitSort: { by: "custom", order: "asc" },
+      });
+    }
     return validateTracker(data);
   }
   if (command.type === "timezone") {

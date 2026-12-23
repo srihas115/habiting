@@ -4,6 +4,7 @@ import { quitInputSchema, quitModes } from "../quit/model";
 import {
   deleteTimings,
   habitInputSchema,
+  sortPreferenceSchema,
   timeZoneSchema,
   validateTracker,
   type TrackerData,
@@ -30,6 +31,18 @@ export const commandSchema = z.discriminatedUnion("type", [
     ...dated,
     type: z.literal("preferences"),
     deleteTiming: z.enum(deleteTimings),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("sort"),
+    target: z.enum(["habits", "quits"]),
+    sort: sortPreferenceSchema,
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("reorder"),
+    target: z.enum(["habits", "quits"]),
+    ids: z.array(z.uuid()).max(200),
   }),
   z.strictObject({
     ...dated,
