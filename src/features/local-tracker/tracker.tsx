@@ -508,13 +508,13 @@ const IconPicker = dynamic(() => import("../habit-icons/picker"), {
 });
 
 function HabitForm({
+  formId,
   initial,
-  pending,
   onSave,
   onCancel,
 }: {
+  formId: string;
   initial?: HabitInput;
-  pending: boolean;
   onSave: (input: HabitInput, startsToday: boolean) => Promise<boolean>;
   onCancel: () => void;
 }) {
@@ -553,140 +553,128 @@ function HabitForm({
     if (await onSave(result.data, goalChanged && startsToday)) onCancel();
   }
   return (
-    <section className={styles.panel} aria-labelledby="habit-form-title">
-      <h2 id="habit-form-title">{initial ? "Edit habit" : "New habit"}</h2>
-      <form className={styles.form} onSubmit={submit}>
-        <div className={styles.iconField}>
-          <button
-            ref={iconButton}
-            type="button"
-            className={styles.iconTrigger}
-            aria-label={icon ? "Change icon" : "Add icon"}
-            aria-haspopup="dialog"
-            aria-expanded={picking}
-            onClick={() => setPicking((open) => !open)}
-          >
-            {icon ? (
-              <HabitIcon value={icon} size={28} />
-            ) : (
-              <>
-                <IconMoodPlus size={20} stroke={1.75} aria-hidden="true" />
-                <span>Add icon</span>
-              </>
-            )}
-          </button>
-          {picking && (
-            <IconPicker
-              value={icon}
-              onChange={setIcon}
-              onClose={() => {
-                setPicking(false);
-                iconButton.current?.focus();
-              }}
-            />
-          )}
-        </div>
-        <label htmlFor="habit-name">Habit name</label>
-        <input
-          id="habit-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={120}
-          required
-          autoFocus
-        />
-        <div className={styles.formColumns}>
-          <div>
-            <label htmlFor="habit-type">Tracking</label>
-            <select
-              id="habit-type"
-              value={type}
-              onChange={(event) =>
-                setType(event.target.value as "boolean" | "counter")
-              }
-            >
-              <option value="boolean">Checkbox</option>
-              <option value="counter">Counter</option>
-            </select>
-          </div>
-          {type === "counter" && (
+    <form id={formId} className={styles.form} onSubmit={submit}>
+      <div className={styles.iconField}>
+        <button
+          ref={iconButton}
+          type="button"
+          className={styles.iconTrigger}
+          aria-label={icon ? "Change icon" : "Add icon"}
+          aria-haspopup="dialog"
+          aria-expanded={picking}
+          onClick={() => setPicking((open) => !open)}
+        >
+          {icon ? (
+            <HabitIcon value={icon} size={28} />
+          ) : (
             <>
-              <div>
-                <label htmlFor="habit-target">Daily target</label>
-                <input
-                  id="habit-target"
-                  type="number"
-                  min={1}
-                  max={1_000_000}
-                  step={1}
-                  value={target}
-                  onChange={(event) => setTarget(event.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="habit-unit">Unit (optional)</label>
-                <input
-                  id="habit-unit"
-                  value={unit}
-                  onChange={(event) => setUnit(event.target.value)}
-                  maxLength={40}
-                  placeholder="pages, glasses, minutes…"
-                />
-              </div>
+              <IconMoodPlus size={20} stroke={1.75} aria-hidden="true" />
+              <span>Add icon</span>
             </>
           )}
-        </div>
-        {goalChanged ? (
-          <fieldset className={styles.startChoice}>
-            <legend>Start this change</legend>
-            <label>
-              <input
-                type="radio"
-                name="starts"
-                checked={startsToday}
-                onChange={() => setStartsToday(true)}
-              />
-              Today
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="starts"
-                checked={!startsToday}
-                onChange={() => setStartsToday(false)}
-              />
-              Tomorrow
-            </label>
-            <p className={styles.hint}>
-              {startsToday
-                ? "Today’s progress carries over (a checked box counts as 1). Earlier days keep their goal."
-                : "Today keeps its current goal."}
-            </p>
-          </fieldset>
-        ) : (
-          !initial && (
-            <p className={styles.hint}>
-              Starts today, at zero. Every increment earns its share of
-              progress.
-            </p>
-          )
+        </button>
+        {picking && (
+          <IconPicker
+            value={icon}
+            onChange={setIcon}
+            onClose={() => {
+              setPicking(false);
+              iconButton.current?.focus();
+            }}
+          />
         )}
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
+      </div>
+      <label htmlFor="habit-name">Habit name</label>
+      <input
+        id="habit-name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={120}
+        required
+        autoFocus
+      />
+      <div className={styles.formColumns}>
+        <div>
+          <label htmlFor="habit-type">Tracking</label>
+          <select
+            id="habit-type"
+            value={type}
+            onChange={(event) =>
+              setType(event.target.value as "boolean" | "counter")
+            }
+          >
+            <option value="boolean">Checkbox</option>
+            <option value="counter">Counter</option>
+          </select>
+        </div>
+        {type === "counter" && (
+          <>
+            <div>
+              <label htmlFor="habit-target">Daily target</label>
+              <input
+                id="habit-target"
+                type="number"
+                min={1}
+                max={1_000_000}
+                step={1}
+                value={target}
+                onChange={(event) => setTarget(event.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="habit-unit">Unit (optional)</label>
+              <input
+                id="habit-unit"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value)}
+                maxLength={40}
+                placeholder="pages, glasses, minutes…"
+              />
+            </div>
+          </>
+        )}
+      </div>
+      {goalChanged ? (
+        <fieldset className={styles.startChoice}>
+          <legend>Start this change</legend>
+          <label>
+            <input
+              type="radio"
+              name="starts"
+              checked={startsToday}
+              onChange={() => setStartsToday(true)}
+            />
+            Today
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="starts"
+              checked={!startsToday}
+              onChange={() => setStartsToday(false)}
+            />
+            Tomorrow
+          </label>
+          <p className={styles.hint}>
+            {startsToday
+              ? "Today’s progress carries over (a checked box counts as 1). Earlier days keep their goal."
+              : "Today keeps its current goal."}
           </p>
-        )}
-        <div className={styles.actions}>
-          <button className={styles.primary} disabled={pending}>
-            {initial ? "Save changes" : "Save habit"}
-          </button>
-          <button className={styles.button} type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </section>
+        </fieldset>
+      ) : (
+        !initial && (
+          <p className={styles.hint}>
+            Starts today, at zero. Every increment earns its share of progress.
+          </p>
+        )
+      )}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -1216,29 +1204,59 @@ export function CloudTracker({
                     </button>
                   )}
                 </div>
-                {editor && (
-                  <HabitForm
-                    key={editor === "new" ? "new" : editor.id}
-                    initial={initial}
-                    pending={pending}
-                    onCancel={closeEditor}
-                    onSave={(input, startsToday) =>
-                      run(() =>
-                        perform(
-                          editor === "new"
-                            ? { type: "add", input, expectedToday: today }
-                            : {
-                                type: "edit",
-                                habitId: editor.id,
-                                input,
-                                ...(startsToday ? { startsToday } : {}),
-                                expectedToday: today,
-                              },
-                        ),
-                      )
-                    }
-                  />
-                )}
+                <ConfirmDialog
+                  open={Boolean(editor)}
+                  wide
+                  title={
+                    editor && editor !== "new" ? "Edit habit" : "New habit"
+                  }
+                  onClose={closeEditor}
+                  actions={
+                    <>
+                      <button
+                        className={styles.button}
+                        type="button"
+                        onClick={closeEditor}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className={styles.primary}
+                        type="submit"
+                        form="habit-editor-form"
+                        disabled={pending}
+                      >
+                        {editor && editor !== "new"
+                          ? "Save changes"
+                          : "Save habit"}
+                      </button>
+                    </>
+                  }
+                >
+                  {editor && (
+                    <HabitForm
+                      key={editor === "new" ? "new" : editor.id}
+                      formId="habit-editor-form"
+                      initial={initial}
+                      onCancel={closeEditor}
+                      onSave={(input, startsToday) =>
+                        run(() =>
+                          perform(
+                            editor === "new"
+                              ? { type: "add", input, expectedToday: today }
+                              : {
+                                  type: "edit",
+                                  habitId: editor.id,
+                                  input,
+                                  ...(startsToday ? { startsToday } : {}),
+                                  expectedToday: today,
+                                },
+                          ),
+                        )
+                      }
+                    />
+                  )}
+                </ConfirmDialog>
                 <section className={styles.summary} aria-label="Daily summary">
                   <div>
                     <p className={styles.eyebrow}>{formatDay(day)}</p>

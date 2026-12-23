@@ -12,6 +12,7 @@ export function ConfirmDialog({
   open,
   title,
   destructive = false,
+  wide = false,
   onClose,
   children,
   actions,
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   open: boolean;
   title: string;
   destructive?: boolean;
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
   actions: ReactNode;
@@ -35,7 +37,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       onClose={onClose}

@@ -148,17 +148,17 @@ function MilestoneRing({
 }
 
 function QuitForm({
+  formId,
   initial,
   timeZone,
   today,
-  pending,
   onSave,
   onCancel,
 }: {
+  formId: string;
   initial?: Quit;
   timeZone: string;
   today: string;
-  pending: boolean;
   onSave: (
     input: QuitInput,
     mode: QuitMode,
@@ -208,145 +208,134 @@ function QuitForm({
     if (await onSave(result.data, mode, startedAt)) onCancel();
   }
   return (
-    <section className={base.panel} aria-labelledby="quit-form-title">
-      <h2 id="quit-form-title">{initial ? "Edit quit" : "New quit"}</h2>
-      <form className={base.form} onSubmit={submit}>
-        <div className={base.iconField}>
-          <button
-            ref={iconButton}
-            type="button"
-            className={base.iconTrigger}
-            aria-label={icon ? "Change icon" : "Add icon"}
-            aria-haspopup="dialog"
-            aria-expanded={picking}
-            onClick={() => setPicking((open) => !open)}
-          >
-            {icon ? (
-              <HabitIcon value={icon} size={28} />
-            ) : (
-              <>
-                <IconMoodPlus size={20} stroke={1.75} aria-hidden="true" />
-                <span>Add icon</span>
-              </>
-            )}
-          </button>
-          {picking && (
-            <IconPicker
-              value={icon}
-              onChange={setIcon}
-              onClose={() => {
-                setPicking(false);
-                iconButton.current?.focus();
-              }}
-            />
+    <form id={formId} className={base.form} onSubmit={submit}>
+      <div className={base.iconField}>
+        <button
+          ref={iconButton}
+          type="button"
+          className={base.iconTrigger}
+          aria-label={icon ? "Change icon" : "Add icon"}
+          aria-haspopup="dialog"
+          aria-expanded={picking}
+          onClick={() => setPicking((open) => !open)}
+        >
+          {icon ? (
+            <HabitIcon value={icon} size={28} />
+          ) : (
+            <>
+              <IconMoodPlus size={20} stroke={1.75} aria-hidden="true" />
+              <span>Add icon</span>
+            </>
           )}
-        </div>
-        <label htmlFor="quit-name">What are you quitting?</label>
-        <input
-          id="quit-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={120}
-          placeholder="e.g. Mindless scrolling"
-          required
-          autoFocus
-        />
-        {initial ? (
-          <p className={base.hint}>
-            {initial.mode === "automatic"
-              ? "Counts up automatically."
-              : "Daily check-in."}{" "}
-            The tracking style can’t change after you start.
-          </p>
-        ) : (
-          <>
-            <fieldset className={base.startChoice}>
-              <legend>How should it count?</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="quit-mode"
-                  checked={mode === "automatic"}
-                  onChange={() => setMode("automatic")}
-                />
-                Automatically
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="quit-mode"
-                  checked={mode === "checkin"}
-                  onChange={() => setMode("checkin")}
-                />
-                Daily check-in
-              </label>
-              <p className={base.hint}>
-                {mode === "automatic"
-                  ? "Your streak grows on its own until you log a slip."
-                  : "Confirm each day you stayed on track. A missed day isn’t counted as a slip."}
-              </p>
-            </fieldset>
-            {mode === "automatic" && (
-              <fieldset className={base.startChoice}>
-                <legend>When did you start?</legend>
-                <label>
-                  <input
-                    type="radio"
-                    name="quit-start"
-                    checked={!earlier}
-                    onChange={() => setEarlier(false)}
-                  />
-                  Just now
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="quit-start"
-                    checked={earlier}
-                    onChange={() => setEarlier(true)}
-                  />
-                  Earlier
-                </label>
-              </fieldset>
-            )}
-            {mode === "automatic" && earlier && (
-              <div className={styles.startFields}>
-                <div>
-                  <label htmlFor="quit-start-date">Start date</label>
-                  <input
-                    id="quit-start-date"
-                    type="date"
-                    value={startDate}
-                    max={today}
-                    onChange={(event) => setStartDate(event.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="quit-start-time">Time</label>
-                  <input
-                    id="quit-start-time"
-                    type="time"
-                    value={startTime}
-                    onChange={(event) => setStartTime(event.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-            )}
-          </>
+        </button>
+        {picking && (
+          <IconPicker
+            value={icon}
+            onChange={setIcon}
+            onClose={() => {
+              setPicking(false);
+              iconButton.current?.focus();
+            }}
+          />
         )}
-        {error && <p role="alert">{error}</p>}
-        <div className={base.actions}>
-          <button className={base.primary} disabled={pending}>
-            {initial ? "Save changes" : "Start quitting"}
-          </button>
-          <button type="button" className={base.button} onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </section>
+      </div>
+      <label htmlFor="quit-name">What are you quitting?</label>
+      <input
+        id="quit-name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={120}
+        placeholder="e.g. Mindless scrolling"
+        required
+        autoFocus
+      />
+      {initial ? (
+        <p className={base.hint}>
+          {initial.mode === "automatic"
+            ? "Counts up automatically."
+            : "Daily check-in."}{" "}
+          The tracking style can’t change after you start.
+        </p>
+      ) : (
+        <>
+          <fieldset className={base.startChoice}>
+            <legend>How should it count?</legend>
+            <label>
+              <input
+                type="radio"
+                name="quit-mode"
+                checked={mode === "automatic"}
+                onChange={() => setMode("automatic")}
+              />
+              Automatically
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="quit-mode"
+                checked={mode === "checkin"}
+                onChange={() => setMode("checkin")}
+              />
+              Daily check-in
+            </label>
+            <p className={base.hint}>
+              {mode === "automatic"
+                ? "Your streak grows on its own until you log a slip."
+                : "Confirm each day you stayed on track. A missed day isn’t counted as a slip."}
+            </p>
+          </fieldset>
+          {mode === "automatic" && (
+            <fieldset className={base.startChoice}>
+              <legend>When did you start?</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="quit-start"
+                  checked={!earlier}
+                  onChange={() => setEarlier(false)}
+                />
+                Just now
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="quit-start"
+                  checked={earlier}
+                  onChange={() => setEarlier(true)}
+                />
+                Earlier
+              </label>
+            </fieldset>
+          )}
+          {mode === "automatic" && earlier && (
+            <div className={styles.startFields}>
+              <div>
+                <label htmlFor="quit-start-date">Start date</label>
+                <input
+                  id="quit-start-date"
+                  type="date"
+                  value={startDate}
+                  max={today}
+                  onChange={(event) => setStartDate(event.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="quit-start-time">Time</label>
+                <input
+                  id="quit-start-time"
+                  type="time"
+                  value={startTime}
+                  onChange={(event) => setStartTime(event.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </form>
   );
 }
 
@@ -618,32 +607,58 @@ export function QuitTab({
           </button>
         </div>
       </div>
-      {editor && (
-        <QuitForm
-          key={editor === "new" ? "new" : editor.id}
-          initial={editor === "new" ? undefined : editor}
-          timeZone={data.timeZone}
-          today={today}
-          pending={pending}
-          onCancel={() => setEditor(null)}
-          onSave={(input, mode, startedAt) =>
-            editor === "new"
-              ? perform({
-                  type: "quitAdd",
-                  input,
-                  mode,
-                  ...(startedAt ? { startedAt } : {}),
-                  expectedToday: today,
-                })
-              : perform({
-                  type: "quitEdit",
-                  quitId: editor.id,
-                  input,
-                  expectedToday: today,
-                })
-          }
-        />
-      )}
+      <ConfirmDialog
+        open={Boolean(editor)}
+        wide
+        title={editor && editor !== "new" ? "Edit quit" : "New quit"}
+        onClose={() => setEditor(null)}
+        actions={
+          <>
+            <button
+              type="button"
+              className={base.button}
+              onClick={() => setEditor(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="quit-editor-form"
+              className={base.primary}
+              disabled={pending}
+            >
+              {editor && editor !== "new" ? "Save changes" : "Start quitting"}
+            </button>
+          </>
+        }
+      >
+        {editor && (
+          <QuitForm
+            key={editor === "new" ? "new" : editor.id}
+            formId="quit-editor-form"
+            initial={editor === "new" ? undefined : editor}
+            timeZone={data.timeZone}
+            today={today}
+            onCancel={() => setEditor(null)}
+            onSave={(input, mode, startedAt) =>
+              editor === "new"
+                ? perform({
+                    type: "quitAdd",
+                    input,
+                    mode,
+                    ...(startedAt ? { startedAt } : {}),
+                    expectedToday: today,
+                  })
+                : perform({
+                    type: "quitEdit",
+                    quitId: editor.id,
+                    input,
+                    expectedToday: today,
+                  })
+            }
+          />
+        )}
+      </ConfirmDialog>
       {quits.map((quit, index) => (
         <QuitCard
           key={quit.id}
