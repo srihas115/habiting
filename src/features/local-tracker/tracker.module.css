@@ -721,17 +721,31 @@
   min-height: 44px;
   padding: 10px 0;
 }
-.importLabel {
-  display: flex;
-  gap: 8px;
+.fileButton {
+  display: inline-flex;
   align-items: center;
-  margin: 24px 0 12px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
   font-size: 14px;
-  line-height: 1.5;
+  font-weight: 500;
+  cursor: pointer;
 }
-.importLabel + input {
-  max-width: 100%;
-  font-size: 16px;
+.fileButton:hover {
+  background: var(--surface-muted);
+}
+.fileButton:has(+ input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.fileButton:has(+ input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .confirmation {
   padding: 20px;

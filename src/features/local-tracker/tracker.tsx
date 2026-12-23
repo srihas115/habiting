@@ -713,12 +713,9 @@ function Backups({
   return (
     <section className={styles.panel} aria-labelledby="backup-title">
       <h2 id="backup-title">Backup &amp; restore</h2>
-      <p>
-        Save a private backup before restoring older history. Backups contain
-        your habit names and history; store them somewhere you trust.
-      </p>
       <div className={styles.actions}>
         <button
+          type="button"
           className={styles.button}
           disabled={!data || pending}
           onClick={() => exportData(currentBackup, "habiting-backup.json")}
@@ -726,17 +723,23 @@ function Backups({
           <IconDownload size={18} aria-hidden="true" />
           Download backup
         </button>
-      </div>
-      <label className={styles.importLabel} htmlFor="tracker-import">
-        <IconUpload size={18} aria-hidden="true" />
-        Restore a habiting backup (JSON, up to 2 MB)
-      </label>
-      <input
-        id="tracker-import"
-        type="file"
-        accept="application/json,.json"
-        disabled={pending || reading}
-        onChange={async (event) => {
+        <label className={styles.fileButton} htmlFor="tracker-import">
+          <IconUpload size={18} aria-hidden="true" />
+          <span>
+            Restore backup
+            <span className="sr-only">
+              {" "}
+              (Restore a habiting backup, JSON up to 2 MB)
+            </span>
+          </span>
+        </label>
+        <input
+          id="tracker-import"
+          className="sr-only"
+          type="file"
+          accept="application/json,.json"
+          disabled={pending || reading}
+          onChange={async (event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
           if (!file) return;
@@ -754,7 +757,8 @@ function Backups({
             setReading(false);
           }
         }}
-      />
+        />
+      </div>
       {candidate && (
         <div className={styles.confirmation}>
           <h3>
