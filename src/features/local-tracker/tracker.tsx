@@ -397,14 +397,10 @@ function DeleteTimingSetting({
 }) {
   // Shows the new choice at once; goes back if saving fails.
   const [choice, setChoice] = useState(value);
-  const options: [DeleteTiming, string, string][] = [
-    ["now", "Right away", "The habit leaves today’s list and score at once."],
-    [
-      "tomorrow",
-      "From tomorrow",
-      "It stays today, with its progress, and goes tomorrow.",
-    ],
-    ["ask", "Ask me each time", "Choose when you delete or restore."],
+  const options: [DeleteTiming, string][] = [
+    ["now", "Right away"],
+    ["tomorrow", "From tomorrow"],
+    ["ask", "Ask me each time"],
   ];
   return (
     <section className={styles.panel}>
@@ -412,7 +408,7 @@ function DeleteTimingSetting({
         <legend>
           <h2>When I delete a habit</h2>
         </legend>
-        {options.map(([key, label, hint]) => (
+        {options.map(([key, label]) => (
           <label key={key}>
             <input
               type="radio"
@@ -425,15 +421,9 @@ function DeleteTimingSetting({
                 });
               }}
             />
-            <span>
-              {label}
-              <span className={styles.hint}>{hint}</span>
-            </span>
+            <span>{label}</span>
           </label>
         ))}
-        <p className={styles.hint}>
-          Restoring a deleted habit works the same way.
-        </p>
       </fieldset>
     </section>
   );
