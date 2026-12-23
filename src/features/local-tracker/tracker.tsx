@@ -25,6 +25,7 @@ import {
   IconUpload,
   IconSettings,
   IconTrash,
+  IconX,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
@@ -804,6 +805,16 @@ export function CloudTracker({ email }: { email: string }) {
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
   const [saving, setPending] = useState(false);
+  const [notice, setNotice] = useState<{
+    id: number;
+    text: string;
+    undo?: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const pending = saving || snapshot.uncertain;
   const today = data
     ? localDateAt(new Date(snapshot.clock), data.timeZone)
@@ -955,6 +966,7 @@ export function CloudTracker({ email }: { email: string }) {
     data.preferences?.deleteTiming ?? "tomorrow";
   function remove(habitId: string, startsToday: boolean) {
     setConfirmDelete(null);
+    const name = data?.habits.find((habit) => habit.id === habitId)?.name;
     void run(() =>
       perform({
         type: "active",
@@ -963,7 +975,16 @@ export function CloudTracker({ email }: { email: string }) {
         ...(startsToday ? { startsToday } : {}),
         expectedToday: today,
       }),
-    );
+    ).then((done) => {
+      if (done && name)
+        setNotice({
+          id: Date.now(),
+          text: startsToday
+            ? `Deleted “${name}”.`
+            : `“${name}” will be deleted tomorrow.`,
+          ...(startsToday ? {} : { undo: habitId }),
+        });
+    });
   }
   const editInput =
     editor && editor !== "new"
@@ -1617,6 +1638,54 @@ export function CloudTracker({ email }: { email: string }) {
             )}
           </main>
         </div>
+      </div>
+      <div className={styles.toastRegion} role="status" aria-live="polite">
+        {notice && (
+          <div key={notice.id} className={styles.toast}>
+            <IconTrash aria-hidden="true" size={18} />
+            <span>
+              {notice.text}{" "}
+              {notice.undo ? (
+                <button
+                  className={styles.toastLink}
+                  disabled={pending}
+                  onClick={() => {
+                    const habitId = notice.undo!;
+                    setNotice(null);
+                    // Cancels the scheduled delete; nothing changed today.
+                    void run(() =>
+                      perform({
+                        type: "active",
+                        habitId,
+                        active: true,
+                        expectedToday: today,
+                      }),
+                    );
+                  }}
+                >
+                  Undo
+                </button>
+              ) : (
+                <button
+                  className={styles.toastLink}
+                  onClick={() => {
+                    setNotice(null);
+                    selectSection("settings");
+                  }}
+                >
+                  Restore in Settings
+                </button>
+              )}
+            </span>
+            <button
+              className={styles.toastClose}
+              aria-label="Dismiss notification"
+              onClick={() => setNotice(null)}
+            >
+              <IconX aria-hidden="true" size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

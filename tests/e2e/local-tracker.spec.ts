@@ -107,6 +107,17 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await expect(
     page.getByText("Deletes tomorrow", { exact: true }),
   ).toBeVisible();
+  const toast = page.getByRole("status").filter({ hasText: "deleted" });
+  await expect(toast).toContainText("“Water” will be deleted tomorrow.");
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(toast).toHaveCount(0);
+  await expect(page.getByText("Deletes tomorrow", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect(toast).toHaveCount(0);
   await page.clock.setSystemTime(new Date("2026-12-23T18:00:00Z"));
   await page.clock.fastForward(15_001);
   await expect(score(page)).toHaveText("—");
@@ -337,6 +348,16 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
     prompt.getByRole("button", { name: "Delete from tomorrow" }),
   ).toHaveCount(0);
   await prompt.getByRole("button", { name: "Delete now" }).click();
+  const deletedToast = page.getByRole("status").filter({ hasText: "Deleted" });
+  await expect(deletedToast).toContainText("Deleted “Water”.");
+  await deletedToast
+    .getByRole("button", { name: "Restore in Settings" })
+    .click();
+  await expect(
+    page.getByRole("tab", { name: "Settings", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(deletedToast).toHaveCount(0);
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await expect(page.getByRole("article", { name: "Water" })).toHaveCount(0);
   await expect(score(page)).toHaveText("0.00%");
   await page.reload();

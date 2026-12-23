@@ -708,7 +708,70 @@
 .setup > main {
   margin-top: 40px;
 }
+.toastRegion {
+  position: fixed;
+  inset: auto 0 24px;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: 20;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  padding: 10px 8px 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: 14px;
+  pointer-events: auto;
+  animation: toastIn 180ms ease-out;
+}
+.toast > svg {
+  flex: none;
+  color: var(--foreground-muted);
+}
+.toastLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.toastClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+.toastClose:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
 @media (max-width: 1023px) {
+  .toastRegion {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
   .sidebar {
     position: fixed;
     inset: auto 0 0;
@@ -841,5 +904,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ringValue {
     transition: none;
+  }
+  .toast {
+    animation: none;
   }
 }
