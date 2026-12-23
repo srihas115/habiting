@@ -740,23 +740,23 @@ function Backups({
           accept="application/json,.json"
           disabled={pending || reading}
           onChange={async (event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (!file) return;
-          setReading(true);
-          setCandidate(null);
-          setError("");
-          try {
-            if (file.size > BACKUP_LIMIT) throw new Error();
-            setCandidate(parseBackup(await file.text()));
-          } catch {
-            setError(
-              "This is not a supported habiting backup, or exceeds 2 MB. Your saved data has not changed.",
-            );
-          } finally {
-            setReading(false);
-          }
-        }}
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file) return;
+            setReading(true);
+            setCandidate(null);
+            setError("");
+            try {
+              if (file.size > BACKUP_LIMIT) throw new Error();
+              setCandidate(parseBackup(await file.text()));
+            } catch {
+              setError(
+                "This is not a supported habiting backup, or exceeds 2 MB. Your saved data has not changed.",
+              );
+            } finally {
+              setReading(false);
+            }
+          }}
         />
       </div>
       {candidate && (
@@ -1060,9 +1060,12 @@ export function CloudTracker({
       </a>
       <div className={styles.app}>
         <aside className={styles.sidebar}>
-          <Link className={styles.sidebarBrand} href="/">
-            <BrandName />
-          </Link>
+          <div className={styles.sidebarTop}>
+            <Link className={styles.sidebarBrand} href="/">
+              <BrandName />
+            </Link>
+            <ThemeControl />
+          </div>
           <div
             className={styles.nav}
             role="tablist"
@@ -1085,7 +1088,6 @@ export function CloudTracker({
             ))}
           </div>
           <div className={styles.sidebarFooter}>
-            <ThemeControl />
             <SocialLinks className={styles.sidebarLinks} />
           </div>
         </aside>
