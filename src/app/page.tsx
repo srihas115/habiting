@@ -132,9 +132,6 @@ export default function Home() {
                     {score.toFixed(2)}
                     <span>%</span>
                   </p>
-                  <p className="score-caption">
-                    equal average across 4 habits (25% each)
-                  </p>
                 </div>
                 <svg
                   className="progress-ring"
