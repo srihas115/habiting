@@ -635,7 +635,7 @@ function HabitForm({
           </>
         )}
       </div>
-      {goalChanged ? (
+      {goalChanged && (
         <fieldset className={styles.startChoice}>
           <legend>Start this change</legend>
           <label>
@@ -662,12 +662,6 @@ function HabitForm({
               : "Today keeps its current goal."}
           </p>
         </fieldset>
-      ) : (
-        !initial && (
-          <p className={styles.hint}>
-            Starts today, at zero. Every increment earns its share of progress.
-          </p>
-        )
       )}
       {error && (
         <p className={styles.error} role="alert">
