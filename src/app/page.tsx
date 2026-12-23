@@ -10,6 +10,7 @@ import {
   IconTrendingUp,
 } from "@tabler/icons-react";
 import { ThemeControl } from "@/components/theme-control";
+import { SocialLinks } from "@/components/social-links";
 import { brand } from "@/config/brand";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
 import { BrandName } from "@/components/brand-name";
@@ -251,7 +252,7 @@ export default function Home() {
         <footer className="site-footer">
           <span>{brand.name}</span>
           <p>Make perfection optional.</p>
-          <span className="footer-caption">A little, often.</span>
+          <SocialLinks className="footer-links" />
         </footer>
       </div>
     </>

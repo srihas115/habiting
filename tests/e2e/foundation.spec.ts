@@ -96,3 +96,21 @@ test("iOS Home Screen gets the habiting icon and name, not a letter tile", async
   expect(png.readUInt32BE(16)).toBe(180);
   expect(png.readUInt32BE(20)).toBe(180);
 });
+
+test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const links = page.getByRole("navigation", { name: "Project links" });
+  for (const [name, href] of [
+    ["GitHub", "https://github.com/srihas115/habiting"],
+    ["LinkedIn", "https://www.linkedin.com/in/srihas115/"],
+    ["Sponsor on GitHub", "https://github.com/sponsors/srihas115"],
+    ["Buy me a coffee", "https://buymeacoffee.com/srihas"],
+  ]) {
+    const link = links.getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+});
