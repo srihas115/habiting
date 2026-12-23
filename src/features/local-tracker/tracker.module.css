@@ -1077,6 +1077,60 @@
     transform: rotate(360deg);
   }
 }
+.topActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lockButton {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+.lockButton:hover {
+  color: var(--foreground);
+  background: var(--surface-muted);
+}
+.pinGate {
+  max-width: 380px;
+  margin: 48px auto 0;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+.pinGate h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.pinGate .hint {
+  margin: 0 0 20px;
+}
+.pinIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.pinInput {
+  text-align: center;
+  letter-spacing: 0.5em;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
 @media (prefers-reduced-motion: reduce) {
   .sidebarLinks a,
   .button,

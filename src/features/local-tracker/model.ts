@@ -2,6 +2,7 @@ import { z } from "zod";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import { dailyProgress, progressFraction } from "../../domain/scoring";
 import { isHabitIcon } from "../habit-icons/values";
+import { pinHashSchema } from "./pin";
 import {
   isQuitDeleted,
   quitInputSchema,
@@ -86,6 +87,7 @@ const preferencesSchema = z.strictObject({
   habitSort: sortPreferenceSchema.optional(),
   quitSort: sortPreferenceSchema.optional(),
   moveCompletedToBottom: z.boolean().optional(),
+  pinHash: pinHashSchema.optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -128,6 +130,7 @@ export type TrackerCommand = Dated &
         type: "preferences";
         deleteTiming?: DeleteTiming;
         moveCompletedToBottom?: boolean;
+        pinHash?: string | null;
       }
     | { type: "sort"; target: "habits" | "quits"; sort: SortPreference }
     | { type: "reorder"; target: "habits" | "quits"; ids: string[] }
@@ -416,7 +419,7 @@ export function applyCommand(
     return validateTracker(data);
   }
   if (command.type === "preferences") {
-    data.preferences = preferencesSchema.parse({
+    const nextPreferences = {
       ...data.preferences,
       ...(command.deleteTiming !== undefined
         ? { deleteTiming: command.deleteTiming }
@@ -424,7 +427,14 @@ export function applyCommand(
       ...(command.moveCompletedToBottom !== undefined
         ? { moveCompletedToBottom: command.moveCompletedToBottom }
         : {}),
-    });
+      ...(typeof command.pinHash === "string"
+        ? { pinHash: command.pinHash }
+        : {}),
+    };
+    if (command.pinHash === null) {
+      delete nextPreferences.pinHash;
+    }
+    data.preferences = preferencesSchema.parse(nextPreferences);
     return validateTracker(data);
   }
   if (command.type === "sort") {

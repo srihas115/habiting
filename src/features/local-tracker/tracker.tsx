@@ -20,6 +20,7 @@ import {
   IconChevronRight,
   IconCircleCheck,
   IconDownload,
+  IconLock,
   IconMinus,
   IconMoodPlus,
   IconPencil,
@@ -38,6 +39,7 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
+import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -392,6 +394,292 @@ function TrackingSince({
 }
 
 /** Settings: whether Delete and Restore act right away, from tomorrow, or ask each time. */
+type PinDialogMode = "set" | "change" | "remove" | null;
+
+function PinGate({
+  pinHash,
+  onUnlock,
+}: {
+  pinHash: string;
+  onUnlock: () => void;
+}) {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!PIN_PATTERN.test(pin)) {
+      setError("Enter your 4-digit PIN.");
+      return;
+    }
+    setChecking(true);
+    try {
+      const ok = await verifyPinHash(pin, pinHash);
+      if (ok) {
+        onUnlock();
+      } else {
+        setError("Incorrect PIN. Try again.");
+        setPin("");
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <section className={styles.pinGate} aria-labelledby="pin-gate-title">
+      <div className={styles.pinIcon} aria-hidden="true">
+        <IconLock size={22} stroke={1.75} />
+      </div>
+      <h1 id="pin-gate-title">Enter PIN</h1>
+      <p className={styles.hint}>Enter your 4-digit PIN to unlock habits.</p>
+      <form className={styles.form} onSubmit={submit}>
+        <label htmlFor="pin-unlock-input" className="sr-only">
+          4-digit PIN
+        </label>
+        <input
+          id="pin-unlock-input"
+          className={styles.pinInput}
+          type="password"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={4}
+          autoComplete="off"
+          placeholder="••••"
+          value={pin}
+          onChange={(event) => {
+            setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
+            setError("");
+          }}
+          required
+          autoFocus
+        />
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          className={styles.primary}
+          disabled={checking || pin.length !== 4}
+        >
+          {checking ? "Unlocking…" : "Unlock"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function PinLockSetting({
+  pinHash,
+  pending,
+  onSetPin,
+  onLock,
+}: {
+  pinHash?: string;
+  pending: boolean;
+  onSetPin: (hash: string | null) => Promise<boolean>;
+  onLock: () => void;
+}) {
+  const [mode, setMode] = useState<PinDialogMode>(null);
+  const [currentPin, setCurrentPin] = useState("");
+  const [nextPin, setNextPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [error, setError] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+
+  function close() {
+    setMode(null);
+    setCurrentPin("");
+    setNextPin("");
+    setConfirmPin("");
+    setError("");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSavingPin(true);
+    try {
+      if (mode === "change" || mode === "remove") {
+        if (!pinHash || !(await verifyPinHash(currentPin, pinHash))) {
+          setError("Current PIN is incorrect.");
+          return;
+        }
+      }
+      if (mode === "remove") {
+        if (await onSetPin(null)) close();
+        return;
+      }
+      if (!PIN_PATTERN.test(nextPin)) {
+        setError("PIN must be 4 digits.");
+        return;
+      }
+      if (nextPin !== confirmPin) {
+        setError("PINs do not match.");
+        return;
+      }
+      const hash = await createPinHash(nextPin);
+      if (await onSetPin(hash)) close();
+    } finally {
+      setSavingPin(false);
+    }
+  }
+
+  const title =
+    mode === "change"
+      ? "Change PIN"
+      : mode === "remove"
+        ? "Remove PIN"
+        : "Set 4-digit PIN";
+
+  return (
+    <section className={styles.panel} aria-labelledby="pin-lock-title">
+      <h2 id="pin-lock-title">PIN lock</h2>
+      <p className={styles.hint}>
+        {pinHash
+          ? "A 4-digit PIN is required to open your habits."
+          : "Optional 4-digit PIN to lock your habits."}
+      </p>
+      <div className={styles.actions}>
+        {pinHash ? (
+          <>
+            <button
+              type="button"
+              className={styles.button}
+              disabled={pending}
+              onClick={onLock}
+            >
+              Lock now
+            </button>
+            <button
+              type="button"
+              className={styles.button}
+              disabled={pending}
+              onClick={() => setMode("change")}
+            >
+              Change PIN
+            </button>
+            <button
+              type="button"
+              className={styles.dangerOutline}
+              disabled={pending}
+              onClick={() => setMode("remove")}
+            >
+              Remove PIN
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={styles.button}
+            disabled={pending}
+            onClick={() => setMode("set")}
+          >
+            Set 4-digit PIN
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={mode !== null}
+        title={title}
+        destructive={mode === "remove"}
+        onClose={close}
+        actions={
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="pin-setting-form"
+              className={
+                mode === "remove" ? styles.dangerButton : styles.primary
+              }
+              disabled={pending || savingPin}
+            >
+              {mode === "remove" ? "Remove PIN" : "Save PIN"}
+            </button>
+          </>
+        }
+      >
+        <form id="pin-setting-form" className={styles.form} onSubmit={submit}>
+          {(mode === "change" || mode === "remove") && (
+            <div>
+              <label htmlFor="pin-current">Current PIN</label>
+              <input
+                id="pin-current"
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
+                autoComplete="off"
+                value={currentPin}
+                onChange={(event) =>
+                  setCurrentPin(
+                    event.target.value.replace(/\D/g, "").slice(0, 4),
+                  )
+                }
+                required
+                autoFocus
+              />
+            </div>
+          )}
+          {(mode === "set" || mode === "change") && (
+            <>
+              <div>
+                <label htmlFor="pin-next">
+                  {mode === "change" ? "New 4-digit PIN" : "4-digit PIN"}
+                </label>
+                <input
+                  id="pin-next"
+                  type="password"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  autoComplete="off"
+                  value={nextPin}
+                  onChange={(event) =>
+                    setNextPin(
+                      event.target.value.replace(/\D/g, "").slice(0, 4),
+                    )
+                  }
+                  required
+                  autoFocus={mode === "set"}
+                />
+              </div>
+              <div>
+                <label htmlFor="pin-confirm">Confirm PIN</label>
+                <input
+                  id="pin-confirm"
+                  type="password"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  autoComplete="off"
+                  value={confirmPin}
+                  onChange={(event) =>
+                    setConfirmPin(
+                      event.target.value.replace(/\D/g, "").slice(0, 4),
+                    )
+                  }
+                  required
+                />
+              </div>
+            </>
+          )}
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </ConfirmDialog>
+    </section>
+  );
+}
+
 function DeleteTimingSetting({
   value,
   pending,
@@ -903,6 +1191,7 @@ export function CloudTracker({
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
+  const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -954,12 +1243,25 @@ export function CloudTracker({
   }
   // Setup, loading and error screens keep Sign out in the header; in the
   // tracker itself it lives in Settings.
+  const pinHash = data?.preferences?.pinHash;
+  const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/">
         <BrandName />
       </Link>
       <div className={styles.actions}>
+        {pinHash && !isPinLocked && (
+          <button
+            type="button"
+            className={styles.lockButton}
+            aria-label="Lock habits"
+            title="Lock habits"
+            onClick={() => setUnlockedPinHash(null)}
+          >
+            <IconLock size={18} stroke={1.75} aria-hidden="true" />
+          </button>
+        )}
         <ThemeControl />
         {signOut && <SignOutButton />}
       </div>
@@ -1068,6 +1370,19 @@ export function CloudTracker({
   const deleted = data.habits.filter(
     (habit) => settingsOn(habit, today)?.active === false,
   );
+  if (isPinLocked && pinHash) {
+    return (
+      <div className={styles.setup}>
+        {header(cloud)}
+        <main id="main" className={styles.main}>
+          <PinGate
+            pinHash={pinHash}
+            onUnlock={() => setUnlockedPinHash(pinHash)}
+          />
+        </main>
+      </div>
+    );
+  }
   const since = trackingSince(data);
   const act = (command: TrackerCommand) => run(() => perform(command));
   const notify = (value: Omit<Notice, "id">) =>
@@ -1141,7 +1456,20 @@ export function CloudTracker({
             <Link className={styles.sidebarBrand} href="/">
               <BrandName />
             </Link>
-            <ThemeControl />
+            <div className={styles.topActions}>
+              {pinHash && (
+                <button
+                  type="button"
+                  className={styles.lockButton}
+                  aria-label="Lock habits"
+                  title="Lock habits"
+                  onClick={() => setUnlockedPinHash(null)}
+                >
+                  <IconLock size={18} stroke={1.75} aria-hidden="true" />
+                </button>
+              )}
+              <ThemeControl />
+            </div>
           </div>
           <div
             className={styles.nav}
@@ -1779,6 +2107,22 @@ export function CloudTracker({
                       </label>
                     </div>
                   </section>
+                  <PinLockSetting
+                    pinHash={pinHash}
+                    pending={pending}
+                    onLock={() => setUnlockedPinHash(null)}
+                    onSetPin={async (hash) => {
+                      const done = await run(() =>
+                        perform({
+                          type: "preferences",
+                          pinHash: hash,
+                          expectedToday: today,
+                        }),
+                      );
+                      if (done) setUnlockedPinHash(hash);
+                      return done;
+                    }}
+                  />
                   <section
                     className={styles.panel}
                     aria-labelledby="deleted-title"

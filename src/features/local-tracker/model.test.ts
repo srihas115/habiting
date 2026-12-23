@@ -664,6 +664,23 @@ describe("deleting all habits", () => {
     });
     expect(dayView(data, day).score).toBeNull();
   });
+
+  it("sets and removes an optional PIN hash in preferences", () => {
+    const sampleHash = `${"a".repeat(16)}:${"b".repeat(64)}`;
+    let data = emptyTracker("America/Chicago", now);
+    data = applyCommand(
+      data,
+      { type: "preferences", pinHash: sampleHash, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences?.pinHash).toBe(sampleHash);
+    data = applyCommand(
+      data,
+      { type: "preferences", pinHash: null, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences?.pinHash).toBeUndefined();
+  });
 });
 
 describe("permanently deleting habits", () => {
