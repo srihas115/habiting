@@ -30,6 +30,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- The account timezone is asked once at account creation and can be changed later in Profile. A change applies from then on; recorded days keep their dates, targets and recorded timezone. The Habits screen no longer shows the zone.
+
 - Expanded future planning with example habits and a new-account tutorial, later paid Pro account/UI customization and redeemable owner-generated Pro codes, and a frontend redesign deferred to the end of Phase 5. These are roadmap entries only.
 
 - Deferred optional Google Drive synchronization beside the existing Drive-backup roadmap item; Supabase remains the current cloud-sync direction. No Drive integration was implemented or enabled.

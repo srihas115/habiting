@@ -37,6 +37,11 @@ export function cloudFixture() {
       loseNextResponse = true;
     },
     state: () => data,
+    /** Simulate an existing account (or another device's write) on the server. */
+    seed(value: TrackerData) {
+      data = value;
+      revision++;
+    },
     async attach(context: BrowserContext) {
       await signedIn(context);
       await context.route("**/api/tracker", async (route) => {

@@ -183,6 +183,7 @@ The five-phase structure supersedes the old numbering. Previously approved found
 
 ## Recent roadmap changes
 
+- 2026-12-22: owner asked for the timezone to be chosen once at account creation and then edited only in Profile settings. Implemented on `feat/account-timezone`: a `timezone` command that applies from the change onward while preserving recorded days, plus a Profile setting. Live cross-device polling was tabled for request cost and is parked, unmerged, on `feat/live-sync-timezone`.
 - 2026-12-22: added 10 owner-supplied reference links to the deferred frontend redesign entry (EXP-07). Reference material only; no review, dependency adoption, paid service or redesign work was started.
 - 2026-12-22: owner confirmed Google sign-in works on the `feat/google-login` Preview and authorized edits to continue cloud sync. Found and fixed (on `fix/supabase-tls-ca`) the Supabase TLS root-CA failure that would have blocked every cloud request; recorded the pending dev Google callback registration. Remote migration, runtime credential and `HABITING_DATABASE_URL` remain owner actions.
 - 2026-12-22: recorded pre-shown editable example habits (MVP-13) and a skippable/replayable click-through tutorial for new accounts (MVP-23). Added later paid Pro account/UI customization (GROW-08/09), owner-generated redeemable Pro codes (GROW-10), and a deferred frontend redesign at the end of Phase 5 (EXP-07). No application feature, billing, code generation or redesign was activated; pricing and access-code policy remain open.
