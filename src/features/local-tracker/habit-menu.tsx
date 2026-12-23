@@ -1,6 +1,6 @@
 "use client";
 
-import { IconDots } from "@tabler/icons-react";
+import { IconDotsVertical } from "@tabler/icons-react";
 import {
   useEffect,
   useId,
@@ -19,7 +19,7 @@ export type MenuItem = {
   danger?: boolean;
 };
 
-/** A ⋯ button that opens a small action menu (WAI-ARIA menu button pattern). */
+/** A ⋮ button that opens a small action menu (WAI-ARIA menu button pattern). */
 export function HabitMenu({
   name,
   items,
@@ -89,7 +89,7 @@ export function HabitMenu({
         disabled={disabled}
         onClick={() => setOpen(!open)}
       >
-        <IconDots size={18} aria-hidden="true" />
+        <IconDotsVertical size={18} aria-hidden="true" />
       </button>
       {open && (
         <div

@@ -1,5 +1,6 @@
 import {
   parseBackup,
+  formatBackup,
   serializeTracker,
   TrackerError,
   type TrackerCommand,
@@ -274,7 +275,7 @@ export function replaceWithBackup(data: TrackerData) {
 export function currentBackup() {
   if (!snapshot.data || snapshot.locked)
     throw new TrackerError("Sign in and open your habits first.");
-  return serializeTracker(snapshot.data);
+  return formatBackup(snapshot.data);
 }
 /** Private caches and older guest archives are imported only with confirmation. */
 function candidateEntry() {

@@ -2,6 +2,7 @@ import {
   applyCommand,
   emptyTracker,
   parseBackup,
+  formatBackup,
   serializeTracker,
   TrackerError,
   type TrackerCommand,
@@ -148,7 +149,7 @@ export function replaceWithBackup(data: TrackerData) {
 export function currentBackup() {
   const data = readStored(window.localStorage);
   if (!data) throw new TrackerError("No saved tracker data is available.");
-  return serializeTracker(data);
+  return formatBackup(data);
 }
 export function recoveryCopy() {
   return window.localStorage.getItem(STORAGE_KEY) ?? "";

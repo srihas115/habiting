@@ -213,6 +213,17 @@ export function parseBackup(raw: string) {
     throw new TrackerError("Backup is too large (maximum 2 MB).");
   return validateTracker(JSON.parse(raw));
 }
+/**
+ * The downloadable backup: indented so it reads well in an editor. Falls back
+ * to the compact form if indentation would push it past the import limit.
+ */
+export function formatBackup(data: TrackerData) {
+  const compact = serializeTracker(data);
+  const pretty = `${JSON.stringify(JSON.parse(compact), null, 2)}\n`;
+  return new TextEncoder().encode(pretty).length <= BACKUP_LIMIT
+    ? pretty
+    : compact;
+}
 export function serializeTracker(data: TrackerData) {
   const raw = JSON.stringify(validateTracker(data));
   if (new TextEncoder().encode(raw).length > BACKUP_LIMIT)

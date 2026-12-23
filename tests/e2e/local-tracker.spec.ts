@@ -160,7 +160,10 @@ test("downloads and previews a backup before explicitly replacing cloud history"
     .click();
   const file = await (await saved).path();
   expect(file).not.toBeNull();
-  const backup = JSON.parse(await readFile(file!, "utf8"));
+  const text = await readFile(file!, "utf8");
+  // Indented for reading in an editor, and still restorable below.
+  expect(text.startsWith('{\n  "format": "habiting-local",\n')).toBe(true);
+  const backup = JSON.parse(text);
   expect(backup.progress[0].count).toBe(1);
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await page.getByRole("checkbox", { name: "Mark Move complete" }).uncheck();

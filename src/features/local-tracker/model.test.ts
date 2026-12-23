@@ -3,6 +3,7 @@ import {
   applyCommand,
   dayView,
   emptyTracker,
+  formatBackup,
   isSingleEmoji,
   parseBackup,
   serializeTracker,
@@ -697,5 +698,17 @@ describe("permanently deleting habits", () => {
     expect(data.progress.every((row) => row.habitId === water)).toBe(true);
     expect(dayView(data, day).score).toBe(50);
     expect(() => purge([read])).toThrow("no longer exists");
+  });
+});
+
+describe("backup file format", () => {
+  it("is indented for reading and restores to the same data", () => {
+    const base = add(emptyTracker("America/Chicago", now));
+    const data = increment(base, base.habits[0]!.id, 2);
+    const file = formatBackup(data);
+    expect(file.split("\n").length).toBeGreaterThan(10);
+    expect(file).toContain('\n  "format": "habiting-local",');
+    expect(file.endsWith("}\n")).toBe(true);
+    expect(parseBackup(file)).toEqual(parseBackup(serializeTracker(data)));
   });
 });
