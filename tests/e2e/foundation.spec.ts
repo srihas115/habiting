@@ -20,7 +20,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(
         page.getByRole("button", { name: "Appearance (System theme)" }),
       ).toBeVisible();
-      await expect(page.getByText("Example · not saved")).toBeVisible();
+      await expect(page.getByText("A glimpse of your day")).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

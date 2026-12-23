@@ -125,7 +125,6 @@ export default function Home() {
                 <span className="eyebrow" id="preview-heading">
                   A glimpse of your day
                 </span>
-                <span className="sample-label">Example · not saved</span>
               </div>
               <div className="progress-summary">
                 <div>
