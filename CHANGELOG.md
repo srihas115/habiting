@@ -6,20 +6,87 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
-- The "habiting" wordmark on the home and integrations pages has a small lowercase "by srihas" line beneath it. The footer support links are merged into one Buy Me a Coffee link (GitHub Sponsors removed).
+- **Quit tab** (MVP-11). Track behaviors you want to stop, each counted automatically or by daily check-in:
+  - Automatic quits count up from when you started (which can be earlier than now) and show a live timer.
+  - Daily check-in quits count consecutive days you confirm. You can confirm today or yesterday. A missed day breaks the run but never counts as a slip.
+  - Each card shows the current streak, best, a ring toward the next milestone (1, 3, 7, 14, 21, 30, 45, 60, 90, 180, 365 days) and totals.
+  - **Start again…** confirms in a supportive pop-up and keeps your best, earned milestones and history.
+  - Quits can be edited, deleted (with Undo), restored from **Settings → Deleted quits**, or deleted forever.
+  - The Progress calendar adds an inner purple ring for quits on track, with a monthly "Quits on track" average.
+- **Delete forever** for deleted habits, one at a time or with **Delete all forever** in Settings → Deleted habits. It removes the habit and every day it was tracked on all devices, so past scores no longer include it. Only habits that are already deleted can be removed forever.
+- Deletes and Danger-zone actions now confirm in a pop-up warning (a modal dialog: focus stays inside, Escape or Cancel closes it and returns focus). This covers deleting a habit right away or when asked, Delete forever, Log out and Delete all habits, which still requires typing `DELETE`. A delete scheduled for tomorrow still happens without a prompt and offers Undo.
+- The Progress tab is now a month calendar of score rings (ENH-03), replacing the 14-day list. Each day's ring fills with its score. A day with habits but no progress shows an empty ring, a day with no habits shows a dotted ring, and future days have none. Arrows page back to the month tracking started. Tapping a day opens it in Habits. Below it: the month's average score, full days and days tracked.
+- A small notification pops up when a habit is deleted. A delete scheduled for tomorrow offers **Undo**; a delete that takes effect right away links to **Restore in Settings**. It dismisses itself after 5 seconds or with ×, and is announced to screen readers.
+- A Danger zone at the bottom of Settings. **Log out** and **Delete all habits** each open a second confirmation. Deleting all habits also requires typing `DELETE`, removes every habit and its history on every device, and keeps the account, timezone and settings. Sign out is now only in the Danger zone.
+- iOS "Add to Home Screen" shows the habiting logo with the "habiting" wordmark and "by srihas" underneath. The artwork is `public/home-screen-icon.svg` (lettering outlined from Geist, SIL OFL), rendered at build time into the 180×180 PNG iOS requires. The suggested Home Screen name is "habiting" instead of a letter tile and the page title.
+
+### Changed
+
+- The **Today** button beside the date picker only appears when you're viewing another day.
+- Downloaded backups are indented JSON, so they read cleanly in an editor. If indentation would push a very large backup past the 2 MB restore limit, it is saved compact instead. Restoring accepts both forms.
+- A habit card's pencil and trash buttons are combined into one ⋮ menu with **Edit** and **Delete** (or **Cancel delete**). It follows the standard menu-button pattern: arrow keys move between items, and Escape or a click outside closes it and returns focus.
+- The separate account page is folded into **Settings → Your account**, which now says how long the login is remembered. `/account` redirects to the Settings tab (`/habits?tab=settings`), and sign-in's off-origin fallback returns to `/habits`.
+- The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- The Profile tab is now **Settings**. It holds Sign out (the header keeps it only on setup, loading and error screens), the account panel with **Tracking since** the account's start date and a live stopwatch (new trackers record their setup time; older ones use their first habit's creation time), a **When I delete a habit** setting (right away, from tomorrow (default) or ask each time) and a **Deleted habits** list with Restore.
+- The habit archive button is now a **Delete** (trash) button. Deleted habits keep their history and can be restored from Settings; deleting right away asks for confirmation and discards today's progress for that habit. Restoring follows the same timing setting.
+- Editing a habit's tracking type, target or unit asks whether the change starts **today** or **tomorrow** (default today). From today, the habit switches immediately and today's progress carries over, capped at the new target (a checked box counts as 1); earlier days keep their original goal. Previously such changes always started tomorrow.
+- Checkbox habit cards no longer show "One small step" / "Done for this day"; counters keep their count.
+- The footer and sidebar support links are merged into one Buy Me a Coffee link (GitHub Sponsors removed), and the Progress and Profile pages lose their small eyebrow captions; Profile is titled "Your profile."
 - The home page hero has a **View source code** button linking to the GitHub repository.
-- The home page footer shows small GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links (Tabler icons) in place of the "A little, often." caption, on every screen size.
+- Habits can have an optional icon, chosen in a Notion-style picker opened from a button directly above the habit name. Tabs: **Emoji** (all 1,870 standard emoji from Unicode 15.0, generated by `scripts/generate-emoji.mjs`), **Icons** (146 curated Tabler icons) and **Upload** (pick or paste a PNG, JPEG, WebP or GIF; it is cropped to a 64-pixel square in the browser and stored with the habit as a small image, at most about 12 KB). Each list has search, including everyday words such as "pray", "water" and "gym", category shortcuts and a shuffle button; **Remove** clears the icon. Icons change immediately, like names. Saved data and backups without icons stay valid; anything else (unknown icons, SVG or remote images, multiple emoji) is rejected on the device and the server.
+- Tracking options read just "Checkbox" and "Counter", and the Profile "Your account" panel now also says where habits are saved, replacing the separate sync panel.
+- Keyboard and text-field focus rings use the theme green instead of purple in light and dark themes.
+- The "habiting" logo at the top left of the tracker sidebar and home page now links to the home page.
+- The home page footer shows the same GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links in place of the "A little, often." caption, on every screen size.
+- The tracker sidebar shows small GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links (Tabler icons) in place of the "A little, often" note, following the TextFitAI footer.
+- Removed the "Today is a fresh page" eyebrow, the "Every little bit counts." line (tracker and home page) and the settings note about next-day changes and timezone from the tracker.
+
+- Google-account tracker/API and prepared RLS-scoped PostgreSQL document storage, atomic commands, retry receipts and explicit old-history import. Cloud database activation remains pending; no hosted sync is claimed.
+- Account-separated browser tracking when no database is configured, with fresh session checks before local saves, sign-out/cross-tab locking and validated browser-only backup restoration. Old guest archives remain intact until explicit import.
+
+- Google-only sign-in through Auth.js (`next-auth` 4.24.15) with the owner's Google Cloud OAuth client: **Continue with Google**, verified-email-only policy, PKCE/state OAuth, encrypted 30-day HttpOnly session, server-rendered account page and sign-out, plus step-by-step setup docs. The four Google variables are configured for the feature/dev Previews; the owner reports Google sign-in works. Google login and header/account sign-out are now merged/deployed on protected dev through PR #6; cloud storage remains inactive.
+
+- Managed email/password → email-code login slice with provider-validated full-flow assurance, persistent HttpOnly cookies, renewal and sign-out, account/setup screens and a version-controlled Descope flow. Google is deferred; local habits remain unsynced and unassigned to accounts. Merged into dev through PR #5 with branch-scoped public configuration; live email/session proof is still pending.
+
+- Browser-local `/habits` working model: confirmed timezone, daily checkboxes/counters, proportional progress, dated corrections/history, next-day target/archive/restore, reload persistence, storage recovery, cooperating-tab locks and portable validated JSON backup/restore. Local-only/unencrypted storage and absent cloud sync are explicit.
+
+- GitHub Sponsors (`srihas115`) and Buy Me a Coffee (`srihas`) repository funding links, matching TextFitAI, with support links in the README. GitHub display remains pending publication to the default branch and the repository's Sponsorships setting.
+- Version-controlled Supabase MVP/quit/integration storage migrations with RLS, issuer/opaque-subject mapping, same-owner constraints, dated settings and restricted client writes. Trust defaults to deny all; no remote schema/auth changes or provider activation.
+- Disposable local PostgreSQL schema/RLS tests and CI command using installed tools only, plus operator staging instructions. Local SQL execution remains sandbox-blocked; hosted CI now passes 609 SQL assertions against a disposable database.
 
 - Configured main/dev branches and a Git-linked Vercel Hobby project, preserving the original source branch. Production and the protected Git-sourced dev Preview are READY; public routes and the dev sign-in redirect were verified. Added deployment and agent-tooling guidance.
 
 - Central root roadmap with the owner's five phases, checkboxes, priorities, complexity, dependencies, blockers, decisions and maintenance rules.
-- Contribution guide and canonical `docs/ARCHITECTURE.md` / `docs/INTEGRATIONS.md` documentation; legacy paths link to the maintained guides where filesystem-safe.
+- Contribution guide and canonical `docs/engineering/architecture.md` / `docs/engineering/integrations.md` documentation.
 - Next.js/React/TypeScript foundation with pinned dependencies/runtime, Tailwind semantic themes, Tabler Icons, local welcome page, working light/dark/system controls, and fallback pages.
 - Pure proportional scoring/local-date utilities, environment validation, Vitest coverage, Playwright/axe preview checks, and GitHub Actions verification configuration.
 - Seven-provider integration catalog preview; server-only adapter contracts, normalized evidence/criteria and deduplication, safe errors/retry-delay helper, credential-encryption helper, and fixture-tested WakaTime daily summaries.
 - Backend setup, authentication evaluation, proposed database/security designs, testing evidence and AI-agent guidance. Schema references are not applied migrations.
 
 ### Changed
+
+- The "habiting" wordmark in every header now has a small lowercase "by srihas" line beneath it (shared `BrandName` component; byline in the central brand config).
+- Timezone choice (setup and Profile) is now a real dropdown of every IANA zone, grouped by region and labelled with the place and current UTC offset (for example "Chicago (GMT-6)"). A saved or device zone the browser does not list is still offered, so existing selections are kept.
+- The account timezone is asked once at account creation and can be changed later in Profile. A change applies from then on; recorded days keep their dates, targets and recorded timezone. The Habits screen no longer shows the zone.
+
+- Expanded future planning with example habits and a new-account tutorial, later paid Pro account/UI customization and redeemable owner-generated Pro codes, and a frontend redesign deferred to the end of Phase 5. These are roadmap entries only.
+
+- Deferred optional Google Drive synchronization beside the existing Drive-backup roadmap item; Supabase remains the current cloud-sync direction. No Drive integration was implemented or enabled.
+
+- Consolidated Google sign-in, account tracking, prepared cloud code and roadmap work into dev through PR #6; the dev Preview is READY/protected. Removed completed work refs while retaining history-export previews; main/Production remain unchanged.
+- Split Phase 5 native-app planning into Android first (EXP-02), then iOS (EXP-06); both remain planned work.
+
+- Removed Descope entirely (SDKs, managed flow JSON, custom session/refresh/logout routes and `DESCOPE_*`/`AUTH_ORIGIN` variables), superseding the password → email-code login slice.
+
+- Merged the browser-local tracker and lean project tooling into dev through PR #4 after owner approval; verified its protected dev Preview. Retained the feature URL for existing local history and recorded the unchanged hosted CI prerequisite blocker.
+
+- Prioritized the usable local tracking slice (MVP-21) ahead of managed-auth/cloud activation in the existing five-phase roadmap. No cloud security prerequisite was removed; locked dependency installation was approved without upgrades.
+
+- Added a lean, project-scoped Codex configuration that disables unrelated skills and extra plugin bundles while preserving shared installations and the project's development connections.
+
+- Organized guides into indexed product, engineering, operations and archive folders; moved design/test configs out of the root and removed obsolete redirect files. Updated links, test-runner roots/output paths, scripts and formatter ignores. Dependency declarations and lockfile ranges were checked offline; runtime verification now passes after the later owner-approved locked dependency install.
+
+- Updated README deployment links, current feature status and main/dev workflow; corrected source-branch references after the fully merged `chore/rename-habiting` branch was deleted at the owner's request.
 
 - Added optional streak freezes to the deferred Phase 2 roadmap, with eligibility/activation/counting rules left for later review. No streak-freeze functionality is implemented.
 - Renamed app, package/lockfile, branding, namespaces, docs, Git remote and GitHub repository to lowercase `habiting` on 2026-12-19. `main` README is renamed; full app publication is in [PR #1](https://github.com/srihas115/habiting/pull/1), merged as `ffc7a02`.
@@ -28,6 +95,14 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
+- Cloud database connections now trust the pinned public Supabase Root 2021 CA for Supabase hosts, keeping strict certificate and hostname verification. Without it every hosted cloud request failed with `SELF_SIGNED_CERT_IN_CHAIN`.
+- Restored the separate agent, authentication, security, testing and changelog guides after a documentation assembly error; their historical guidance/evidence is retained.
+
+- CI uses preinstalled pinned Node and Chrome and reports missing tools instead of installing runtime/browser/system packages. Locked project dependencies remain the only approved install. The inherited first feature run downloaded Node/Chromium before this correction; corrected CI reports missing preinstalled Node 24.22.0 and stops; local checks used installed Chrome.
+
+- SQL test-runner lint failure caused by a double-space regex; the matcher now handles whitespace explicitly.
+- Feature-branch Vercel staging Preview builds derive an unset origin from the exact deployment hostname. Explicit origins and production validation remain enforced; regression tests cover precedence, host validation and environment boundaries.
+
 - Environment validation reports invalid field names without echoing submitted values.
 - Preview completion-mark ARIA misuse and brand accessible-name mismatch identified during browser testing.
 - Snapshot observation ordering compares timestamps as instants; integer projection handles floating-point boundary error.
@@ -35,7 +110,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Compatibility notes
 
 - Browser theme storage and integration credential namespaces changed with the rename. A previous preview theme preference is not migrated. No live integration credentials were stored, so no encrypted-token migration was needed. Reassess migration if such data is introduced later.
-- The canonical roadmap replaces `docs/roadmap.md` as the progress authority. Architecture links use the requested uppercase filename; integrations moved to `docs/INTEGRATIONS.md`.
+- The root `ROADMAP.md` remains the sole progress authority. Grouped documentation now uses lowercase filenames; old redirect paths were removed.
 
 ### Not yet available
 

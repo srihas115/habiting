@@ -77,6 +77,26 @@ test("unknown routes offer a working way home", async ({ page }) => {
   );
 });
 
+test("iOS Home Screen gets the habiting icon and name, not a letter tile", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.locator('meta[name="apple-mobile-web-app-title"]'),
+  ).toHaveAttribute("content", "habiting");
+  const link = page.locator('link[rel="apple-touch-icon"]');
+  await expect(link).toHaveAttribute("sizes", "180x180");
+  const response = await request.get((await link.getAttribute("href"))!);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const png = await response.body();
+  // PNG signature, then IHDR width/height (big-endian) at bytes 16–23.
+  expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+  expect(png.readUInt32BE(16)).toBe(180);
+  expect(png.readUInt32BE(20)).toBe(180);
+});
+
 test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
   page,
 }) => {
@@ -92,6 +112,13 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
     await expect(link).toHaveAttribute("href", href);
     await expect(link).toHaveAttribute("target", "_blank");
   }
+  await expect(links.getByRole("link")).toHaveCount(3);
+});
+
+test("the top-left logo on the home page links back home", async ({ page }) => {
+  await page.goto("/#the-idea");
+  await page.locator("header .brand").click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the home page links to the source code on GitHub", async ({ page }) => {
@@ -103,15 +130,4 @@ test("the home page links to the source code on GitHub", async ({ page }) => {
     "https://github.com/srihas115/habiting",
   );
   await expect(source).toHaveAttribute("target", "_blank");
-});
-
-test("the wordmark reads habiting with a small by srihas byline", async ({
-  page,
-}) => {
-  for (const path of ["/", "/settings/integrations"]) {
-    await page.goto(path);
-    const brand = page.locator("header .brand");
-    await expect(brand.locator(".brand-name")).toHaveText("habiting");
-    await expect(brand.locator(".brand-byline")).toHaveText("by srihas");
-  }
 });

@@ -1,0 +1,66 @@
+.root {
+  position: relative;
+}
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.trigger:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 176px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--surface-muted);
+  outline: none;
+}
+.menu button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.menu button[aria-disabled="true"] {
+  color: var(--foreground-muted);
+  cursor: default;
+}
+.menu .danger {
+  color: var(--danger);
+}

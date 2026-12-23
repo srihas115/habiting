@@ -9,15 +9,31 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - name: Select preinstalled pinned Node
+        shell: bash
+        run: |
+          required_node="$(tr -d 'v[:space:]' < .nvmrc)"
+          cached_node="$RUNNER_TOOL_CACHE/node/$required_node/x64/bin"
+          if [[ -x "$cached_node/node" ]]; then
+            echo "$cached_node" >> "$GITHUB_PATH"
+            "$cached_node/node" --version
+          elif [[ "$(node --version)" != "v$required_node" ]]; then
+            echo "::error::Pinned Node $required_node is not preinstalled. Software installation is disabled."
+            exit 1
+          fi
+      - name: Require preinstalled Chrome
+        run: |
+          if ! command -v google-chrome > /dev/null; then
+            echo "::error::Chrome is not preinstalled. Browser installation is disabled."
+            exit 1
+          fi
+          google-chrome --version
       - run: npm ci
       - run: npm run check
-      - run: npx playwright install --with-deps chromium
+      - run: npm run test:db
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

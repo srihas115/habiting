@@ -1,0 +1,640 @@
+# Habiting-only overrides. Shared installations and OAuth grants are unchanged.
+# Load in a trusted project and restart Codex to refresh its skill/tool catalog.
+# Core browser/runtime plugins, GitHub/Vercel apps and configured MCP servers stay available.
+
+[plugins."documents@openai-primary-runtime"]
+enabled = false
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = false
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = false
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = false
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = false
+
+[plugins."computer-use@openai-bundled"]
+enabled = false
+
+[plugins."visualize@openai-bundled"]
+enabled = false
+
+[plugins."last30days@last30days-skill"]
+enabled = false
+
+[plugins."lemo-opuscar@lemolab"]
+enabled = false
+
+[plugins."cowork-plugin-management@claude-cowork"]
+enabled = false
+
+# Disable unrelated skill names regardless of installed cache version.
+# Retain Graphify, core Codex helpers and a small web-development/review set.
+
+[[skills.config]]
+name = "Presentations"
+enabled = false
+
+[[skills.config]]
+name = "Spreadsheets"
+enabled = false
+
+[[skills.config]]
+name = "agents-sdk"
+enabled = false
+
+[[skills.config]]
+name = "ai-gateway"
+enabled = false
+
+[[skills.config]]
+name = "ai-sdk"
+enabled = false
+
+[[skills.config]]
+name = "auth"
+enabled = false
+
+[[skills.config]]
+name = "autoplan"
+enabled = false
+
+[[skills.config]]
+name = "benchmark"
+enabled = false
+
+[[skills.config]]
+name = "benchmark-models"
+enabled = false
+
+[[skills.config]]
+name = "bootstrap"
+enabled = false
+
+[[skills.config]]
+name = "build-agents"
+enabled = false
+
+[[skills.config]]
+name = "canary"
+enabled = false
+
+[[skills.config]]
+name = "careful"
+enabled = false
+
+[[skills.config]]
+name = "cdn-caching"
+enabled = false
+
+[[skills.config]]
+name = "chat-sdk"
+enabled = false
+
+[[skills.config]]
+name = "chrome-browser"
+enabled = false
+
+[[skills.config]]
+name = "clean-up-dropbox-content"
+enabled = false
+
+[[skills.config]]
+name = "cloudflare"
+enabled = false
+
+[[skills.config]]
+name = "cloudflare-email-service"
+enabled = false
+
+[[skills.config]]
+name = "cloudflare-one"
+enabled = false
+
+[[skills.config]]
+name = "cloudflare-one-migrations"
+enabled = false
+
+[[skills.config]]
+name = "codex"
+enabled = false
+
+[[skills.config]]
+name = "collect-files-with-request"
+enabled = false
+
+[[skills.config]]
+name = "context-restore"
+enabled = false
+
+[[skills.config]]
+name = "context-save"
+enabled = false
+
+[[skills.config]]
+name = "cowork-plugin-customizer"
+enabled = false
+
+[[skills.config]]
+name = "create-a-backend"
+enabled = false
+
+[[skills.config]]
+name = "create-cowork-plugin"
+enabled = false
+
+[[skills.config]]
+name = "create-pet"
+enabled = false
+
+[[skills.config]]
+name = "cso"
+enabled = false
+
+[[skills.config]]
+name = "custom-metrics"
+enabled = false
+
+[[skills.config]]
+name = "deep-research"
+enabled = false
+
+[[skills.config]]
+name = "design-consultation"
+enabled = false
+
+[[skills.config]]
+name = "design-html"
+enabled = false
+
+[[skills.config]]
+name = "design-shotgun"
+enabled = false
+
+[[skills.config]]
+name = "devex-review"
+enabled = false
+
+[[skills.config]]
+name = "diagram"
+enabled = false
+
+[[skills.config]]
+name = "document-generate"
+enabled = false
+
+[[skills.config]]
+name = "document-release"
+enabled = false
+
+[[skills.config]]
+name = "documents"
+enabled = false
+
+[[skills.config]]
+name = "docx"
+enabled = false
+
+[[skills.config]]
+name = "domains"
+enabled = false
+
+[[skills.config]]
+name = "durable-objects"
+enabled = false
+
+[[skills.config]]
+name = "eve"
+enabled = false
+
+[[skills.config]]
+name = "excel-live-control"
+enabled = false
+
+[[skills.config]]
+name = "find-dropbox-content"
+enabled = false
+
+[[skills.config]]
+name = "find-skills"
+enabled = false
+
+[[skills.config]]
+name = "flags-sdk"
+enabled = false
+
+[[skills.config]]
+name = "freeze"
+enabled = false
+
+[[skills.config]]
+name = "google-docs"
+enabled = false
+
+[[skills.config]]
+name = "google-drive"
+enabled = false
+
+[[skills.config]]
+name = "google-drive-comments"
+enabled = false
+
+[[skills.config]]
+name = "google-sheets"
+enabled = false
+
+[[skills.config]]
+name = "google-slides"
+enabled = false
+
+[[skills.config]]
+name = "google-workspace"
+enabled = false
+
+[[skills.config]]
+name = "gstack-openclaw-ceo-review"
+enabled = false
+
+[[skills.config]]
+name = "gstack-openclaw-investigate"
+enabled = false
+
+[[skills.config]]
+name = "gstack-openclaw-office-hours"
+enabled = false
+
+[[skills.config]]
+name = "gstack-openclaw-retro"
+enabled = false
+
+[[skills.config]]
+name = "gstack-upgrade"
+enabled = false
+
+[[skills.config]]
+name = "guard"
+enabled = false
+
+[[skills.config]]
+name = "hackernews-frontpage"
+enabled = false
+
+[[skills.config]]
+name = "health"
+enabled = false
+
+[[skills.config]]
+name = "import-memory"
+enabled = false
+
+[[skills.config]]
+name = "inspect-dropbox-file"
+enabled = false
+
+[[skills.config]]
+name = "invideo"
+enabled = false
+
+[[skills.config]]
+name = "invideo-design"
+enabled = false
+
+[[skills.config]]
+name = "invideo-editor"
+enabled = false
+
+[[skills.config]]
+name = "invideo-generate"
+enabled = false
+
+[[skills.config]]
+name = "invideo-media"
+enabled = false
+
+[[skills.config]]
+name = "invideo-motion"
+enabled = false
+
+[[skills.config]]
+name = "ios-clean"
+enabled = false
+
+[[skills.config]]
+name = "ios-design-review"
+enabled = false
+
+[[skills.config]]
+name = "ios-fix"
+enabled = false
+
+[[skills.config]]
+name = "ios-qa"
+enabled = false
+
+[[skills.config]]
+name = "ios-sync"
+enabled = false
+
+[[skills.config]]
+name = "is-agentic"
+enabled = false
+
+[[skills.config]]
+name = "knowledge-update"
+enabled = false
+
+[[skills.config]]
+name = "land-and-deploy"
+enabled = false
+
+[[skills.config]]
+name = "landing-report"
+enabled = false
+
+[[skills.config]]
+name = "last30days"
+enabled = false
+
+[[skills.config]]
+name = "learn"
+enabled = false
+
+[[skills.config]]
+name = "lemo-opuscar"
+enabled = false
+
+[[skills.config]]
+name = "maintain-space"
+enabled = false
+
+[[skills.config]]
+name = "make-pdf"
+enabled = false
+
+[[skills.config]]
+name = "manage-schedules"
+enabled = false
+
+[[skills.config]]
+name = "marketplace"
+enabled = false
+
+[[skills.config]]
+name = "microfrontends"
+enabled = false
+
+[[skills.config]]
+name = "morning"
+enabled = false
+
+[[skills.config]]
+name = "notion-build-my-engineering-wiki"
+enabled = false
+
+[[skills.config]]
+name = "notion-create-my-team-handbook"
+enabled = false
+
+[[skills.config]]
+name = "notion-database-designer"
+enabled = false
+
+[[skills.config]]
+name = "notion-knowledge-capture"
+enabled = false
+
+[[skills.config]]
+name = "notion-meeting-prep"
+enabled = false
+
+[[skills.config]]
+name = "notion-organize-my-semester"
+enabled = false
+
+[[skills.config]]
+name = "notion-plan-marketing-campaigns"
+enabled = false
+
+[[skills.config]]
+name = "notion-research-documentation"
+enabled = false
+
+[[skills.config]]
+name = "notion-set-up-my-project"
+enabled = false
+
+[[skills.config]]
+name = "notion-setup"
+enabled = false
+
+[[skills.config]]
+name = "notion-spec-to-implementation"
+enabled = false
+
+[[skills.config]]
+name = "notion-weekly-project-digest"
+enabled = false
+
+[[skills.config]]
+name = "office-hours"
+enabled = false
+
+[[skills.config]]
+name = "open-gstack-browser"
+enabled = false
+
+[[skills.config]]
+name = "organize-dropbox-folder"
+enabled = false
+
+[[skills.config]]
+name = "organize-space"
+enabled = false
+
+[[skills.config]]
+name = "page-comments"
+enabled = false
+
+[[skills.config]]
+name = "pair-agent"
+enabled = false
+
+[[skills.config]]
+name = "pdf"
+enabled = false
+
+[[skills.config]]
+name = "pets"
+enabled = false
+
+[[skills.config]]
+name = "plan-ceo-review"
+enabled = false
+
+[[skills.config]]
+name = "plan-design-review"
+enabled = false
+
+[[skills.config]]
+name = "plan-devex-review"
+enabled = false
+
+[[skills.config]]
+name = "plan-tune"
+enabled = false
+
+[[skills.config]]
+name = "plugin-management"
+enabled = false
+
+[[skills.config]]
+name = "pptx"
+enabled = false
+
+[[skills.config]]
+name = "qa-only"
+enabled = false
+
+[[skills.config]]
+name = "queues"
+enabled = false
+
+[[skills.config]]
+name = "retro"
+enabled = false
+
+[[skills.config]]
+name = "routing-middleware"
+enabled = false
+
+[[skills.config]]
+name = "runtime-cache"
+enabled = false
+
+[[skills.config]]
+name = "sandbox-sdk"
+enabled = false
+
+[[skills.config]]
+name = "scrape"
+enabled = false
+
+[[skills.config]]
+name = "setup-browser-cookies"
+enabled = false
+
+[[skills.config]]
+name = "setup-deploy"
+enabled = false
+
+[[skills.config]]
+name = "setup-gbrain"
+enabled = false
+
+[[skills.config]]
+name = "share-dropbox-content"
+enabled = false
+
+[[skills.config]]
+name = "sites"
+enabled = false
+
+[[skills.config]]
+name = "sites-remix"
+enabled = false
+
+[[skills.config]]
+name = "skillify"
+enabled = false
+
+[[skills.config]]
+name = "spec"
+enabled = false
+
+[[skills.config]]
+name = "sync-gbrain"
+enabled = false
+
+[[skills.config]]
+name = "template-creator"
+enabled = false
+
+[[skills.config]]
+name = "turnstile-spin"
+enabled = false
+
+[[skills.config]]
+name = "unfreeze"
+enabled = false
+
+[[skills.config]]
+name = "update-pet"
+enabled = false
+
+[[skills.config]]
+name = "upload-to-dropbox"
+enabled = false
+
+[[skills.config]]
+name = "vercel-agent"
+enabled = false
+
+[[skills.config]]
+name = "vercel-connect"
+enabled = false
+
+[[skills.config]]
+name = "vercel-firewall"
+enabled = false
+
+[[skills.config]]
+name = "vercel-functions"
+enabled = false
+
+[[skills.config]]
+name = "vercel-sandbox"
+enabled = false
+
+[[skills.config]]
+name = "vercel-services"
+enabled = false
+
+[[skills.config]]
+name = "vercel-storage"
+enabled = false
+
+[[skills.config]]
+name = "video-understanding"
+enabled = false
+
+[[skills.config]]
+name = "visualize"
+enabled = false
+
+[[skills.config]]
+name = "web-perf"
+enabled = false
+
+[[skills.config]]
+name = "workers-best-practices"
+enabled = false
+
+[[skills.config]]
+name = "workflow"
+enabled = false
+
+[[skills.config]]
+name = "wrangler"
+enabled = false
+
+[[skills.config]]
+name = "write-page"
+enabled = false
+
+[[skills.config]]
+name = "xlsx"
+enabled = false

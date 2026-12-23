@@ -13,8 +13,8 @@ import {
 import { ThemeControl } from "@/components/theme-control";
 import { SocialLinks } from "@/components/social-links";
 import { brand } from "@/config/brand";
-import { BrandName } from "@/components/brand-name";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
+import { BrandName } from "@/components/brand-name";
 
 const example: (HabitProgress & {
   name: string;
@@ -63,14 +63,17 @@ export default function Home() {
       </a>
       <div className="page-shell">
         <header className="site-header">
-          <a className="brand" href="#">
+          <Link className="brand" href="/">
             <span className="brand-mark">
               <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
             </span>
             <BrandName />
             <span className="preview-tag">Preview</span>
-          </a>
+          </Link>
           <div className="header-actions">
+            <Link className="header-link" href="/login">
+              Sign in
+            </Link>
             <a className="header-link" href="#the-idea">
               The idea <IconArrowUpRight size={15} aria-hidden="true" />
             </a>
@@ -93,10 +96,14 @@ export default function Home() {
                 see how far the little things take you.
               </p>
               <div className="hero-actions">
-                <a className="primary-link" href="#the-idea">
-                  Discover habiting{" "}
-                  <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
-                </a>
+                <Link className="primary-link" href="/habits">
+                  Start tracking today{" "}
+                  <IconArrowUpRight
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                </Link>
                 <a
                   className="secondary-link"
                   href="https://github.com/srihas115/habiting"
@@ -107,6 +114,10 @@ export default function Home() {
                   View source code
                 </a>
               </div>
+              <a className="header-link" href="#the-idea">
+                Discover habiting{" "}
+                <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
+              </a>
               <p className="hero-note">Progress over perfection. Always.</p>
             </div>
             <div
@@ -119,7 +130,6 @@ export default function Home() {
               </div>
               <div className="progress-summary">
                 <div>
-                  <p className="summary-label">Every little bit counts.</p>
                   <p className="score">
                     {score.toFixed(2)}
                     <span>%</span>
@@ -245,9 +255,9 @@ export default function Home() {
           <aside className="foundation-note" aria-label="Preview availability">
             <span className="status-dot" />
             <p>
-              <strong>A small beginning.</strong> This is an early design
-              preview. Habit tracking and accounts are coming next; no activity
-              is collected or saved.
+              <strong>Your own space for small steps.</strong> Sign in with
+              Google to open your habits. Cloud tracking needs a connected
+              account database; the example above is not your saved activity.
             </p>
           </aside>
           <Link className="integration-entry" href="/settings/integrations">

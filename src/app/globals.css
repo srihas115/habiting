@@ -13,7 +13,7 @@
   --on-primary: #fff;
   --habit-progress: #16734b;
   --quit-progress: #7153b7;
-  --focus: #6545ac;
+  --focus: #16734b;
   --success: #16734b;
   --warning: #8a5900;
   --danger: #b43246;
@@ -34,7 +34,7 @@
   --on-primary: #10271c;
   --habit-progress: #63d6a0;
   --quit-progress: #b39ae9;
-  --focus: #c0aaed;
+  --focus: #63d6a0;
   --success: #63d6a0;
   --warning: #e8ba67;
   --danger: #f292a2;
@@ -84,6 +84,17 @@ button:focus-visible {
   max-width: 1248px;
   padding: 0 64px;
   margin: auto;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .skip-link {
   position: fixed;
@@ -309,10 +320,6 @@ h1 span {
   align-items: center;
   padding: 28px 0 23px;
   gap: 10px;
-}
-.summary-label {
-  margin: 0 0 10px;
-  font-size: 13px;
 }
 .score {
   margin: 0;

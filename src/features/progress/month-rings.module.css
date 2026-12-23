@@ -1,0 +1,203 @@
+.calendar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.step:disabled {
+  color: var(--foreground-muted);
+  opacity: 0.45;
+  cursor: default;
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.grid th {
+  padding: 0 0 8px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.grid td {
+  padding: 4px 0;
+  text-align: center;
+}
+.day,
+.future {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: min(60px, 100%);
+  aspect-ratio: 1;
+  vertical-align: middle;
+}
+.day {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.day:hover .track {
+  stroke: var(--border);
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.track,
+.untracked,
+.value {
+  fill: none;
+  stroke-width: 4;
+}
+.trackInner,
+.untrackedInner,
+.quitValue {
+  fill: none;
+  stroke-width: 3.5;
+}
+.trackInner {
+  stroke: var(--surface-muted);
+}
+.untrackedInner {
+  stroke: transparent;
+}
+.quitValue {
+  stroke: var(--quit-progress);
+  stroke-linecap: round;
+}
+.track {
+  stroke: var(--surface-muted);
+}
+.untracked {
+  stroke: var(--border);
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+}
+.value {
+  stroke: var(--primary);
+  stroke-linecap: round;
+}
+.number {
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day[aria-current="date"] .number {
+  display: grid;
+  place-items: center;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-muted);
+}
+.future {
+  color: var(--foreground-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--foreground-muted);
+  font-size: 13px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatchValue,
+.swatchQuit,
+.swatchTrack,
+.swatchUntracked {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.swatchValue {
+  background: var(--primary);
+}
+.swatchQuit {
+  background: var(--quit-progress);
+}
+.swatchTrack {
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.swatchUntracked {
+  border: 2px dotted var(--border);
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.summaryWide {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.summary div {
+  min-width: 0;
+}
+.summary dt {
+  color: var(--foreground-muted);
+  font-size: 13px;
+}
+.summary dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .calendar {
+    padding: 16px 12px;
+  }
+  .number,
+  .future {
+    font-size: 13px;
+  }
+  .summary dd {
+    font-size: 18px;
+  }
+}
