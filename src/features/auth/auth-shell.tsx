@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ThemeControl } from "@/components/theme-control";
 import styles from "./auth.module.css";
+import { BrandName } from "@/components/brand-name";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -10,7 +11,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className={styles.header}>
         <Link className="brand" href="/">
-          habiting
+          <BrandName />
         </Link>
         <ThemeControl />
       </header>

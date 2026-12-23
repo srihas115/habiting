@@ -5,6 +5,7 @@ const env = readPublicEnvironment({
 export const brand = {
   name: env.NEXT_PUBLIC_APP_NAME,
   tagline: "Small steps. Lasting habits.",
+  byline: "by srihas",
   description:
     "Make progress visible. Make progress rewarding. Make perfection optional.",
 };
