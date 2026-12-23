@@ -87,9 +87,29 @@ function LiveTimer({ since, offset }: { since: string; offset: number }) {
   );
 }
 
-function MilestoneRing({ days }: { days: number }) {
+function MilestoneRing({
+  days,
+  since,
+  offset = 0,
+}: {
+  days: number;
+  since?: string;
+  offset?: number;
+}) {
+  const reduced = useReducedMotion();
+  const [nowMs, setNowMs] = useState(() => Date.now() + offset);
+  useEffect(() => {
+    if (!since) return;
+    const tick = () => setNowMs(Date.now() + offset);
+    const timer = window.setInterval(tick, reduced ? 60_000 : 1000);
+    return () => window.clearInterval(timer);
+  }, [since, offset, reduced]);
+
   const next = nextMilestone(days);
-  const fraction = next ? days / next : 1;
+  const elapsedDays = since
+    ? Math.max(0, (nowMs - Date.parse(since)) / 86_400_000)
+    : days;
+  const fraction = next ? Math.min(1, elapsedDays / next) : 1;
   return (
     <div className={styles.ringWrap}>
       <svg className={styles.ring} viewBox="0 0 64 64" aria-hidden="true">
@@ -409,7 +429,11 @@ function QuitCard({
             </p>
           )}
         </div>
-        <MilestoneRing days={days} />
+        <MilestoneRing
+          days={days}
+          since={quit.mode === "automatic" ? runStart(quit).at : undefined}
+          offset={clockOffset}
+        />
       </div>
       <p className={styles.stats}>
         Best {plural(best, "day")} ·{" "}
