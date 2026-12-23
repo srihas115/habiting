@@ -91,8 +91,7 @@ export default function Home() {
                 <span>Lasting habits.</span>
               </h1>
               <p className="hero-description">
-                Track daily habits, log quits without streak guilt, and view
-                your monthly progress.
+                Track daily habits, log quits, and view your monthly progress.
               </p>
               <div className="hero-actions">
                 <Link className="primary-link" href="/habits">
