@@ -140,7 +140,7 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
   - Habits: `IconCircleCheck`
   - Quit: `IconShieldCheck`
   - Progress: `IconChartBar`
-  - Profile / Account: `IconUser`
+  - Settings: `IconSettings`
   - Actions: `IconPlus`, `IconMinus`, `IconPencil`, `IconArchive`, `IconTrash`, `IconDotsVertical`
 - Decorative icons must have `aria-hidden="true"`. Icon-only buttons must have an accessible `aria-label`. Navigation items always include visible text labels.
 

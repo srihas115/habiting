@@ -22,9 +22,9 @@ import {
   IconMoodPlus,
   IconPencil,
   IconPlus,
+  IconSettings,
   IconShieldCheck,
   IconUpload,
-  IconUser,
   IconTrash,
   IconRefresh,
   IconArrowBackUp,
@@ -76,7 +76,7 @@ const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
   { id: "quit", label: "Quit", Icon: IconShieldCheck },
   { id: "progress", label: "Progress", Icon: IconChartBar },
-  { id: "settings", label: "Settings", Icon: IconUser },
+  { id: "settings", label: "Settings", Icon: IconSettings },
 ] as const;
 type Section = (typeof sections)[number]["id"];
 const formatDay = (day: string) =>
