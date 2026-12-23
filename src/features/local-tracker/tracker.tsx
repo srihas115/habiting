@@ -703,14 +703,14 @@ export function CloudTracker({ email }: { email: string }) {
         <div className={styles.workspace}>
           {header}
           <main id="main" className={styles.main}>
-            <div className={styles.localNote}>
-              {error
-                ? "Saving needs attention"
-                : cloud
-                  ? "Saved to your Google account"
+            {(error || !cloud) && (
+              <div className={styles.localNote}>
+                {error
+                  ? "Saving needs attention"
                   : "Saved in this browser · Cloud sync is not connected"}{" "}
-              · {email}
-            </div>
+                · {email}
+              </div>
+            )}
             {error && (
               <p role="alert" className={styles.error}>
                 {error}
@@ -731,14 +731,7 @@ export function CloudTracker({ email }: { email: string }) {
                 className={styles.stack}
               >
                 <div className={styles.titleRow}>
-                  <div>
-                    <p className={styles.eyebrow}>
-                      {day === today
-                        ? "Today is a fresh page"
-                        : "A page from your history"}
-                    </p>
-                    <h1>Your habits.</h1>
-                  </div>
+                  <h1>Your habits.</h1>
                   <button
                     className={styles.primary}
                     onClick={() => setEditor("new")}
@@ -832,7 +825,7 @@ export function CloudTracker({ email }: { email: string }) {
                     </output>
                     <p>
                       {view!.total
-                        ? `${view!.completed} of ${view!.total} habits complete. Every little bit counts.`
+                        ? `${view!.completed} of ${view!.total} habits complete.`
                         : "No habits tracked on this date."}
                     </p>
                   </div>
@@ -1076,11 +1069,6 @@ export function CloudTracker({ email }: { email: string }) {
                     })}
                   </details>
                 )}
-                <p className={styles.hint}>
-                  Target, type, unit, archive and restore changes start
-                  tomorrow. Corrections use each date’s original target. Days
-                  follow your timezone in Profile.
-                </p>
               </section>
             )}
             {section === "progress" && (

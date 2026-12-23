@@ -1,34 +1,25 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-// iOS ignores SVG favicons for "Add to Home Screen" and falls back to a letter
-// tile. This renders the same mark as icon.svg as a 180×180 PNG at build time.
-// The square is full-bleed: iOS applies its own rounded-corner mask.
+// iOS ignores SVG icons for "Add to Home Screen" and falls back to a letter
+// tile, so the artwork lives in public/home-screen-icon.svg and is rendered
+// here to the 180×180 PNG iOS needs, once at build time. Its lettering is
+// already converted to outlines, so no font is needed to draw it.
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-export default function AppleIcon() {
+export default async function AppleIcon() {
+  const svg = await readFile(
+    join(process.cwd(), "public", "home-screen-icon.svg"),
+  );
   return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#16734b",
-      }}
-    >
-      <svg width="180" height="180" viewBox="0 0 64 64">
-        <path
-          d="m16 41 12-12 9 8 11-15m-12 0h12v12"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>,
+    <img
+      src={`data:image/svg+xml;base64,${svg.toString("base64")}`}
+      width={size.width}
+      height={size.height}
+      alt=""
+    />,
     size,
   );
 }

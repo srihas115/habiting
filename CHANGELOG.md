@@ -6,7 +6,12 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
-- iOS "Add to Home Screen" now shows the habiting logo (a 180×180 Apple touch icon generated at build time from the same mark as the favicon) and suggests the name "habiting" instead of a letter tile and the page title.
+- iOS "Add to Home Screen" shows the habiting logo with the "habiting" wordmark and "by srihas" underneath. The artwork is `public/home-screen-icon.svg` (lettering outlined from Geist, SIL OFL), rendered at build time into the 180×180 PNG iOS requires. The suggested Home Screen name is "habiting" instead of a letter tile and the page title.
+
+### Changed
+
+- The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- Removed the "Today is a fresh page" eyebrow, the "Every little bit counts." line (tracker and home page) and the settings note about next-day changes and timezone from the tracker.
 
 - Google-account tracker/API and prepared RLS-scoped PostgreSQL document storage, atomic commands, retry receipts and explicit old-history import. Cloud database activation remains pending; no hosted sync is claimed.
 - Account-separated browser tracking when no database is configured, with fresh session checks before local saves, sign-out/cross-tab locking and validated browser-only backup restoration. Old guest archives remain intact until explicit import.

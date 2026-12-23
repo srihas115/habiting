@@ -112,7 +112,6 @@ export default function Home() {
               </div>
               <div className="progress-summary">
                 <div>
-                  <p className="summary-label">Every little bit counts.</p>
                   <p className="score">
                     {score.toFixed(2)}
                     <span>%</span>

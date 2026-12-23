@@ -24,6 +24,9 @@ test("the same account opens the same progress in independent desktop and phone 
       .getByRole("button", { name: "Start tracking", exact: true })
       .click();
     await page.getByRole("button", { name: "New habit", exact: true }).click();
+    // Cloud saving is quiet: no "saved to your account" banner or email.
+    await expect(page.getByText(/Saved to your Google account/)).toHaveCount(0);
+    await expect(page.getByText(/Cloud sync is not connected/)).toHaveCount(0);
     await page
       .getByLabel("Habit name", { exact: true })
       .fill("Synthetic cross-device habit");
