@@ -625,6 +625,9 @@ h1 span {
   border-top: 1px solid var(--border);
   scroll-margin-top: 20px;
 }
+.integrations-section-actions {
+  margin-top: 20px;
+}
 .section-heading .eyebrow {
   margin-bottom: 14px;
 }

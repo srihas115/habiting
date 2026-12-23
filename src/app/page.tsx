@@ -264,28 +264,26 @@ export default function Home() {
               </article>
             </div>
           </section>
-          <aside
-            className="foundation-note"
-            aria-label="Account and integrations"
+          <section
+            className="principles-section"
+            id="integrations"
+            aria-labelledby="integrations-heading"
           >
-            <span className="status-dot" aria-hidden="true" />
-            <div className="foundation-note-body">
+            <div className="section-heading">
+              <p className="eyebrow">Integrations</p>
+              <h2 id="integrations-heading">Connect your tools</h2>
               <p>
-                <strong>Your own tracker.</strong> Sign in with Google to save
-                your habits and sync across devices. The example above is sample
-                data.
+                Preview upcoming sync adapters for WakaTime, GitHub, Strava, and
+                more.
               </p>
-              <div className="foundation-note-actions">
-                <Link
-                  className="integration-entry"
-                  href="/settings/integrations"
-                >
-                  Explore integrations{" "}
-                  <IconArrowUpRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
             </div>
-          </aside>
+            <div className="integrations-section-actions">
+              <Link className="integration-entry" href="/settings/integrations">
+                Explore integrations{" "}
+                <IconArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         </main>
         <footer className="site-footer">
           <span>{brand.name}</span>
