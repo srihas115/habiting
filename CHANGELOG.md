@@ -15,6 +15,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- A habit card's pencil and trash buttons are combined into one ⋯ menu with **Edit** and **Delete** (or **Cancel delete**). It follows the standard menu-button pattern: arrow keys move between items, and Escape or a click outside closes it and returns focus.
 - The separate account page is folded into **Settings → Your account**, which now says how long the login is remembered. `/account` redirects to the Settings tab (`/habits?tab=settings`), and sign-in's off-origin fallback returns to `/habits`.
 - The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
 - The Profile tab is now **Settings**. It holds Sign out (the header keeps it only on setup, loading and error screens), the account panel with **Tracking since** the account's start date and a live stopwatch (new trackers record their setup time; older ones use their first habit's creation time), a **When I delete a habit** setting (right away, from tomorrow (default) or ask each time) and a **Deleted habits** list with Restore.

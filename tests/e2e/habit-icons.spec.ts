@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { cloudFixture } from "../fixtures/cloud";
+import { habitAction } from "../fixtures/habit-menu";
 
 // A real 1×1 PNG, as a phone photo or screenshot would arrive.
 const png = Buffer.from(
@@ -69,7 +70,7 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
   await expect(card.getByRole("heading")).toHaveText("🙏Pray");
 
   // Icons: shuffle picks a curated icon; then choose one by search.
-  await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
+  await habitAction(page, "Pray", "Edit");
   const change = page.getByRole("button", { name: "Change icon", exact: true });
   await change.click();
   await picker.getByRole("tab", { name: "Icons" }).click();
@@ -86,7 +87,7 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
   await expect(card.getByRole("heading").locator("svg")).toBeVisible();
 
   // Upload: an image is shrunk to a small stored square; SVG is refused.
-  await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
+  await habitAction(page, "Pray", "Edit");
   await change.click();
   await picker.getByRole("tab", { name: "Upload" }).click();
   const file = picker.locator("input[type=file]");
@@ -110,7 +111,7 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
   await expect(image).toBeVisible();
 
   // Emoji shuffle, then Remove clears the icon.
-  await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
+  await habitAction(page, "Pray", "Edit");
   await change.click();
   await picker.getByRole("tab", { name: "Emoji" }).click();
   await picker.getByRole("button", { name: "Random emoji" }).click();

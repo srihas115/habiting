@@ -586,8 +586,7 @@
   align-items: center;
   gap: 20px;
 }
-.counter,
-.rowTools {
+.counter {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -598,10 +597,6 @@
   text-align: center;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-}
-.rowTools .iconButton {
-  color: var(--foreground-muted);
-  border-color: transparent;
 }
 .checkbox {
   display: flex;

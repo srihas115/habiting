@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { cloudFixture } from "../fixtures/cloud";
+import { habitAction } from "../fixtures/habit-menu";
 
 test.beforeEach(async ({ context }) => {
   await cloudFixture().attach(context);
@@ -81,7 +82,7 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
     .getByRole("button", { name: "Increase Water", exact: true })
     .click();
   await expect(score(page)).toHaveText("66.67%");
-  await page.getByRole("button", { name: "Edit Water", exact: true }).click();
+  await habitAction(page, "Water", "Edit");
   await page.getByLabel("Daily target", { exact: true }).fill("6");
   await page.getByRole("radio", { name: "Tomorrow", exact: true }).check();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -109,7 +110,7 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
     .click();
   await expect(score(page)).toHaveText("16.67%");
   // Default: Delete takes effect tomorrow, no prompt.
-  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
+  await habitAction(page, "Water", "Delete");
   await expect(
     page.getByText("Deletes tomorrow", { exact: true }),
   ).toBeVisible();
@@ -120,7 +121,7 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await expect(page.getByText("Deletes tomorrow", { exact: true })).toHaveCount(
     0,
   );
-  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
+  await habitAction(page, "Water", "Delete");
   await expect(toast).toBeVisible();
   await toast.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(toast).toHaveCount(0);
@@ -307,7 +308,7 @@ test("a checkbox can become a counter from today, keeping today's check as 1", a
   await page.getByRole("checkbox", { name: "Mark Water complete" }).check();
   await expect(score(page)).toHaveText("100.00%");
 
-  await page.getByRole("button", { name: "Edit Water", exact: true }).click();
+  await habitAction(page, "Water", "Edit");
   // No timing question until the goal itself changes.
   await expect(
     page.getByRole("group", { name: "Start this change" }),
@@ -355,7 +356,7 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
 
   // Right away: a confirm prompt, then gone from today with its progress.
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
-  await page.getByRole("button", { name: "Delete Water", exact: true }).click();
+  await habitAction(page, "Water", "Delete");
   const prompt = page.getByRole("dialog", { name: "Delete “Water”?" });
   await expect(prompt).toContainText("discards today’s progress");
   await expect(
@@ -390,18 +391,16 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByRole("radio", { name: /Ask me each time/ }).check();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
-  await page.getByRole("button", { name: "Delete Read", exact: true }).click();
+  await habitAction(page, "Read", "Delete");
   const ask = page.getByRole("dialog", { name: "Delete “Read”?" });
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
-  await page.getByRole("button", { name: "Delete Read", exact: true }).click();
+  await habitAction(page, "Read", "Delete");
   await ask.getByRole("button", { name: "Delete from tomorrow" }).click();
   await expect(
     page.getByText("Deletes tomorrow", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Cancel delete for Read", exact: true })
-    .click();
+  await habitAction(page, "Read", "Cancel delete");
   await expect(page.getByText("Deletes tomorrow", { exact: true })).toHaveCount(
     0,
   );
@@ -563,9 +562,7 @@ test("deleted habits can be removed forever, one or all, after a warning", async
   await page.getByRole("radio", { name: /Right away/ }).check();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   for (const name of ["Water", "Read", "Walk"]) {
-    await page
-      .getByRole("button", { name: `Delete ${name}`, exact: true })
-      .click();
+    await habitAction(page, name, "Delete");
     await page
       .getByRole("dialog", { name: `Delete “${name}”?` })
       .getByRole("button", { name: "Delete now" })
@@ -604,4 +601,37 @@ test("deleted habits can be removed forever, one or all, after a warning", async
   ).toContainText("No deleted habits.");
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
+});
+
+test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) => {
+  await setup(page);
+  await add(page, "Water");
+  const trigger = page.getByRole("button", {
+    name: "More actions for Water",
+    exact: true,
+  });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: "Actions for Water" });
+  await expect(menu.getByRole("menuitem")).toHaveText(["Edit", "Delete"]);
+  await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  // Clicking elsewhere closes it too.
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.getByRole("heading", { name: "Your habits." }).click();
+  await expect(menu).toHaveCount(0);
+  // Choosing Edit opens the editor.
+  await habitAction(page, "Water", "Edit");
+  await expect(page.getByLabel("Habit name", { exact: true })).toHaveValue(
+    "Water",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

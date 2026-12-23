@@ -25,6 +25,7 @@ import {
   IconUpload,
   IconSettings,
   IconTrash,
+  IconArrowBackUp,
   IconX,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
@@ -61,6 +62,7 @@ import {
 import { SignOutButton } from "../auth/auth-buttons";
 import { MonthRings } from "../progress/month-rings";
 import { ConfirmDialog } from "./confirm-dialog";
+import { HabitMenu } from "./habit-menu";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
@@ -1321,46 +1323,48 @@ export function CloudTracker({
                                 </button>
                               </div>
                             )}
-                            <div className={styles.rowTools}>
-                              <button
-                                className={styles.iconButton}
-                                aria-label={`Edit ${habit.name}`}
-                                onClick={() => setEditor(habit)}
-                                disabled={pending}
-                              >
-                                <IconPencil size={18} aria-hidden="true" />
-                              </button>
-                              <button
-                                className={styles.iconButton}
-                                aria-label={
-                                  tomorrow.active
-                                    ? `Delete ${habit.name}`
-                                    : `Cancel delete for ${habit.name}`
-                                }
-                                aria-haspopup={
-                                  tomorrow.active && deleteTiming !== "tomorrow"
-                                    ? "dialog"
-                                    : undefined
-                                }
-                                disabled={pending || day !== today}
-                                onClick={() => {
-                                  if (!tomorrow.active)
-                                    void run(() =>
-                                      perform({
-                                        type: "active",
-                                        habitId: habit.id,
-                                        active: true,
-                                        expectedToday: today,
-                                      }),
-                                    );
-                                  else if (deleteTiming === "tomorrow")
-                                    remove(habit.id, false);
-                                  else setConfirmDelete(habit.id);
-                                }}
-                              >
-                                <IconTrash size={18} aria-hidden="true" />
-                              </button>
-                            </div>
+                            <HabitMenu
+                              name={habit.name}
+                              disabled={pending}
+                              items={[
+                                {
+                                  label: "Edit",
+                                  icon: (
+                                    <IconPencil size={18} aria-hidden="true" />
+                                  ),
+                                  onSelect: () => setEditor(habit),
+                                },
+                                {
+                                  label: tomorrow.active
+                                    ? "Delete"
+                                    : "Cancel delete",
+                                  icon: tomorrow.active ? (
+                                    <IconTrash size={18} aria-hidden="true" />
+                                  ) : (
+                                    <IconArrowBackUp
+                                      size={18}
+                                      aria-hidden="true"
+                                    />
+                                  ),
+                                  danger: tomorrow.active,
+                                  disabled: day !== today,
+                                  onSelect: () => {
+                                    if (!tomorrow.active)
+                                      void run(() =>
+                                        perform({
+                                          type: "active",
+                                          habitId: habit.id,
+                                          active: true,
+                                          expectedToday: today,
+                                        }),
+                                      );
+                                    else if (deleteTiming === "tomorrow")
+                                      remove(habit.id, false);
+                                    else setConfirmDelete(habit.id);
+                                  },
+                                },
+                              ]}
+                            />
                           </div>
                         </article>
                       );
