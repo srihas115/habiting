@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  IconCheck,
-  IconDeviceDesktop,
-  IconMoon,
-  IconSun,
-} from "@tabler/icons-react";
+import { IconCheck, IconMoon, IconSun } from "@tabler/icons-react";
 import { useTheme } from "next-themes";
 import {
   useEffect,
@@ -19,11 +14,10 @@ const subscribe = () => () => {};
 const choices = [
   { value: "light", label: "Light", Icon: IconSun },
   { value: "dark", label: "Dark", Icon: IconMoon },
-  { value: "system", label: "System", Icon: IconDeviceDesktop },
 ] as const;
 
 export function ThemeControl() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -54,8 +48,8 @@ export function ThemeControl() {
     };
   }, [open]);
 
-  const current =
-    (mounted && choices.find((choice) => choice.value === theme)) || choices[2];
+  const activeValue = mounted && resolvedTheme === "dark" ? "dark" : "light";
+  const current = activeValue === "dark" ? choices[1] : choices[0];
   const ActiveIcon = current.Icon;
 
   return (
@@ -81,7 +75,7 @@ export function ThemeControl() {
           aria-label="Appearance"
         >
           {choices.map(({ value, label, Icon }) => {
-            const selected = mounted && theme === value;
+            const selected = mounted && activeValue === value;
             return (
               <button
                 key={value}
