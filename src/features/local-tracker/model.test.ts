@@ -664,3 +664,38 @@ describe("deleting all habits", () => {
     expect(dayView(data, day).score).toBeNull();
   });
 });
+
+describe("permanently deleting habits", () => {
+  it("removes only deleted habits and their whole history", () => {
+    let data = add(emptyTracker("America/Chicago", now));
+    data = add(data, input("Water", 8));
+    const [read, water] = data.habits.map((habit) => habit.id);
+    data = increment(data, read, 2);
+    data = increment(data, water, 4);
+    const purge = (habitIds: string[]) =>
+      applyCommand(
+        data,
+        { type: "purge", habitIds, expectedToday: day },
+        { now, id },
+      );
+    // Active habits (and a delete only scheduled for tomorrow) are refused.
+    expect(() => purge([read])).toThrow("only deleted habits");
+    data = applyCommand(
+      data,
+      {
+        type: "active",
+        habitId: read,
+        active: false,
+        startsToday: true,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(() => purge([read, water])).toThrow("only deleted habits");
+    data = purge([read]);
+    expect(data.habits.map((habit) => habit.id)).toEqual([water]);
+    expect(data.progress.every((row) => row.habitId === water)).toBe(true);
+    expect(dayView(data, day).score).toBe(50);
+    expect(() => purge([read])).toThrow("no longer exists");
+  });
+});

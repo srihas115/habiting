@@ -105,6 +105,8 @@ export type TrackerCommand = Dated &
     | { type: "preferences"; deleteTiming: DeleteTiming }
     /** Permanently removes every habit and its history; settings stay. */
     | { type: "clearAll" }
+    /** Permanently removes deleted habits and every day they were tracked. */
+    | { type: "purge"; habitIds: string[] }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
     | {
         type: "check";
@@ -326,6 +328,20 @@ export function applyCommand(
   if (command.type === "clearAll") {
     data.habits = [];
     data.progress = [];
+    return validateTracker(data);
+  }
+  if (command.type === "purge") {
+    const ids = new Set(command.habitIds);
+    for (const habitId of ids) {
+      const habit = data.habits.find((item) => item.id === habitId);
+      if (!habit) throw new TrackerError("That habit no longer exists.");
+      if (settingsOn(habit, today)?.active !== false)
+        throw new TrackerError(
+          "Delete this habit first; only deleted habits can be removed forever.",
+        );
+    }
+    data.habits = data.habits.filter((habit) => !ids.has(habit.id));
+    data.progress = data.progress.filter((row) => !ids.has(row.habitId));
     return validateTracker(data);
   }
   if (command.type === "preferences") {

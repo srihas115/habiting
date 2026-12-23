@@ -90,10 +90,16 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
     page.getByText("Tomorrow: 6 pages", { exact: true }),
   ).toBeVisible();
   await page.clock.setSystemTime(new Date("2026-12-22T18:00:00Z"));
-  await page.clock.fastForward(15_001);
-  await expect(page.getByLabel("Tracking date", { exact: true })).toHaveValue(
-    "2026-12-22",
-  );
+  // The mock server's clock is the page clock, so a refresh already in flight
+  // when the clock jumps can answer with yesterday's time; the next periodic
+  // refresh corrects it.
+  await expect(async () => {
+    await page.clock.fastForward(15_001);
+    await expect(page.getByLabel("Tracking date", { exact: true })).toHaveValue(
+      "2026-12-22",
+      { timeout: 1000 },
+    );
+  }).toPass();
   await expect(score(page)).toHaveText("0.00%");
   await page.getByLabel("Tracking date", { exact: true }).fill("2026-12-21");
   await expect(score(page)).toHaveText("66.67%");
@@ -350,7 +356,7 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
   // Right away: a confirm prompt, then gone from today with its progress.
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await page.getByRole("button", { name: "Delete Water", exact: true }).click();
-  const prompt = page.getByRole("group", { name: "Delete Water?" });
+  const prompt = page.getByRole("dialog", { name: "Delete “Water”?" });
   await expect(prompt).toContainText("discards today’s progress");
   await expect(
     prompt.getByRole("button", { name: "Delete from tomorrow" }),
@@ -385,7 +391,7 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
   await page.getByRole("radio", { name: /Ask me each time/ }).check();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await page.getByRole("button", { name: "Delete Read", exact: true }).click();
-  const ask = page.getByRole("group", { name: "Delete Read?" });
+  const ask = page.getByRole("dialog", { name: "Delete “Read”?" });
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
   await page.getByRole("button", { name: "Delete Read", exact: true }).click();
@@ -426,18 +432,21 @@ test("the danger zone confirms before logging out or deleting all habits", async
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   const zone = page.getByRole("region", { name: "Danger zone" });
 
-  // Log out needs a second click; Cancel closes it.
+  // Log out opens a pop-up; Cancel and Escape both close it.
   await zone.getByRole("button", { name: "Log out…" }).click();
-  const logout = zone.getByRole("group", { name: "Confirm: Log out" });
+  const logout = page.getByRole("dialog", { name: "Log out of habiting?" });
   await expect(logout.getByRole("button", { name: "Sign out" })).toBeVisible();
   await logout.getByRole("button", { name: "Cancel" }).click();
   await expect(logout).toHaveCount(0);
+  await zone.getByRole("button", { name: "Log out…" }).click();
+  await expect(logout).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(logout).toHaveCount(0);
+  await expect(zone.getByRole("button", { name: "Log out…" })).toBeFocused();
 
   // Delete all habits only works after typing DELETE exactly.
   await zone.getByRole("button", { name: "Delete all habits…" }).click();
-  const confirm = zone.getByRole("group", {
-    name: "Confirm: Delete all habits",
-  });
+  const confirm = page.getByRole("dialog", { name: "Delete all habits?" });
   await expect(confirm).toContainText("all 2 habits");
   const go = confirm.getByRole("button", { name: "Delete all habits" });
   await expect(go).toBeDisabled();
@@ -540,4 +549,59 @@ test("the old account page opens Settings, which has the account details", async
   await expect(
     page.getByRole("link", { name: "Manage your account" }),
   ).toHaveCount(0);
+});
+
+test("deleted habits can be removed forever, one or all, after a warning", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  for (const name of ["Water", "Read", "Walk", "Stretch"])
+    await add(page, name);
+  await page.getByRole("checkbox", { name: "Mark Water complete" }).check();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("radio", { name: /Right away/ }).check();
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  for (const name of ["Water", "Read", "Walk"]) {
+    await page
+      .getByRole("button", { name: `Delete ${name}`, exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: `Delete “${name}”?` })
+      .getByRole("button", { name: "Delete now" })
+      .click();
+    await expect(page.getByRole("article", { name })).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  const deleted = page.getByRole("region", { name: "Deleted habits" });
+
+  // One habit: a warning first; Cancel keeps it.
+  await deleted.getByRole("button", { name: "Delete Water forever" }).click();
+  const one = page.getByRole("dialog", { name: "Delete “Water” forever?" });
+  await expect(one).toContainText("cannot be undone");
+  await one.getByRole("button", { name: "Cancel" }).click();
+  await expect(one).toHaveCount(0);
+  await expect(deleted).toContainText("Water");
+  await deleted.getByRole("button", { name: "Delete Water forever" }).click();
+  await one.getByRole("button", { name: "Delete forever" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "forever" }),
+  ).toContainText("“Water” was deleted forever.");
+  await expect(
+    page.getByRole("button", { name: "Restore in Settings" }),
+  ).toHaveCount(0);
+  await expect(deleted).not.toContainText("Water");
+
+  // All of them at once.
+  await deleted.getByRole("button", { name: "Delete all forever…" }).click();
+  const all = page.getByRole("dialog", { name: "Delete 2 habits forever?" });
+  await all.getByRole("button", { name: "Delete all forever" }).click();
+  await expect(deleted).toContainText("No deleted habits.");
+  await page.reload();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Deleted habits" }),
+  ).toContainText("No deleted habits.");
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
 });

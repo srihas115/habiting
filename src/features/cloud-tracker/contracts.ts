@@ -22,6 +22,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...dated, type: z.literal("clearAll") }),
   z.strictObject({
     ...dated,
+    type: z.literal("purge"),
+    habitIds: z.array(z.uuid()).min(1).max(1000),
+  }),
+  z.strictObject({
+    ...dated,
     type: z.literal("preferences"),
     deleteTiming: z.enum(deleteTimings),
   }),

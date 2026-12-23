@@ -60,6 +60,7 @@ import {
 } from "../cloud-tracker/store";
 import { SignOutButton } from "../auth/auth-buttons";
 import { MonthRings } from "../progress/month-rings";
+import { ConfirmDialog } from "./confirm-dialog";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
@@ -216,7 +217,7 @@ function TimeZoneSetup({
 }
 
 type DangerAction = "logout" | "habits";
-/** Irreversible or account-level actions, each behind a second confirmation. */
+/** Account-level and irreversible actions, each behind a pop-up warning. */
 function DangerZone({
   habitCount,
   pending,
@@ -228,10 +229,7 @@ function DangerZone({
 }) {
   const [open, setOpen] = useState<DangerAction | null>(null);
   const [typed, setTyped] = useState("");
-  function toggle(action: DangerAction) {
-    setTyped("");
-    setOpen(open === action ? null : action);
-  }
+  const close = () => setOpen(null);
   const rows: [DangerAction, string, string, string][] = [
     [
       "logout",
@@ -260,82 +258,84 @@ function DangerZone({
           </div>
           <button
             className={styles.dangerOutline}
-            aria-expanded={open === action}
+            aria-haspopup="dialog"
             disabled={pending || (action === "habits" && !habitCount)}
-            onClick={() => toggle(action)}
+            onClick={() => {
+              setTyped("");
+              setOpen(action);
+            }}
           >
             {label}
           </button>
-          {open === action && (
-            <div
-              className={styles.confirmDelete}
-              role="group"
-              aria-label={`Confirm: ${title}`}
-            >
-              {action === "logout" ? (
-                <>
-                  <p>Log out of habiting on this device?</p>
-                  <div className={styles.actions}>
-                    <SignOutButton />
-                    <button
-                      className={styles.button}
-                      onClick={() => setOpen(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (typed !== "DELETE") return;
-                    void onDeleteAll().then((done) => {
-                      if (done) setOpen(null);
-                    });
-                  }}
-                >
-                  <p>
-                    This permanently deletes{" "}
-                    {habitCount === 1
-                      ? "your 1 habit and its history"
-                      : `all ${habitCount} habits and their history`}
-                    , on every device. Download a backup above first if you
-                    might want them back. Your timezone and settings stay.
-                  </p>
-                  <label htmlFor="confirm-delete-all">
-                    Type DELETE to confirm
-                  </label>
-                  <input
-                    id="confirm-delete-all"
-                    className={styles.confirmInput}
-                    value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                  />
-                  <div className={styles.actions}>
-                    <button
-                      className={styles.danger}
-                      disabled={pending || typed !== "DELETE"}
-                    >
-                      Delete all habits
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      onClick={() => setOpen(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          )}
         </div>
       ))}
+      <ConfirmDialog
+        open={open === "logout"}
+        title="Log out of habiting?"
+        onClose={close}
+        actions={
+          <>
+            <button className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <SignOutButton />
+          </>
+        }
+      >
+        <p>
+          You’ll be signed out on this device. Your habits stay in your account
+          and come back when you sign in again.
+        </p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={open === "habits"}
+        title="Delete all habits?"
+        onClose={close}
+        actions={
+          <>
+            <button className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <button
+              className={styles.danger}
+              form="delete-all-form"
+              disabled={pending || typed !== "DELETE"}
+            >
+              Delete all habits
+            </button>
+          </>
+        }
+      >
+        <form
+          id="delete-all-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (typed !== "DELETE") return;
+            void onDeleteAll().then((done) => {
+              if (done) close();
+            });
+          }}
+        >
+          <p>
+            This permanently deletes{" "}
+            {habitCount === 1
+              ? "your 1 habit and its history"
+              : `all ${habitCount} habits and their history`}
+            , on every device. This cannot be undone. Download a backup first if
+            you might want them back. Your timezone and settings stay.
+          </p>
+          <label htmlFor="confirm-delete-all">Type DELETE to confirm</label>
+          <input
+            id="confirm-delete-all"
+            className={styles.confirmInput}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+        </form>
+      </ConfirmDialog>
     </section>
   );
 }
@@ -809,6 +809,7 @@ export function CloudTracker({
   const cloud = snapshot.mode === "cloud";
   const [section, setSection] = useState<Section>(initialSection);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [purgeTarget, setPurgeTarget] = useState<string[] | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
   const [saving, setPending] = useState(false);
@@ -816,6 +817,7 @@ export function CloudTracker({
     id: number;
     text: string;
     undo?: string;
+    restore?: boolean;
   } | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -989,7 +991,7 @@ export function CloudTracker({
           text: startsToday
             ? `Deleted “${name}”.`
             : `“${name}” will be deleted tomorrow.`,
-          ...(startsToday ? {} : { undo: habitId }),
+          ...(startsToday ? { restore: true } : { undo: habitId }),
         });
     });
   }
@@ -1335,9 +1337,9 @@ export function CloudTracker({
                                     ? `Delete ${habit.name}`
                                     : `Cancel delete for ${habit.name}`
                                 }
-                                aria-expanded={
+                                aria-haspopup={
                                   tomorrow.active && deleteTiming !== "tomorrow"
-                                    ? confirmDelete === habit.id
+                                    ? "dialog"
                                     : undefined
                                 }
                                 disabled={pending || day !== today}
@@ -1353,57 +1355,13 @@ export function CloudTracker({
                                     );
                                   else if (deleteTiming === "tomorrow")
                                     remove(habit.id, false);
-                                  else
-                                    setConfirmDelete(
-                                      confirmDelete === habit.id
-                                        ? null
-                                        : habit.id,
-                                    );
+                                  else setConfirmDelete(habit.id);
                                 }}
                               >
                                 <IconTrash size={18} aria-hidden="true" />
                               </button>
                             </div>
                           </div>
-                          {confirmDelete === habit.id && tomorrow.active && (
-                            <div
-                              className={styles.confirmDelete}
-                              role="group"
-                              aria-label={`Delete ${habit.name}?`}
-                            >
-                              <p>
-                                Delete {habit.name}?{" "}
-                                {count > 0 &&
-                                  "Deleting now discards today’s progress for it. "}
-                                Earlier days are kept, and you can restore it in
-                                Settings.
-                              </p>
-                              <div className={styles.actions}>
-                                <button
-                                  className={styles.danger}
-                                  disabled={pending}
-                                  onClick={() => remove(habit.id, true)}
-                                >
-                                  Delete now
-                                </button>
-                                {deleteTiming === "ask" && (
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    onClick={() => remove(habit.id, false)}
-                                  >
-                                    Delete from tomorrow
-                                  </button>
-                                )}
-                                <button
-                                  className={styles.button}
-                                  onClick={() => setConfirmDelete(null)}
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          )}
                         </article>
                       );
                     },
@@ -1521,7 +1479,21 @@ export function CloudTracker({
                   className={styles.panel}
                   aria-labelledby="deleted-title"
                 >
-                  <h2 id="deleted-title">Deleted habits</h2>
+                  <div className={styles.panelHead}>
+                    <h2 id="deleted-title">Deleted habits</h2>
+                    {deleted.length > 0 && (
+                      <button
+                        className={styles.dangerOutline}
+                        aria-haspopup="dialog"
+                        disabled={pending}
+                        onClick={() =>
+                          setPurgeTarget(deleted.map((habit) => habit.id))
+                        }
+                      >
+                        Delete all forever…
+                      </button>
+                    )}
+                  </div>
                   {deleted.length ? (
                     deleted.map((habit) => {
                       const next = settingsOn(habit, nextLocalDate(today))!;
@@ -1601,6 +1573,15 @@ export function CloudTracker({
                                 Restore
                               </button>
                             )}
+                            <button
+                              className={styles.dangerOutline}
+                              aria-haspopup="dialog"
+                              disabled={pending}
+                              aria-label={`Delete ${habit.name} forever`}
+                              onClick={() => setPurgeTarget([habit.id])}
+                            >
+                              Delete forever…
+                            </button>
                           </div>
                         </div>
                       );
@@ -1629,6 +1610,120 @@ export function CloudTracker({
           </main>
         </div>
       </div>
+      {(() => {
+        const habit = data.habits.find((item) => item.id === confirmDelete);
+        const count = habit
+          ? (data.progress.find(
+              (row) => row.habitId === habit.id && row.date === today,
+            )?.count ?? 0)
+          : 0;
+        return (
+          <ConfirmDialog
+            open={!!habit}
+            title={habit ? `Delete “${habit.name}”?` : "Delete habit?"}
+            onClose={() => setConfirmDelete(null)}
+            actions={
+              habit && (
+                <>
+                  <button
+                    className={styles.button}
+                    onClick={() => setConfirmDelete(null)}
+                  >
+                    Cancel
+                  </button>
+                  {deleteTiming === "ask" && (
+                    <button
+                      className={styles.button}
+                      disabled={pending}
+                      onClick={() => remove(habit.id, false)}
+                    >
+                      Delete from tomorrow
+                    </button>
+                  )}
+                  <button
+                    className={styles.danger}
+                    disabled={pending}
+                    onClick={() => remove(habit.id, true)}
+                  >
+                    Delete now
+                  </button>
+                </>
+              )
+            }
+          >
+            <p>
+              {count > 0 && "Deleting now discards today’s progress for it. "}
+              Earlier days are kept, and you can restore it in Settings.
+            </p>
+          </ConfirmDialog>
+        );
+      })()}
+      {(() => {
+        const targets = (purgeTarget ?? [])
+          .map((id) => data.habits.find((habit) => habit.id === id))
+          .filter((habit) => habit !== undefined);
+        const one = targets.length === 1 ? targets[0] : null;
+        const days = new Set(
+          data.progress
+            .filter((row) => targets.some((habit) => habit.id === row.habitId))
+            .map((row) => row.date),
+        ).size;
+        return (
+          <ConfirmDialog
+            open={targets.length > 0}
+            title={
+              one
+                ? `Delete “${one.name}” forever?`
+                : `Delete ${targets.length} habits forever?`
+            }
+            onClose={() => setPurgeTarget(null)}
+            actions={
+              <>
+                <button
+                  className={styles.button}
+                  onClick={() => setPurgeTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={styles.danger}
+                  disabled={pending}
+                  onClick={() => {
+                    const habitIds = targets.map((habit) => habit.id);
+                    void run(() =>
+                      perform({
+                        type: "purge",
+                        habitIds,
+                        expectedToday: today,
+                      }),
+                    ).then((done) => {
+                      if (done) {
+                        setPurgeTarget(null);
+                        setNotice({
+                          id: Date.now(),
+                          text: one
+                            ? `“${one.name}” was deleted forever.`
+                            : `${habitIds.length} habits were deleted forever.`,
+                        });
+                      }
+                    });
+                  }}
+                >
+                  {one ? "Delete forever" : "Delete all forever"}
+                </button>
+              </>
+            }
+          >
+            <p>
+              {one ? "This habit" : "These habits"}
+              {days > 0 &&
+                ` and ${days === 1 ? "1 day" : `${days} days`} of history`}{" "}
+              will be removed from every device. Past scores will no longer
+              include {one ? "it" : "them"}. This cannot be undone.
+            </p>
+          </ConfirmDialog>
+        );
+      })()}
       <div className={styles.toastRegion} role="status" aria-live="polite">
         {notice && (
           <div key={notice.id} className={styles.toast}>
@@ -1656,15 +1751,17 @@ export function CloudTracker({
                   Undo
                 </button>
               ) : (
-                <button
-                  className={styles.toastLink}
-                  onClick={() => {
-                    setNotice(null);
-                    selectSection("settings");
-                  }}
-                >
-                  Restore in Settings
-                </button>
+                notice.restore && (
+                  <button
+                    className={styles.toastLink}
+                    onClick={() => {
+                      setNotice(null);
+                      selectSection("settings");
+                    }}
+                  >
+                    Restore in Settings
+                  </button>
+                )
               )}
             </span>
             <button

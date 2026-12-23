@@ -6,6 +6,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- **Delete forever** for deleted habits, one at a time or with **Delete all forever** in Settings → Deleted habits. It removes the habit and every day it was tracked on all devices, so past scores no longer include it. Only habits that are already deleted can be removed forever.
+- Deletes and Danger-zone actions now confirm in a pop-up warning (a modal dialog: focus stays inside, Escape or Cancel closes it and returns focus). This covers deleting a habit right away or when asked, Delete forever, Log out and Delete all habits, which still requires typing `DELETE`. A delete scheduled for tomorrow still happens without a prompt and offers Undo.
 - The Progress tab is now a month calendar of score rings (ENH-03), replacing the 14-day list. Each day's ring fills with its score. A day with habits but no progress shows an empty ring, a day with no habits shows a dotted ring, and future days have none. Arrows page back to the month tracking started. Tapping a day opens it in Habits. Below it: the month's average score, full days and days tracked.
 - A small notification pops up when a habit is deleted. A delete scheduled for tomorrow offers **Undo**; a delete that takes effect right away links to **Restore in Settings**. It dismisses itself after 5 seconds or with ×, and is announced to screen readers.
 - A Danger zone at the bottom of Settings. **Log out** and **Delete all habits** each open a second confirmation. Deleting all habits also requires typing `DELETE`, removes every habit and its history on every device, and keeps the account, timezone and settings. Sign out is now only in the Danger zone.
