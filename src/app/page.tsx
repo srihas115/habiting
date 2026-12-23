@@ -206,8 +206,7 @@ export default function Home() {
             aria-labelledby="idea-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">How it works</p>
-              <h2 id="idea-heading">Built for consistency</h2>
+              <h2 id="idea-heading">How it works</h2>
             </div>
             <div className="principles-grid">
               <article>
