@@ -3,7 +3,7 @@ import { signedIn } from "../fixtures/cloud";
 import { emptyTracker } from "../../src/features/local-tracker/model";
 async function setup(page: Page) {
   await page.goto("/habits");
-  await page.getByLabel("Your timezone", { exact: true }).fill("UTC");
+  await page.getByLabel("Your timezone", { exact: true }).selectOption("UTC");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
@@ -37,11 +37,13 @@ test("dev works without a database and locks browser history to the same Google 
   await expect(
     page.getByText(/Saved in this browser · Cloud sync is not connected/),
   ).toBeVisible();
-  await page
-    .getByRole("checkbox", {
-      name: "Mark Account-local synthetic habit complete",
-    })
-    .check();
+  const box = page.getByRole("checkbox", {
+    name: "Mark Account-local synthetic habit complete",
+  });
+  await box.check();
+  // The checkbox ticks immediately; wait for the save to finish before reloading.
+  await expect(box).not.toHaveAttribute("aria-busy", "true");
+  await expect(box).toBeEnabled();
   await page.reload();
   await expect(
     page.getByRole("checkbox", {

@@ -30,6 +30,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Changed
 
+- Timezone choice (setup and Profile) is now a real dropdown of every IANA zone, grouped by region and labelled with the place and current UTC offset (for example "Chicago (GMT-6)"). A saved or device zone the browser does not list is still offered, so existing selections are kept.
 - The account timezone is asked once at account creation and can be changed later in Profile. A change applies from then on; recorded days keep their dates, targets and recorded timezone. The Habits screen no longer shows the zone.
 
 - Expanded future planning with example habits and a new-account tutorial, later paid Pro account/UI customization and redeemable owner-generated Pro codes, and a frontend redesign deferred to the end of Phase 5. These are roadmap entries only.
