@@ -97,8 +97,7 @@ export default function IntegrationsPage() {
           </section>
         </main>
         <footer className="site-footer">
-          <span>{brand.name}</span>
-          <p>Make perfection optional.</p>
+          <BrandName />
         </footer>
       </div>
     </>
