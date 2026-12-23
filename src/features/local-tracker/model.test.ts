@@ -318,3 +318,53 @@ describe("local backups and storage", () => {
     expect(STORAGE_KEY).toBe("habiting.local-tracker.v1");
   });
 });
+
+describe("account timezone setting", () => {
+  it("changes the zone from now on and preserves recorded days", () => {
+    let data = add(emptyTracker("America/Chicago"));
+    const habitId = data.habits[0].id;
+    data = increment(data, habitId, 3);
+    const before = structuredClone(data);
+    const moved = applyCommand(
+      data,
+      { type: "timezone", timeZone: "Asia/Tokyo", expectedToday: day },
+      { now, id },
+    );
+    expect(moved.timeZone).toBe("Asia/Tokyo");
+    // Dates, counts, settings and the recorded zone of past days are untouched.
+    expect(moved.progress).toEqual(before.progress);
+    expect(moved.progress[0].recordedTimeZone).toBe("America/Chicago");
+    expect(moved.habits).toEqual(before.habits);
+    expect(dayView(moved, day).score).toBeCloseTo(30);
+    // The source document is not mutated.
+    expect(data.timeZone).toBe("America/Chicago");
+  });
+
+  it("rejects invalid zones and stale days, and survives backup round trips", () => {
+    const data = add(emptyTracker("America/Chicago"));
+    expect(() =>
+      applyCommand(
+        data,
+        { type: "timezone", timeZone: "Mars/Olympus", expectedToday: day },
+        { now, id },
+      ),
+    ).toThrow();
+    expect(() =>
+      applyCommand(
+        data,
+        {
+          type: "timezone",
+          timeZone: "Asia/Tokyo",
+          expectedToday: "2026-12-20",
+        },
+        { now, id },
+      ),
+    ).toThrow(/new day/);
+    const moved = applyCommand(
+      data,
+      { type: "timezone", timeZone: "UTC", expectedToday: day },
+      { now, id },
+    );
+    expect(parseBackup(serializeTracker(moved)).timeZone).toBe("UTC");
+  });
+});

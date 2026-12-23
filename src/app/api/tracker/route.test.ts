@@ -122,4 +122,28 @@ describe("cloud API authorization and validation", () => {
     );
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
+  it("accepts the timezone command through the cloud contract", async () => {
+    mocks.mutate.mockResolvedValue({ revision: 2 });
+    const change = {
+      type: "command",
+      requestId: mutation.requestId,
+      command: {
+        type: "timezone",
+        timeZone: "Asia/Tokyo",
+        expectedToday: "2026-12-22",
+      },
+    };
+    expect((await POST(request(change))).status).toBe(200);
+    expect(mocks.mutate).toHaveBeenCalledWith(expect.anything(), change);
+    for (const timeZone of ["Mars/Olympus", ""]) {
+      expect(
+        (
+          await POST(
+            request({ ...change, command: { ...change.command, timeZone } }),
+          )
+        ).status,
+      ).toBe(400);
+    }
+    expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  });
 });

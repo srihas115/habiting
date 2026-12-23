@@ -248,4 +248,34 @@ describe("real PostgreSQL cloud tracker", () => {
       repository.read({ issuer: "https://accounts.google.com", subject: "" }),
     ).rejects.toMatchObject({ status: 401 });
   });
+  it("persists a timezone change without moving recorded days", async () => {
+    const a = await tracker();
+    await repository.mutate(a.owner, {
+      type: "command",
+      requestId: randomUUID(),
+      command: {
+        type: "delta",
+        expectedToday: today(),
+        habitId: a.habitId,
+        date: today(),
+        delta: 1,
+      },
+    });
+    const moved = await repository.mutate(a.owner, {
+      type: "command",
+      requestId: randomUUID(),
+      command: {
+        type: "timezone",
+        expectedToday: today(),
+        timeZone: "Asia/Tokyo",
+      },
+    });
+    expect(moved.data?.timeZone).toBe("Asia/Tokyo");
+    expect(moved.data?.progress[0]).toMatchObject({
+      date: today(),
+      count: 1,
+      recordedTimeZone: "UTC",
+    });
+    expect((await repository.read(a.owner)).data?.timeZone).toBe("Asia/Tokyo");
+  });
 });

@@ -1,0 +1,100 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { cloudFixture } from "../fixtures/cloud";
+import { emptyTracker } from "../../src/features/local-tracker/model";
+
+test("the timezone is chosen once at account creation and then lives in Profile", async ({
+  context,
+  page,
+}) => {
+  const cloud = cloudFixture();
+  await cloud.attach(context);
+  await page.goto("/habits");
+  await page
+    .getByLabel("Your timezone", { exact: true })
+    .fill("America/Chicago");
+  await page
+    .getByRole("button", { name: "Start tracking", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "New habit", exact: true }),
+  ).toBeVisible();
+
+  // Never asked again, and the zone is not shown on the Habits screen.
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "New habit", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Your timezone", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.locator("main")).not.toContainText("America/Chicago");
+
+  // Profile keeps it editable.
+  await page.getByRole("tab", { name: "Profile" }).click();
+  const field = page.getByLabel("Account timezone", { exact: true });
+  await expect(field).toHaveValue("America/Chicago");
+  const save = page.getByRole("button", { name: "Save timezone" });
+  await expect(save).toBeDisabled();
+  await field.fill("Not/AZone");
+  await save.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "valid IANA timezone" }),
+  ).toBeVisible();
+  expect(cloud.state()?.timeZone).toBe("America/Chicago");
+
+  await field.fill("Asia/Tokyo");
+  await save.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "follow" }),
+  ).toContainText("Asia/Tokyo");
+  expect(cloud.state()?.timeZone).toBe("Asia/Tokyo");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByLabel("Your timezone", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("tab", { name: "Profile" }).click();
+  await expect(
+    page.getByLabel("Account timezone", { exact: true }),
+  ).toHaveValue("Asia/Tokyo");
+});
+
+test("an existing account keeps its saved timezone and is not asked again", async ({
+  browser,
+}) => {
+  const cloud = cloudFixture();
+  cloud.seed(emptyTracker("Pacific/Auckland"));
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:3000",
+    timezoneId: "America/New_York",
+  });
+  try {
+    await cloud.attach(context);
+    const page = await context.newPage();
+    await page.goto("/habits");
+    await expect(
+      page.getByRole("button", { name: "New habit", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Your timezone", { exact: true })).toHaveCount(
+      0,
+    );
+    await page.getByRole("tab", { name: "Profile" }).click();
+    // The device zone differs, but the saved selection is kept until changed.
+    await expect(
+      page.getByLabel("Account timezone", { exact: true }),
+    ).toHaveValue("Pacific/Auckland");
+    await page
+      .getByRole("button", {
+        name: "Use this device’s timezone (America/New_York)",
+      })
+      .click();
+    await expect(
+      page.getByLabel("Account timezone", { exact: true }),
+    ).toHaveValue("America/New_York");
+    expect(cloud.state()?.timeZone).toBe("Pacific/Auckland");
+  } finally {
+    await context.close();
+  }
+});

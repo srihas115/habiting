@@ -20,6 +20,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...dated, type: z.literal("add"), input: habitInputSchema }),
   z.strictObject({
     ...dated,
+    type: z.literal("timezone"),
+    timeZone: timeZoneSchema,
+  }),
+  z.strictObject({
+    ...dated,
     type: z.literal("edit"),
     habitId: z.uuid(),
     input: habitInputSchema,
