@@ -1507,7 +1507,7 @@ export function CloudTracker({
                     <p>Signed in with Google as {email}.</p>
                     <p>
                       {cloud
-                        ? "Your habits sync to any device signed in with this Google account. Use the same account on your phone to open them."
+                        ? "Your habits sync to any device signed in with this Google account."
                         : "Saved only in this browser. Keep a backup before switching devices."}
                     </p>
                     {since && (
