@@ -43,11 +43,9 @@ test.describe("configured Google sign-in (synthetic client)", () => {
       google: expect.objectContaining({ id: "google", type: "oauth" }),
     });
     expect(await (await request.get("/api/auth/session")).json()).toEqual({});
+    // The old account page now lives in Settings, behind sign-in.
     await page.goto("/account");
-    await expect(page.getByRole("status")).toHaveText(
-      "You’re not signed in on this browser.",
-    );
-    await page.goto("/login");
+    await expect(page).toHaveURL(/\/login$/);
     await expect(
       page.getByRole("button", { name: "Continue with Google" }),
     ).toBeVisible();
@@ -100,9 +98,7 @@ test.describe("configured Google sign-in (synthetic client)", () => {
       },
     ]);
     await page.goto("/account");
-    await expect(page.getByRole("status")).toHaveText(
-      "You’re not signed in on this browser.",
-    );
+    await expect(page).toHaveURL(/\/login$/);
   });
 });
 
@@ -124,7 +120,7 @@ for (const width of [320, 390, 1440]) {
     }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      for (const path of ["/login", "/account"]) {
+      for (const path of ["/login"]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         expect(

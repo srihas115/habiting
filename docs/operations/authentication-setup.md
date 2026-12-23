@@ -6,7 +6,7 @@ MVP-22 is Google-only sign-in through [Auth.js](https://next-auth.js.org/) (`nex
 
 - `/login` shows **Continue with Google**. Auth.js sends the browser to Google with PKCE, `state` and `prompt=select_account`, requesting only `openid email profile`.
 - Google redirects to `<origin>/api/auth/callback/google`. Auth.js exchanges the code, validates Google's ID token, and habiting accepts the account only if Google reports `email_verified: true`.
-- The session is an encrypted (JWE) HttpOnly cookie signed with `NEXTAUTH_SECRET`, valid for 30 days. `/account` reads it on the server. **Sign out** clears it.
+- The session is an encrypted (JWE) HttpOnly cookie signed with `NEXTAUTH_SECRET`, valid for 30 days. The server reads it for `/habits` and `/api/tracker`. **Log out** (Settings → Danger zone) clears it.
 - There is no database adapter yet. The stable Google subject (`sub`) is kept in the session for a later cloud profile; no habit data is attached to the account.
 - With no auth variables set, every `/api/auth/*` route returns 503 and `/habits` remains locked. With Google configured and no database setting, tracking remains account-separated in the browser.
 
@@ -65,9 +65,9 @@ All four are required together; a partial set fails the build and names only the
 
 1. Open the branch Preview's `/login`. Vercel Deployment Protection asks you to sign in to Vercel first; that is separate from habiting's login.
 2. Click **Continue with Google**, choose a test-user account and consent.
-3. On current dev, you should land on `/habits`; `/account` also shows “You’re signed in… as <your email>”. Without a connected database the tracker clearly reports browser-local storage.
+3. On current dev, you should land on `/habits`; **Settings → Your account** shows “Signed in with Google as <your email>” (`/account` redirects there). Without a connected database the tracker clearly reports browser-local storage.
 4. Reload and reopen the browser: you should still be signed in.
-5. Click **Sign out**: you return to `/login` with “You’re signed out”, and `/account` shows that you're not signed in.
+5. In **Settings → Danger zone**, click **Log out…**, then **Sign out**: you return to `/login` with “You’re signed out”, and opening `/habits` or `/account` sends you back to `/login`.
 6. Try a Google account that is not a test user: Google blocks it with an “access denied” screen.
 
 ## Environment rules

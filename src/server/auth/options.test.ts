@@ -54,7 +54,7 @@ describe("Google sign-in policy", () => {
       "javascript:alert(1)",
     ])
       expect(await redirect({ url, baseUrl })).toBe(
-        "https://app.example/account",
+        "https://app.example/habits",
       );
   });
 

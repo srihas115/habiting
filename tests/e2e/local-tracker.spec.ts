@@ -519,3 +519,25 @@ test("the progress calendar shows a ring per day and opens a day", async ({
   );
   await expect(score(page)).toHaveText("33.33%");
 });
+
+test("the old account page opens Settings, which has the account details", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/habits\?tab=settings$/);
+  await expect(
+    page.getByRole("tab", { name: "Settings", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  const account = page
+    .getByRole("tabpanel")
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Your account" }) });
+  await expect(account).toContainText(
+    "Signed in with Google as synthetic@example.test.",
+  );
+  await expect(account).toContainText("up to 30 days");
+  await expect(
+    page.getByRole("link", { name: "Manage your account" }),
+  ).toHaveCount(0);
+});

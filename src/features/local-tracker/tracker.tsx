@@ -793,7 +793,13 @@ function Backups({
   );
 }
 
-export function CloudTracker({ email }: { email: string }) {
+export function CloudTracker({
+  email,
+  initialSection = "habits",
+}: {
+  email: string;
+  initialSection?: Section;
+}) {
   const snapshot = useSyncExternalStore(
     subscribe,
     getSnapshot,
@@ -801,7 +807,7 @@ export function CloudTracker({ email }: { email: string }) {
   );
   const { data, error, ready } = snapshot;
   const cloud = snapshot.mode === "cloud";
-  const [section, setSection] = useState<Section>("habits");
+  const [section, setSection] = useState<Section>(initialSection);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
@@ -1471,17 +1477,17 @@ export function CloudTracker({ email }: { email: string }) {
                 <section className={styles.panel}>
                   <h2>Your account</h2>
                   <p>
-                    Signed in as {email}.{" "}
+                    Signed in with Google as {email}. Your login is remembered
+                    in this browser for up to 30 days or until you log out.
+                  </p>
+                  <p>
                     {cloud
-                      ? "Your habits sync to any device signed in with this Google account."
+                      ? "Your habits sync to any device signed in with this Google account. Use the same account on your phone to open them."
                       : "Saved only in this browser. Keep a backup before switching devices."}
                   </p>
                   {since && (
                     <TrackingSince since={since} timeZone={data.timeZone} />
                   )}
-                  <Link className={styles.button} href="/account">
-                    Manage your account
-                  </Link>
                 </section>
                 <TimeZoneSettings
                   key={data.timeZone}

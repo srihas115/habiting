@@ -55,7 +55,7 @@ export function authOptions(config: AuthConfiguration): AuthOptions {
         };
       },
       redirect({ url, baseUrl }) {
-        // Same-origin redirects only; anything else returns to the account page.
+        // Same-origin redirects only; anything else returns to the habits page.
         if (url.startsWith("/") && !url.startsWith("//"))
           return `${baseUrl}${url}`;
         try {
@@ -63,7 +63,7 @@ export function authOptions(config: AuthConfiguration): AuthOptions {
         } catch {
           /* Unparseable URLs fall through to the safe default. */
         }
-        return `${baseUrl}/account`;
+        return `${baseUrl}/habits`;
       },
     },
   };
