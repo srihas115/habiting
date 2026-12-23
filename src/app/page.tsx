@@ -190,9 +190,6 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <div className="preview-footer">
-                <span>One more page is another 2.5%.</span>
-              </div>
             </section>
           </section>
           <section

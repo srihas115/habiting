@@ -490,7 +490,7 @@ h1 span {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 27px 28px 0;
+  padding: 27px 28px 24px;
   box-shadow: var(--shadow);
 }
 .preview-heading {
@@ -802,7 +802,7 @@ h3 {
     letter-spacing: -2px;
   }
   .day-preview {
-    padding: 24px 22px 0;
+    padding: 24px 22px 20px;
   }
   .score {
     font-size: 46px;
@@ -907,7 +907,7 @@ h3 {
     gap: 8px;
   }
   .day-preview {
-    padding: 22px 18px 0;
+    padding: 22px 18px 18px;
   }
   .preview-footer {
     margin-left: -18px;
