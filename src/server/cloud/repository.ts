@@ -126,6 +126,31 @@ export class CloudRepository {
       this.document(await this.account(client, identity, false)),
     );
   }
+  /**
+   * Live-sync poll: when the stored revision equals the caller's, return only
+   * the revision (no document transfer). Otherwise return the full document.
+   */
+  readIfChanged(identity: CloudIdentity, known: number) {
+    return this.transaction(
+      identity,
+      async (client): Promise<CloudDocument> => {
+        const peek = await client.query<{ id: string; revision: number }>(
+          "SELECT id, revision FROM habiting_sync.accounts WHERE issuer = $1 AND subject = $2",
+          [identity.issuer, identity.subject],
+        );
+        const row = peek.rows[0];
+        if (row && row.revision === known)
+          return {
+            accountId: row.id,
+            revision: row.revision,
+            data: null,
+            unchanged: true,
+            serverTime: new Date().toISOString(),
+          };
+        return this.document(await this.account(client, identity, false));
+      },
+    );
+  }
   mutate(identity: CloudIdentity, mutation: CloudMutation) {
     return this.transaction(identity, async (client) => {
       // A single owner-row lock serializes all commands, including first-device setup.

@@ -73,6 +73,7 @@ type Dated = { expectedToday: string };
 export type TrackerCommand = Dated &
   (
     | { type: "add"; input: HabitInput }
+    | { type: "timezone"; timeZone: string }
     | { type: "edit"; habitId: string; input: HabitInput }
     | { type: "active"; habitId: string; active: boolean }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
@@ -235,6 +236,12 @@ export function applyCommand(
     throw new TrackerError(
       "A new day has started. Review the date and try again.",
     );
+  if (command.type === "timezone") {
+    // Applies from now on: existing dated records keep their calendar dates,
+    // settings intervals and recordedTimeZone snapshots.
+    data.timeZone = timeZoneSchema.parse(command.timeZone);
+    return validateTracker(data);
+  }
   if (command.type === "add") {
     const input = habitInputSchema.parse(command.input);
     data.habits.push({

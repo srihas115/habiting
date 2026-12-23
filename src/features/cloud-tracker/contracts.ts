@@ -20,6 +20,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...dated, type: z.literal("add"), input: habitInputSchema }),
   z.strictObject({
     ...dated,
+    type: z.literal("timezone"),
+    timeZone: timeZoneSchema,
+  }),
+  z.strictObject({
+    ...dated,
     type: z.literal("edit"),
     habitId: z.uuid(),
     input: habitInputSchema,
@@ -75,6 +80,8 @@ export const mutationSchema = z.discriminatedUnion("type", [
 export type CloudMutation = z.infer<typeof mutationSchema>;
 export type CloudDocument = {
   mode?: "cloud" | "local";
+  /** Set when the client's known revision is current; `data` is then omitted (null). */
+  unchanged?: boolean;
   localOwnerKey?: string;
   accountId: string;
   revision: number;

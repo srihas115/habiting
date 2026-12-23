@@ -41,7 +41,26 @@ let clockOffset = 0;
 let unresolved: CloudMutation | null = null;
 let reading: number | null = null;
 const listeners = new Set<() => void>();
+let lastActivity = 0;
 const SIGN_OUT_KEY = "habiting.signed-out";
+/** Poll cadence: live while in use, slower when idle, never while hidden. */
+export const LIVE_POLL_MS = 2000;
+export const IDLE_POLL_MS = 10000;
+export const LOCAL_POLL_MS = 15000;
+export const IDLE_AFTER_MS = 5 * 60_000;
+export function pollDelay(state: {
+  mode: "cloud" | "local";
+  visible: boolean;
+  locked: boolean;
+  idleFor: number;
+}): number | null {
+  if (!state.visible || state.locked) return null;
+  if (state.mode === "local") return LOCAL_POLL_MS;
+  return state.idleFor >= IDLE_AFTER_MS ? IDLE_POLL_MS : LIVE_POLL_MS;
+}
+function markActive() {
+  lastActivity = Date.now();
+}
 const LOCAL_OWNER_KEY = "habiting.local-tracker.owner.v1";
 function publish(next: Snapshot) {
   snapshot = next;
@@ -103,10 +122,29 @@ function acceptDocument(document: CloudDocument) {
       : null,
   });
 }
-async function request(mutation?: CloudMutation): Promise<CloudDocument> {
+function acceptUnchanged(document: CloudDocument) {
+  if (snapshot.accountId !== document.accountId) {
+    lockTracker();
+    window.location.replace("/habits");
+    return;
+  }
+  clockOffset = new Date(document.serverTime).getTime() - Date.now();
+  const error = snapshot.uncertain
+    ? "This change could not be confirmed. Retry the same change before continuing."
+    : null;
+  if (snapshot.error !== error) publish({ ...snapshot, error });
+}
+async function request(
+  mutation?: CloudMutation,
+  known?: number,
+): Promise<CloudDocument> {
   const requestEpoch = epoch;
   const localWrite = mutation && snapshot.mode === "local";
-  const response = await fetch("/api/tracker", {
+  const url =
+    !mutation && known !== undefined
+      ? `/api/tracker?known=${known}`
+      : "/api/tracker";
+  const response = await fetch(url, {
     method: mutation && !localWrite ? "POST" : "GET",
     cache: "no-store",
     credentials: "same-origin",
@@ -190,10 +228,21 @@ export async function refresh(hide = false) {
   if (reading === epoch || snapshot.locked) return;
   const version = epoch;
   reading = version;
+  // Only a loaded cloud view may skip the document when nothing changed.
+  const known =
+    !hide && snapshot.ready && snapshot.mode === "cloud" && snapshot.accountId
+      ? snapshot.revision
+      : undefined;
   if (hide) publish({ ...snapshot, ready: false, data: null });
   try {
-    const document = await request();
-    if (version === epoch) acceptDocument(document);
+    const document = await request(undefined, known);
+    if (version !== epoch) return;
+    if (document.unchanged) acceptUnchanged(document);
+    else {
+      const before = snapshot.revision;
+      acceptDocument(document);
+      if (snapshot.revision > before) markActive();
+    }
   } catch (error) {
     if (version === epoch)
       publish({
@@ -246,6 +295,7 @@ async function send(mutation: CloudMutation) {
   }
 }
 function mutate(mutation: CloudMutation) {
+  markActive();
   if (unresolved)
     throw new TrackerError("Retry the unconfirmed change before continuing.");
   return send(mutation);
@@ -327,9 +377,29 @@ export function subscribe(listener: () => void) {
     queueMicrotask(() => {
       void refresh(true);
     });
+  // Returning to the tab refreshes quietly; the tracker stays on screen.
   const visible = () => {
-    if (document.visibilityState === "visible") void refresh(true);
+    if (document.visibilityState === "visible") void refresh();
+    schedule();
   };
+  let poll: number | undefined;
+  const schedule = () => {
+    window.clearTimeout(poll);
+    const delay = pollDelay({
+      mode: snapshot.mode,
+      visible: document.visibilityState === "visible",
+      locked: snapshot.locked,
+      idleFor: Date.now() - lastActivity,
+    });
+    if (delay === null) return;
+    poll = window.setTimeout(async () => {
+      await refresh();
+      schedule();
+    }, delay);
+  };
+  const activity = () => markActive();
+  markActive();
+  schedule();
   const storage = (event: StorageEvent) => {
     if (event.key === SIGN_OUT_KEY) {
       lockTracker();
@@ -362,18 +432,22 @@ export function subscribe(listener: () => void) {
   window.addEventListener("storage", storage);
   window.addEventListener("habiting:signed-out", signedOut);
   window.addEventListener("focus", visible);
+  window.addEventListener("pointerdown", activity, { passive: true });
+  window.addEventListener("keydown", activity, { passive: true });
   window.addEventListener("online", online);
   window.addEventListener("pageshow", pageShow);
   document.addEventListener("visibilitychange", visible);
+  // The displayed day still rolls over at local midnight.
   const timer = window.setInterval(() => {
-    if (document.visibilityState === "visible" && !snapshot.locked) {
+    if (document.visibilityState === "visible" && !snapshot.locked)
       publish({ ...snapshot, clock: Date.now() + clockOffset });
-      void refresh();
-    }
   }, 15000);
   return () => {
     listeners.delete(listener);
     window.clearInterval(timer);
+    window.clearTimeout(poll);
+    window.removeEventListener("pointerdown", activity);
+    window.removeEventListener("keydown", activity);
     channel?.close();
     window.removeEventListener("storage", storage);
     window.removeEventListener("habiting:signed-out", signedOut);

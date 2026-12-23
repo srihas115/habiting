@@ -156,17 +156,90 @@ function TimeZoneSetup({
           autoComplete="off"
         />
         <datalist id="tracker-zones">
-          {["UTC", ...Intl.supportedValuesOf("timeZone")].map((value) => (
+          {zoneOptions().map((value) => (
             <option key={value} value={value} />
           ))}
         </datalist>
         <p className={styles.hint}>
-          Your days follow this timezone, even when you travel. It stays fixed
-          for your saved history.
+          We detected this from your device. You only choose it once; change it
+          later in Profile if you move.
         </p>
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>
           Start tracking
+        </button>
+      </form>
+    </section>
+  );
+}
+
+const zoneOptions = () => ["UTC", ...Intl.supportedValuesOf("timeZone")];
+
+/** Profile setting: change the account timezone after the one-time setup. */
+function TimeZoneSettings({
+  current,
+  pending,
+  onSave,
+}: {
+  current: string;
+  pending: boolean;
+  onSave: (zone: string) => Promise<boolean>;
+}) {
+  const [zone, setZone] = useState(current);
+  const [error, setError] = useState("");
+  const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return (
+    <section className={styles.panel} aria-labelledby="timezone-title">
+      <h2 id="timezone-title">Timezone</h2>
+      <p role="status">
+        Your days follow <strong>{current}</strong>.
+      </p>
+      <form
+        className={styles.form}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!timeZoneSchema.safeParse(zone).success) {
+            setError("Choose a valid IANA timezone, such as America/Chicago.");
+            return;
+          }
+          setError("");
+          if (!(await onSave(zone)))
+            setError("Your timezone could not be saved. Try again.");
+        }}
+      >
+        <label htmlFor="settings-zone">Account timezone</label>
+        <input
+          id="settings-zone"
+          value={zone}
+          list="settings-zones"
+          onChange={(event) => setZone(event.target.value)}
+          required
+          autoComplete="off"
+        />
+        <datalist id="settings-zones">
+          {zoneOptions().map((value) => (
+            <option key={value} value={value} />
+          ))}
+        </datalist>
+        {detected !== current && detected !== zone && (
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => setZone(detected)}
+          >
+            Use this device’s timezone ({detected})
+          </button>
+        )}
+        <p className={styles.hint}>
+          A change applies from now on. Days you already tracked keep their
+          dates, targets and recorded timezone.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <button
+          className={styles.primary}
+          disabled={pending || zone.trim() === current}
+        >
+          Save timezone
         </button>
       </form>
     </section>
@@ -697,7 +770,6 @@ export function CloudTracker({ email }: { email: string }) {
                   >
                     Today
                   </button>
-                  <span className={styles.hint}>{data.timeZone}</span>
                 </div>
                 {editor && (
                   <HabitForm
@@ -981,8 +1053,8 @@ export function CloudTracker({ email }: { email: string }) {
                 )}
                 <p className={styles.hint}>
                   Target, type, unit, archive and restore changes start
-                  tomorrow. Corrections use each date’s original target. The
-                  server determines the day in {data.timeZone}.
+                  tomorrow. Corrections use each date’s original target. Days
+                  follow your timezone in Profile.
                 </p>
               </section>
             )}
@@ -1060,13 +1132,8 @@ export function CloudTracker({ email }: { email: string }) {
                       : "Your account, on this browser."}
                   </h2>
                   <p>
-                    Your confirmed timezone is <strong>{data.timeZone}</strong>.
-                    It stays fixed in this version. Every date keeps its
-                    original target and recorded timezone.
-                  </p>
-                  <p>
                     {cloud
-                      ? "Your habits are saved to your cloud account and refresh across devices when you return or every 15 seconds while open."
+                      ? "Your habits are saved to your cloud account. Changes from your other signed-in devices appear here automatically within a few seconds while this page is open."
                       : "History is saved only in this browser and site address, under this Google account. Keep a private backup before changing devices or clearing browser storage."}{" "}
                     An internet connection is required to verify sign-in before
                     saving changes.
@@ -1076,6 +1143,20 @@ export function CloudTracker({ email }: { email: string }) {
                     account has its own separate history.
                   </p>
                 </section>
+                <TimeZoneSettings
+                  key={data.timeZone}
+                  current={data.timeZone}
+                  pending={pending}
+                  onSave={(zone) =>
+                    run(() =>
+                      perform({
+                        type: "timezone",
+                        timeZone: zone.trim(),
+                        expectedToday: today,
+                      }),
+                    )
+                  }
+                />
                 <Backups
                   cloud={cloud}
                   data={data}

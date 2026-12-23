@@ -248,4 +248,71 @@ describe("real PostgreSQL cloud tracker", () => {
       repository.read({ issuer: "https://accounts.google.com", subject: "" }),
     ).rejects.toMatchObject({ status: 401 });
   });
+  it("serves revision-only live-sync reads and full documents after another device changes", async () => {
+    const a = await tracker();
+    const current = await repository.readIfChanged(a.owner, a.doc.revision);
+    expect(current).toMatchObject({
+      accountId: a.doc.accountId,
+      revision: a.doc.revision,
+      unchanged: true,
+      data: null,
+    });
+    // Another device checks in progress: the next poll returns the full document.
+    await repository.mutate(a.owner, {
+      type: "command",
+      requestId: randomUUID(),
+      command: {
+        type: "delta",
+        expectedToday: today(),
+        habitId: a.habitId,
+        date: today(),
+        delta: 1,
+      },
+    });
+    const changed = await repository.readIfChanged(a.owner, a.doc.revision);
+    expect(changed.unchanged).toBeUndefined();
+    expect(changed.revision).toBe(a.doc.revision + 1);
+    expect(changed.data?.progress[0].count).toBe(1);
+  });
+  it("never reveals another account's revision through a live-sync read", async () => {
+    const a = await tracker();
+    const b = identity();
+    const other = await repository.readIfChanged(b, a.doc.revision);
+    expect(other.unchanged).toBeUndefined();
+    expect(other.accountId).not.toBe(a.doc.accountId);
+    expect(other.data).toBeNull();
+    expect(other.revision).toBe(0);
+    // A brand-new account's own revision-0 poll is then unchanged.
+    expect((await repository.readIfChanged(b, 0)).unchanged).toBe(true);
+  });
+  it("persists a timezone change without moving recorded days", async () => {
+    const a = await tracker();
+    await repository.mutate(a.owner, {
+      type: "command",
+      requestId: randomUUID(),
+      command: {
+        type: "delta",
+        expectedToday: today(),
+        habitId: a.habitId,
+        date: today(),
+        delta: 1,
+      },
+    });
+    const moved = await repository.mutate(a.owner, {
+      type: "command",
+      requestId: randomUUID(),
+      command: {
+        type: "timezone",
+        expectedToday: today(),
+        timeZone: "Asia/Tokyo",
+      },
+    });
+    expect(moved.data?.timeZone).toBe("Asia/Tokyo");
+    expect(moved.data?.progress[0]).toMatchObject({
+      date: today(),
+      count: 1,
+      recordedTimeZone: "UTC",
+    });
+    expect((await repository.read(a.owner)).data?.timeZone).toBe("Asia/Tokyo");
+  });
 });

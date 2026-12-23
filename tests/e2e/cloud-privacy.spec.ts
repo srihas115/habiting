@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { cloudFixture, signedIn } from "../fixtures/cloud";
+import { cloudFixture, signedIn, TRACKER_ROUTE } from "../fixtures/cloud";
 import { emptyTracker } from "../../src/features/local-tracker/model";
 
 test("the same account opens the same progress in independent desktop and phone contexts", async ({
@@ -74,7 +74,7 @@ test("sign-out clears the real Auth.js cookie, locks other tabs, and blocks dire
       cookie.name.includes("session-token"),
     ),
   ).toBe(false);
-  await context.unroute("**/api/tracker");
+  await context.unroute(TRACKER_ROUTE);
   expect(
     (
       await page.request.post("/api/tracker", { data: { type: "initialize" } })

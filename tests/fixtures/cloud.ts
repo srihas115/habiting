@@ -25,11 +25,15 @@ export async function signedIn(
     { name: "next-auth.session-token", value, url: testAuth.NEXTAUTH_URL },
   ]);
 }
+/** Matches `/api/tracker` with or without the live-sync `?known=` query. */
+export const TRACKER_ROUTE = /\/api\/tracker(\?.*)?$/;
 /** Browser transport fixture only; SQL behavior is tested against real PostgreSQL separately. */
 export function cloudFixture() {
   let data: TrackerData | null = null;
   let revision = 0;
   let loseNextResponse = false;
+  let fullReads = 0;
+  let unchangedReads = 0;
   const seen = new Set<string>();
   const accountId = randomUUID();
   return {
@@ -37,9 +41,16 @@ export function cloudFixture() {
       loseNextResponse = true;
     },
     state: () => data,
+    /** Simulate an existing account (or another device's write) on the server. */
+    seed(value: TrackerData) {
+      data = value;
+      revision++;
+    },
+    /** GET responses that carried the whole document vs. revision-only replies. */
+    reads: () => ({ full: fullReads, unchanged: unchangedReads }),
     async attach(context: BrowserContext) {
       await signedIn(context);
-      await context.route("**/api/tracker", async (route) => {
+      await context.route(TRACKER_ROUTE, async (route) => {
         const request = route.request();
         const hasSession = (await context.cookies()).some(
           (cookie) => cookie.name === "next-auth.session-token",
@@ -69,6 +80,20 @@ export function cloudFixture() {
             return route.abort("connectionfailed");
           }
         }
+        const known = new URL(request.url()).searchParams.get("known");
+        if (request.method() === "GET" && known === String(revision)) {
+          unchangedReads++;
+          return route.fulfill({
+            json: {
+              accountId,
+              revision,
+              data: null,
+              unchanged: true,
+              serverTime: now.toISOString(),
+            },
+          });
+        }
+        if (request.method() === "GET") fullReads++;
         return route.fulfill({
           json: { accountId, revision, data, serverTime: now.toISOString() },
         });

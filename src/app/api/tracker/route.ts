@@ -57,6 +57,13 @@ async function body(request: NextRequest) {
     throw new CloudError(400, "Choose a valid change.");
   }
 }
+/** Optional `?known=<revision>` lets live-sync polls skip unchanged documents. */
+function knownRevision(request: NextRequest) {
+  const raw = request.nextUrl.searchParams.get("known");
+  if (raw === null || !/^(0|[1-9][0-9]{0,9})$/.test(raw)) return null;
+  const value = Number(raw);
+  return value <= 2147483647 ? value : null;
+}
 export async function GET(request: NextRequest) {
   try {
     const identity = await requestIdentity(request);
@@ -75,9 +82,13 @@ export async function GET(request: NextRequest) {
         },
         { headers },
       );
+    const known = knownRevision(request);
+    const repository = cloudRepository();
     return Response.json(
       {
-        ...(await cloudRepository().read(identity)),
+        ...(known === null
+          ? await repository.read(identity)
+          : await repository.readIfChanged(identity, known)),
         mode: "cloud",
         localOwnerKey,
       },

@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   identity: vi.fn(),
   read: vi.fn(),
+  readIfChanged: vi.fn(),
   mutate: vi.fn(),
 }));
 vi.mock("../../../server/auth/identity", () => ({
@@ -10,7 +11,11 @@ vi.mock("../../../server/auth/identity", () => ({
   identityCacheKey: () => "a".repeat(64),
 }));
 vi.mock("../../../server/cloud/repository", () => ({
-  cloudRepository: () => ({ read: mocks.read, mutate: mocks.mutate }),
+  cloudRepository: () => ({
+    read: mocks.read,
+    readIfChanged: mocks.readIfChanged,
+    mutate: mocks.mutate,
+  }),
 }));
 const { GET, POST } = await import("./route");
 const origin = "http://127.0.0.1:3000";
@@ -121,5 +126,71 @@ describe("cloud API authorization and validation", () => {
       413,
     );
     expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+  it("serves revision-only live-sync polls for a valid known revision", async () => {
+    const identity = {
+      issuer: "https://accounts.google.com",
+      subject: "synthetic-A",
+    };
+    mocks.readIfChanged.mockResolvedValue({
+      accountId: "acct",
+      revision: 7,
+      data: null,
+      unchanged: true,
+      serverTime: "2026-12-22T00:00:00.000Z",
+    });
+    const response = await GET(
+      new NextRequest(`${origin}/api/tracker?known=7`),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toMatchObject({
+      unchanged: true,
+      revision: 7,
+      mode: "cloud",
+    });
+    expect(mocks.readIfChanged).toHaveBeenCalledWith(identity, 7);
+    expect(mocks.read).not.toHaveBeenCalled();
+    // Malformed or out-of-range values fall back to a full, still-authorized read.
+    mocks.read.mockResolvedValue({
+      accountId: "acct",
+      revision: 7,
+      data: null,
+    });
+    for (const known of ["-1", "01", "1.5", "abc", "2147483648", ""]) {
+      await GET(new NextRequest(`${origin}/api/tracker?known=${known}`));
+    }
+    expect(mocks.readIfChanged).toHaveBeenCalledTimes(1);
+    expect(mocks.read).toHaveBeenCalledTimes(6);
+    // Polls still require a verified session.
+    mocks.identity.mockResolvedValue(null);
+    expect(
+      (await GET(new NextRequest(`${origin}/api/tracker?known=7`))).status,
+    ).toBe(401);
+    expect(mocks.readIfChanged).toHaveBeenCalledTimes(1);
+  });
+  it("accepts the timezone command through the cloud contract", async () => {
+    mocks.mutate.mockResolvedValue({ revision: 2 });
+    const change = {
+      type: "command",
+      requestId: mutation.requestId,
+      command: {
+        type: "timezone",
+        timeZone: "Asia/Tokyo",
+        expectedToday: "2026-12-22",
+      },
+    };
+    expect((await POST(request(change))).status).toBe(200);
+    expect(mocks.mutate).toHaveBeenCalledWith(expect.anything(), change);
+    for (const timeZone of ["Mars/Olympus", ""]) {
+      expect(
+        (
+          await POST(
+            request({ ...change, command: { ...change.command, timeZone } }),
+          )
+        ).status,
+      ).toBe(400);
+    }
+    expect(mocks.mutate).toHaveBeenCalledTimes(1);
   });
 });
