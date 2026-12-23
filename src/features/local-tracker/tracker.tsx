@@ -59,6 +59,7 @@ import {
   subscribe,
 } from "../cloud-tracker/store";
 import { SignOutButton } from "../auth/auth-buttons";
+import { MonthRings } from "../progress/month-rings";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
@@ -1441,37 +1442,20 @@ export function CloudTracker({ email }: { email: string }) {
                 <div>
                   <h1>Your progress.</h1>
                   <p className={styles.muted}>
-                    The last 14 calendar days. Missing progress on an eligible
-                    day is zero; an untracked day has no score.
+                    Each ring fills with that day’s score. Tap a day to open it.
                   </p>
                 </div>
-                <div className={styles.panel}>
-                  {Array.from({ length: 14 }, (_, index) =>
-                    shiftDate(today, -index),
-                  ).map((date) => {
-                    const summary = dayView(data, date);
-                    return (
-                      <button
-                        key={date}
-                        className={styles.historyRow}
-                        onClick={() => {
-                          setDayChoice(date === today ? "today" : date);
-                          selectSection("habits");
-                        }}
-                      >
-                        <span>
-                          {date === today ? "Today" : formatDay(date)}
-                        </span>
-                        <span>
-                          {summary.score === null
-                            ? "Untracked"
-                            : `${summary.score.toFixed(2)}% · ${summary.completed}/${summary.total} complete`}
-                        </span>
-                        <IconChevronRight size={18} aria-hidden="true" />
-                      </button>
-                    );
-                  })}
-                </div>
+                <MonthRings
+                  data={data}
+                  today={today}
+                  since={
+                    since ? localDateAt(new Date(since), data.timeZone) : null
+                  }
+                  onOpenDay={(date) => {
+                    setDayChoice(date === today ? "today" : date);
+                    selectSection("habits");
+                  }}
+                />
               </section>
             )}
             {section === "settings" && (

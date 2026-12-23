@@ -134,7 +134,9 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await expect(score(page)).toHaveText("0.00%");
   await page.getByRole("tab", { name: "Progress", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: /Wed, Dec 23, 2026 Untracked/ }),
+    page.getByRole("button", {
+      name: "Wednesday, December 23: no habits tracked",
+    }),
   ).toBeVisible();
 });
 
@@ -270,6 +272,12 @@ for (const width of [320, 390, 1440]) {
         fullPage: true,
       });
       await page.getByRole("tab", { name: "Progress", exact: true }).click();
+      await expect(page.getByRole("table")).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole("tab", { name: "Settings", exact: true }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -450,4 +458,64 @@ test("the danger zone confirms before logging out or deleting all habits", async
   await expect(
     page.getByRole("button", { name: "New habit", exact: true }),
   ).toBeVisible();
+});
+
+test("the progress calendar shows a ring per day and opens a day", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await add(page, "Read", 3);
+  await page
+    .getByRole("button", { name: "Increase Read", exact: true })
+    .click();
+  await expect(score(page)).toHaveText("33.33%");
+  await page.clock.setSystemTime(new Date("2026-12-23T18:00:00Z"));
+  await page.clock.fastForward(15_001);
+
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "December 2026" }),
+  ).toBeVisible();
+  const calendar = page.getByRole("table", {
+    name: "Daily scores for December 2026",
+  });
+  // Partial, zero and untracked days stay distinct; future days are not buttons.
+  await expect(
+    calendar.getByRole("button", {
+      name: "Monday, December 21: 33.33%, 0 of 1 complete",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Tuesday, December 22: 0.00%, 0 of 1 complete",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Sunday, December 20: no habits tracked",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", { name: /^Today, Wednesday, December 23/ }),
+  ).toHaveAttribute("aria-current", "date");
+  await expect(
+    calendar.getByRole("button", { name: /December 24/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText("11.11%", { exact: true })).toBeVisible();
+
+  // Tracking started this month, so there is nowhere to page to.
+  await expect(
+    page.getByRole("button", { name: "Previous month" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
+
+  await calendar.getByRole("button", { name: /Monday, December 21/ }).click();
+  await expect(
+    page.getByRole("tab", { name: "Habits", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Tracking date", { exact: true })).toHaveValue(
+    "2026-12-21",
+  );
+  await expect(score(page)).toHaveText("33.33%");
 });
