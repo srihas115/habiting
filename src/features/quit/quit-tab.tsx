@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  IconChartBar,
   IconCheck,
   IconMoodPlus,
   IconPencil,
@@ -361,6 +362,7 @@ function QuitCard({
   perform: Perform;
 }) {
   const cardRef = useRef<HTMLElement>(null);
+  const [showStats, setShowStats] = useState(false);
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
   const next = nextMilestone(days);
@@ -389,6 +391,16 @@ function QuitCard({
         <span className={styles.mode}>
           {quit.mode === "automatic" ? "Automatic" : "Daily check-in"}
         </span>
+        <button
+          type="button"
+          className={styles.statsButton}
+          aria-label={`Stats for ${quit.name}`}
+          aria-expanded={showStats}
+          aria-pressed={showStats}
+          onClick={() => setShowStats((open) => !open)}
+        >
+          <IconChartBar size={18} stroke={1.75} aria-hidden="true" />
+        </button>
         <HabitMenu
           name={quit.name}
           disabled={pending}
@@ -435,14 +447,16 @@ function QuitCard({
           offset={clockOffset}
         />
       </div>
-      <p className={styles.stats}>
-        Best {plural(best, "day")} ·{" "}
-        {next ? `Next milestone ${plural(next, "day")}` : "Every milestone"} ·{" "}
-        {plural(earned, "milestone")} earned
-        <br />
-        {plural(totals.successful, "successful day")} ·{" "}
-        {plural(totals.slips, "slip day")}
-      </p>
+      {showStats && (
+        <p className={styles.stats}>
+          Best {plural(best, "day")} ·{" "}
+          {next ? `Next milestone ${plural(next, "day")}` : "Every milestone"} ·{" "}
+          {plural(earned, "milestone")} earned
+          <br />
+          {plural(totals.successful, "successful day")} ·{" "}
+          {plural(totals.slips, "slip day")}
+        </p>
+      )}
       <div className={base.actions}>
         {quit.mode === "checkin" &&
           (todayState === "confirmed" ? (

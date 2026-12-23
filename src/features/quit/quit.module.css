@@ -24,6 +24,28 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.statsButton {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground-muted);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+.statsButton:hover {
+  color: var(--foreground);
+  background: var(--surface-muted);
+}
+.statsButton[aria-expanded="true"] {
+  color: var(--quit-progress);
+  background: var(--quit-tint);
+}
 .cardBody {
   display: flex;
   align-items: center;

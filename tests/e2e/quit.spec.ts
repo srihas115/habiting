@@ -49,6 +49,7 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
   await expect(card.getByText("11 days", { exact: true })).toBeVisible();
   await expect(card.getByRole("timer")).toContainText("11d 2h 30m");
   await expect(card).toContainText("11 of 14 days to the next milestone");
+  await card.getByRole("button", { name: "Stats for Vaping" }).click();
   await expect(card).toContainText("Best 11 days");
   await expect(card).toContainText("3 milestones earned");
 
@@ -78,6 +79,7 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
   await page.reload();
   await page.getByRole("tab", { name: "Quit", exact: true }).click();
   await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Vaping" }).click();
   await expect(card).toContainText("Best 11 days");
 });
 
@@ -108,6 +110,7 @@ test("a daily check-in quit keeps yesterday's streak while today is pending", as
   await expect(card.getByText("2 days", { exact: true })).toBeVisible();
   await card.getByRole("button", { name: "I stayed on track today" }).click();
   await expect(card.getByText("3 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Scrolling" }).click();
   await expect(card).toContainText("3 successful days");
 });
 
