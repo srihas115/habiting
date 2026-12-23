@@ -1273,22 +1273,26 @@ export function CloudTracker({
                       cy="50"
                       r="40"
                     />
-                    <circle
-                      className={styles.ringValue}
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      pathLength="100"
-                      strokeDasharray={`${view!.score ?? 0} 100`}
-                    />
-                    <IconCheck
-                      x="36"
-                      y="36"
-                      width="28"
-                      height="28"
-                      stroke={1.5}
-                      aria-hidden="true"
-                    />
+                    {view!.score !== null && view!.score > 0 && (
+                      <circle
+                        className={styles.ringValue}
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        pathLength="100"
+                        strokeDasharray={`${view!.score} 100`}
+                      />
+                    )}
+                    {view!.score !== null && (
+                      <IconCheck
+                        x="36"
+                        y="36"
+                        width="28"
+                        height="28"
+                        stroke={1.5}
+                        aria-hidden="true"
+                      />
+                    )}
                   </svg>
                 </section>
                 {view!.rows.length > 0 ? (
