@@ -465,7 +465,9 @@ function TimeZoneSettings({
             setError("Your timezone could not be saved. Try again.");
         }}
       >
-        <label htmlFor="settings-zone">Account timezone</label>
+        <label htmlFor="settings-zone" className="sr-only">
+          Account timezone
+        </label>
         <ZoneSelect
           id="settings-zone"
           value={zone}
