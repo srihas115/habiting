@@ -1,73 +1,145 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { cloudFixture } from "../fixtures/cloud";
 
-test("a habit can have an emoji icon that is picked, typed, kept and cleared", async ({
-  context,
-  page,
-}) => {
-  const cloud = cloudFixture();
-  await cloud.attach(context);
+// A real 1×1 PNG, as a phone photo or screenshot would arrive.
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function start(page: Page) {
   await page.goto("/habits");
   await page.getByLabel("Your timezone", { exact: true }).selectOption("UTC");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
+}
 
+test("the icon picker offers emoji, icons and uploads, with search, shuffle and remove", async ({
+  context,
+  page,
+}) => {
+  await cloudFixture().attach(context);
+  await start(page);
   await page.getByRole("button", { name: "New habit", exact: true }).click();
-  await page.getByLabel("Habit name", { exact: true }).fill("Pray");
-  // Tracking options are plain names.
-  await expect(page.getByLabel("Tracking", { exact: true })).toContainText(
-    "Checkbox",
-  );
+
+  // The icon button sits directly above the habit name box.
+  const trigger = page.getByRole("button", { name: "Add icon", exact: true });
+  const name = page.getByLabel("Habit name", { exact: true });
+  const [iconBox, nameBox] = [
+    (await trigger.boundingBox())!,
+    (await name.boundingBox())!,
+  ];
+  expect(iconBox.y + iconBox.height).toBeLessThan(nameBox.y);
+  await name.fill("Pray");
   await expect(page.locator("#habit-type option")).toHaveText([
     "Checkbox",
     "Counter",
   ]);
-  const picker = page.getByRole("group", { name: "Icon (optional)" });
-  await expect(
-    picker.getByRole("radio", { name: "No icon", exact: true }),
-  ).toBeChecked();
-  await picker.getByRole("radio", { name: "Prayer", exact: true }).click();
-  await expect(
-    picker.getByRole("radio", { name: "Prayer", exact: true }),
-  ).toBeChecked();
+
+  // Emoji: filter by name and pick.
+  await trigger.click();
+  const picker = page.getByRole("dialog", { name: "Choose an icon" });
+  await expect(picker.getByRole("tab", { name: "Emoji" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(picker.getByRole("button", { name: "Remove" })).toBeDisabled();
   expect(
     (
       await new AxeBuilder({ page })
-        .include("form")
+        .include("[role=dialog]")
         .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
         .analyze()
     ).violations,
   ).toEqual([]);
+  await picker.getByLabel("Filter emoji").fill("pray");
+  await picker
+    .getByRole("button", { name: "folded hands", exact: true })
+    .click();
+  await expect(picker).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Change icon", exact: true }),
+  ).toContainText("🙏");
   await page.getByRole("button", { name: "Save habit", exact: true }).click();
-
   const card = page.getByRole("article", { name: "Pray" });
   await expect(card.getByRole("heading")).toHaveText("🙏Pray");
   await page.reload();
   await expect(card.getByRole("heading")).toHaveText("🙏Pray");
 
-  // Any emoji can be typed; an invalid one is refused with a message.
+  // Icons: shuffle picks a curated icon; then choose one by search.
   await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
-  await expect(
-    picker.getByRole("radio", { name: "Prayer", exact: true }),
-  ).toBeChecked();
-  const custom = page.getByLabel("Or type any emoji", { exact: true });
-  await custom.fill("ab");
+  const change = page.getByRole("button", { name: "Change icon", exact: true });
+  await change.click();
+  await picker.getByRole("tab", { name: "Icons" }).click();
+  await picker.getByRole("button", { name: "Random icon" }).click();
+  await expect(change.locator("svg")).toBeVisible();
+  await picker.getByLabel("Filter icons").fill("building mosque");
+  await picker
+    .getByRole("button", { name: "building mosque", exact: true })
+    .click();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "single emoji" }),
-  ).toBeVisible();
-  await custom.fill("🕌");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(card.getByRole("heading")).toHaveText("🕌Pray");
+  await expect(card.getByRole("heading").locator("svg")).toBeVisible();
+  await expect(card.getByRole("heading")).toHaveText("Pray");
   await page.reload();
-  await expect(card.getByRole("heading")).toHaveText("🕌Pray");
+  await expect(card.getByRole("heading").locator("svg")).toBeVisible();
 
-  // Clearing it leaves just the name.
+  // Upload: an image is shrunk to a small stored square; SVG is refused.
   await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
-  await expect(custom).toHaveValue("🕌");
-  await picker.getByRole("radio", { name: "No icon", exact: true }).check();
+  await change.click();
+  await picker.getByRole("tab", { name: "Upload" }).click();
+  const file = picker.locator("input[type=file]");
+  await file.setInputFiles({
+    name: "x.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from("<svg/>"),
+  });
+  await expect(picker.getByRole("alert")).toContainText("PNG, JPEG, WebP");
+  await expect(picker.getByRole("button", { name: "Save" })).toBeDisabled();
+  await file.setInputFiles({
+    name: "me.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await picker.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  const image = card.getByRole("heading").locator("img");
+  await expect(image).toHaveAttribute("src", /^data:image\/(webp|png|jpeg);/);
+  await page.reload();
+  await expect(image).toBeVisible();
+
+  // Emoji shuffle, then Remove clears the icon.
+  await card.getByRole("button", { name: "Edit Pray", exact: true }).click();
+  await change.click();
+  await picker.getByRole("tab", { name: "Emoji" }).click();
+  await picker.getByRole("button", { name: "Random emoji" }).click();
+  await expect(change.locator("img")).toHaveCount(0);
+  await picker.getByRole("button", { name: "Remove" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add icon", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(card.getByRole("heading")).toHaveText("Pray");
+  await expect(card.getByRole("heading").locator("img, svg")).toHaveCount(0);
+});
+
+test("Escape and clicking outside close the icon picker without changing it", async ({
+  context,
+  page,
+}) => {
+  await cloudFixture().attach(context);
+  await start(page);
+  await page.getByRole("button", { name: "New habit", exact: true }).click();
+  const trigger = page.getByRole("button", { name: "Add icon", exact: true });
+  const picker = page.getByRole("dialog", { name: "Choose an icon" });
+  await trigger.click();
+  await expect(picker.getByLabel("Filter emoji")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.getByRole("heading", { name: "New habit" }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(trigger).toBeVisible();
 });

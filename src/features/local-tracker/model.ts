@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import { dailyProgress, progressFraction } from "../../domain/scoring";
+import { isHabitIcon } from "../habit-icons/values";
+export { isSingleEmoji } from "../habit-icons/values";
 
 export const BACKUP_LIMIT = 2_000_000;
 const date = z.string().refine((value) => {
@@ -19,16 +21,7 @@ export const timeZoneSchema = z.string().refine((value) => {
     return false;
   }
 });
-const pictograph = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
-/** True for exactly one emoji as the user sees it (one grapheme), including skin tones, flags and ZWJ sequences. */
-export function isSingleEmoji(value: string) {
-  if (!value || value.length > 32 || !pictograph.test(value)) return false;
-  const graphemes = [
-    ...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(value),
-  ];
-  return graphemes.length === 1;
-}
-const iconSchema = z.string().refine(isSingleEmoji);
+const iconSchema = z.string().refine(isHabitIcon);
 export const habitInputSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),

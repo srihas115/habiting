@@ -1,8 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -17,6 +19,7 @@ import {
   IconCircleCheck,
   IconDownload,
   IconMinus,
+  IconMoodPlus,
   IconPencil,
   IconPlus,
   IconUpload,
@@ -30,7 +33,6 @@ import {
   BACKUP_LIMIT,
   dayView,
   habitInputSchema,
-  isSingleEmoji,
   parseBackup,
   settingsOn,
   shiftDate,
@@ -54,6 +56,7 @@ import {
 import { SignOutButton } from "../auth/auth-buttons";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
+import { HabitIcon } from "../habit-icons/icons";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
@@ -274,33 +277,9 @@ function TimeZoneSettings({
   );
 }
 
-// Common habit emoji. Any other emoji can be typed in the field below them.
-const suggestedIcons = [
-  ["💧", "Water"],
-  ["📚", "Reading"],
-  ["🏃", "Running"],
-  ["🧘", "Meditation"],
-  ["🙏", "Prayer"],
-  ["💪", "Strength"],
-  ["🚶", "Walking"],
-  ["😴", "Sleep"],
-  ["🥗", "Healthy eating"],
-  ["🍎", "Fruit"],
-  ["✍️", "Writing"],
-  ["💻", "Coding"],
-  ["🎸", "Music"],
-  ["🗣️", "Language"],
-  ["🧹", "Cleaning"],
-  ["💊", "Medicine"],
-  ["🪥", "Brushing teeth"],
-  ["🌱", "Growth"],
-  ["☀️", "Morning"],
-  ["📵", "Less phone"],
-  ["💰", "Saving"],
-  ["🎨", "Art"],
-  ["🧠", "Learning"],
-  ["❤️", "Kindness"],
-] as const;
+const IconPicker = dynamic(() => import("../habit-icons/picker"), {
+  ssr: false,
+});
 
 function HabitForm({
   initial,
@@ -315,11 +294,8 @@ function HabitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
-  const [customIcon, setCustomIcon] = useState(
-    initial?.icon && !suggestedIcons.some(([value]) => value === initial.icon)
-      ? initial.icon
-      : "",
-  );
+  const [picking, setPicking] = useState(false);
+  const iconButton = useRef<HTMLButtonElement>(null);
   const [type, setType] = useState<"boolean" | "counter">(
     initial?.trackingType ?? "boolean",
   );
@@ -329,10 +305,6 @@ function HabitForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
-    if (chosen && !isSingleEmoji(chosen)) {
-      setError("Choose a single emoji for the icon, or none.");
-      return;
-    }
     const result = habitInputSchema.safeParse({
       name,
       ...(chosen ? { icon: chosen } : {}),
@@ -352,6 +324,36 @@ function HabitForm({
     <section className={styles.panel} aria-labelledby="habit-form-title">
       <h2 id="habit-form-title">{initial ? "Edit habit" : "New habit"}</h2>
       <form className={styles.form} onSubmit={submit}>
+        <div className={styles.iconField}>
+          <button
+            ref={iconButton}
+            type="button"
+            className={styles.iconTrigger}
+            aria-label={icon ? "Change icon" : "Add icon"}
+            aria-haspopup="dialog"
+            aria-expanded={picking}
+            onClick={() => setPicking((open) => !open)}
+          >
+            {icon ? (
+              <HabitIcon value={icon} size={28} />
+            ) : (
+              <>
+                <IconMoodPlus size={20} stroke={1.75} aria-hidden="true" />
+                <span>Add icon</span>
+              </>
+            )}
+          </button>
+          {picking && (
+            <IconPicker
+              value={icon}
+              onChange={setIcon}
+              onClose={() => {
+                setPicking(false);
+                iconButton.current?.focus();
+              }}
+            />
+          )}
+        </div>
         <label htmlFor="habit-name">Habit name</label>
         <input
           id="habit-name"
@@ -361,53 +363,6 @@ function HabitForm({
           required
           autoFocus
         />
-        <fieldset className={styles.iconPicker}>
-          <legend>Icon (optional)</legend>
-          <div className={styles.iconChoices}>
-            <label className={styles.iconChoice}>
-              <input
-                type="radio"
-                name="habit-icon"
-                checked={!icon}
-                onChange={() => {
-                  setIcon("");
-                  setCustomIcon("");
-                }}
-              />
-              <span aria-hidden="true">—</span>
-              <span className="sr-only">No icon</span>
-            </label>
-            {suggestedIcons.map(([value, label]) => (
-              <label key={value} className={styles.iconChoice}>
-                <input
-                  type="radio"
-                  name="habit-icon"
-                  checked={icon === value}
-                  onChange={() => {
-                    setIcon(value);
-                    setCustomIcon("");
-                  }}
-                />
-                <span aria-hidden="true">{value}</span>
-                <span className="sr-only">{label}</span>
-              </label>
-            ))}
-          </div>
-          <label htmlFor="habit-icon-custom">Or type any emoji</label>
-          <input
-            id="habit-icon-custom"
-            className={styles.iconInput}
-            value={customIcon}
-            onChange={(event) => {
-              setCustomIcon(event.target.value);
-              setIcon(event.target.value);
-            }}
-            maxLength={32}
-            autoComplete="off"
-            inputMode="text"
-            placeholder="🙂"
-          />
-        </fieldset>
         <div className={styles.formColumns}>
           <div>
             <label htmlFor="habit-type">Tracking</label>
@@ -971,12 +926,10 @@ export function CloudTracker({ email }: { email: string }) {
                           <div className={styles.habitInfo}>
                             <h2>
                               {habit.icon && (
-                                <span
+                                <HabitIcon
+                                  value={habit.icon}
                                   className={styles.habitIcon}
-                                  aria-hidden="true"
-                                >
-                                  {habit.icon}
-                                </span>
+                                />
                               )}
                               {habit.name}
                             </h2>
@@ -1144,12 +1097,10 @@ export function CloudTracker({ email }: { email: string }) {
                           <div>
                             <strong>
                               {habit.icon && (
-                                <span
+                                <HabitIcon
+                                  value={habit.icon}
                                   className={styles.habitIcon}
-                                  aria-hidden="true"
-                                >
-                                  {habit.icon}
-                                </span>
+                                />
                               )}
                               {habit.name}
                             </strong>
