@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
 import {
   IconChartBar,
   IconCheck,
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconCircleCheck,
@@ -507,6 +509,101 @@ const IconPicker = dynamic(() => import("../habit-icons/picker"), {
   ssr: false,
 });
 
+const trackingOptions: { value: "boolean" | "counter"; label: string }[] = [
+  { value: "boolean", label: "Checkbox" },
+  { value: "counter", label: "Counter" },
+];
+
+function TrackingSelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: "boolean" | "counter";
+  onChange: (next: "boolean" | "counter") => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [open]);
+
+  const currentLabel =
+    trackingOptions.find((item) => item.value === value)?.label ?? "Checkbox";
+
+  return (
+    <div ref={rootRef} className={styles.selectWrap}>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        className={styles.selectTrigger}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <span>{currentLabel}</span>
+        <IconChevronDown size={16} stroke={1.75} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label="Tracking"
+          className={styles.selectMenu}
+        >
+          {trackingOptions.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={styles.selectOption}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+              >
+                <span className={styles.selectCheck}>
+                  {selected && (
+                    <IconCheck size={16} stroke={2} aria-hidden="true" />
+                  )}
+                </span>
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function HabitForm({
   formId,
   initial,
@@ -596,16 +693,7 @@ function HabitForm({
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>
-          <select
-            id="habit-type"
-            value={type}
-            onChange={(event) =>
-              setType(event.target.value as "boolean" | "counter")
-            }
-          >
-            <option value="boolean">Checkbox</option>
-            <option value="counter">Counter</option>
-          </select>
+          <TrackingSelect id="habit-type" value={type} onChange={setType} />
         </div>
         {type === "counter" && (
           <>

@@ -24,7 +24,8 @@ async function add(page: Page, name: string, target?: number) {
   await page.getByRole("button", { name: "New habit", exact: true }).click();
   await page.getByLabel("Habit name", { exact: true }).fill(name);
   if (target) {
-    await page.getByLabel("Tracking", { exact: true }).selectOption("counter");
+    await page.getByLabel("Tracking", { exact: true }).click();
+    await page.getByRole("option", { name: "Counter" }).click();
     await page.getByLabel("Daily target", { exact: true }).fill(String(target));
     await page.getByLabel("Unit (optional)", { exact: true }).fill("pages");
   }
@@ -337,7 +338,8 @@ test("a checkbox can become a counter from today, keeping today's check as 1", a
   await expect(
     page.getByRole("group", { name: "Start this change" }),
   ).toHaveCount(0);
-  await page.getByLabel("Tracking", { exact: true }).selectOption("counter");
+  await page.getByLabel("Tracking", { exact: true }).click();
+  await page.getByRole("option", { name: "Counter" }).click();
   await page.getByLabel("Daily target", { exact: true }).fill("3");
   const timing = page.getByRole("group", { name: "Start this change" });
   await expect(timing.getByRole("radio", { name: "Today" })).toBeChecked();

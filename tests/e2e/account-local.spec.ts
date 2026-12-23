@@ -14,7 +14,8 @@ async function add(page: Page, counter = false) {
     .getByLabel("Habit name", { exact: true })
     .fill("Account-local synthetic habit");
   if (counter) {
-    await page.getByLabel("Tracking", { exact: true }).selectOption("counter");
+    await page.getByLabel("Tracking", { exact: true }).click();
+    await page.getByRole("option", { name: "Counter" }).click();
     await page.getByLabel("Daily target", { exact: true }).fill("3");
   }
   await page.getByRole("button", { name: "Save habit", exact: true }).click();
