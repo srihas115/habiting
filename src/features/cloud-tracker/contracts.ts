@@ -28,6 +28,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("edit"),
     habitId: z.uuid(),
     input: habitInputSchema,
+    startsToday: z.boolean().optional(),
   }),
   z.strictObject({
     ...dated,

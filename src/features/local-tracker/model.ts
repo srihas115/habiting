@@ -79,7 +79,13 @@ export type TrackerCommand = Dated &
   (
     | { type: "add"; input: HabitInput }
     | { type: "timezone"; timeZone: string }
-    | { type: "edit"; habitId: string; input: HabitInput }
+    | {
+        type: "edit";
+        habitId: string;
+        input: HabitInput;
+        /** Apply type/target/unit changes from today instead of tomorrow. */
+        startsToday?: boolean;
+      }
     | { type: "active"; habitId: string; active: boolean }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
     | {
@@ -229,6 +235,54 @@ function schedule(
     : [...past, { ...next, id: id(), from: tomorrow, until: null }];
 }
 
+/**
+ * Applies new type/target/unit settings from today. Earlier days keep their
+ * settings; today's progress carries over to the new goal, capped at it
+ * (a checked box counts as 1). Any change already scheduled for tomorrow is
+ * replaced by this one.
+ */
+function restartToday(
+  habit: LocalHabit,
+  data: TrackerData,
+  today: string,
+  input: HabitInput,
+  context: Context,
+) {
+  const removed = new Set(
+    habit.settings.filter((item) => item.from >= today).map((item) => item.id),
+  );
+  const past = habit.settings
+    .filter((item) => item.from < today)
+    .map((item) => ({ ...item }));
+  if (past.length) past.at(-1)!.until = today;
+  const next: HabitSettings = {
+    id: context.id(),
+    from: today,
+    until: null,
+    active: true,
+    trackingType: input.trackingType,
+    target: input.target,
+    unit: input.unit,
+  };
+  habit.settings = [...past, next];
+  for (const row of data.progress) {
+    if (row.habitId !== habit.id) continue;
+    if (row.date < today) {
+      if (!removed.has(row.settingsId)) continue;
+      throw new TrackerError(
+        "The device date revisited saved history. Check your clock before changing settings.",
+      );
+    }
+    row.settingsId = next.id;
+    row.count = Math.min(row.count, next.target);
+    row.targetSnapshot = next.target;
+    row.typeSnapshot = next.trackingType;
+    row.unitSnapshot = next.unit;
+    row.version += 1;
+    row.updatedAt = context.now.toISOString();
+  }
+}
+
 /** Local commands use the confirmed zone and re-check the calendar day before every write. */
 export function applyCommand(
   source: TrackerData,
@@ -285,6 +339,30 @@ export function applyCommand(
       // Like the name, the icon is a label rather than a dated setting, so it changes now.
       if (input.icon) habit.icon = input.icon;
       else delete habit.icon;
+      const current = settingsOn(habit, today);
+      if (
+        command.startsToday &&
+        current?.active &&
+        (current.trackingType !== input.trackingType ||
+          current.target !== input.target ||
+          current.unit !== input.unit)
+      ) {
+        restartToday(habit, data, today, input, context);
+        if (!baseline.active)
+          schedule(
+            habit,
+            data,
+            tomorrow,
+            {
+              active: false,
+              trackingType: input.trackingType,
+              target: input.target,
+              unit: input.unit,
+            },
+            context.id,
+          );
+        return validateTracker(data);
+      }
       Object.assign(next, {
         trackingType: input.trackingType,
         target: input.target,

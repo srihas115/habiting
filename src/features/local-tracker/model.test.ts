@@ -421,3 +421,123 @@ describe("habit emoji icons", () => {
     ).toThrow();
   });
 });
+
+describe("edits that start today", () => {
+  const yesterday = "2026-12-20";
+  const earlier = new Date("2026-12-20T18:00:00Z");
+  function edit(
+    data: TrackerData,
+    habitId: string,
+    value: HabitInput,
+    startsToday: boolean,
+  ) {
+    return applyCommand(
+      data,
+      { type: "edit", habitId, input: value, startsToday, expectedToday: day },
+      { now, id },
+    );
+  }
+  const checkbox: HabitInput = {
+    name: "Water",
+    trackingType: "boolean",
+    target: 1,
+    unit: "",
+  };
+  const counter = (target: number): HabitInput => ({
+    name: "Water",
+    trackingType: "counter",
+    target,
+    unit: "glasses",
+  });
+
+  it("switches a checkbox to a counter today, carrying a check over as 1 and keeping yesterday", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      { type: "add", input: checkbox, expectedToday: yesterday },
+      { now: earlier, id },
+    );
+    const habitId = data.habits[0]!.id;
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId,
+        date: yesterday,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: yesterday,
+      },
+      { now: earlier, id },
+    );
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId,
+        date: day,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    data = edit(data, habitId, counter(3), true);
+    const today = dayView(data, day).rows[0]!;
+    expect(today.settings).toMatchObject({
+      trackingType: "counter",
+      target: 3,
+    });
+    expect(today.count).toBe(1);
+    expect(today.fraction).toBeCloseTo(1 / 3);
+    const before = dayView(data, yesterday).rows[0]!;
+    expect(before.settings).toMatchObject({
+      trackingType: "boolean",
+      target: 1,
+    });
+    expect(before.fraction).toBe(1);
+    data = command(data, { type: "delta", habitId, date: day, delta: 1 });
+    expect(dayView(data, day).rows[0]!.count).toBe(2);
+    expect(validateTracker(data)).toEqual(data);
+  });
+
+  it("caps today's count at a lower target and replaces a change scheduled for tomorrow", () => {
+    let data = add(emptyTracker("UTC"), counter(10));
+    const habitId = data.habits[0]!.id;
+    data = increment(data, habitId, 7);
+    data = edit(data, habitId, counter(20), false);
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.target).toBe(20);
+    data = edit(data, habitId, counter(5), true);
+    expect(dayView(data, day).rows[0]!).toMatchObject({
+      count: 5,
+      fraction: 1,
+    });
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.target).toBe(5);
+    expect(data.habits[0]!.settings).toHaveLength(1);
+  });
+
+  it("keeps a pending archive and still defaults to tomorrow without the choice", () => {
+    let data = add(emptyTracker("UTC"), counter(4));
+    const habitId = data.habits[0]!.id;
+    data = applyCommand(
+      data,
+      { type: "active", habitId, active: false, expectedToday: day },
+      { now, id },
+    );
+    data = edit(data, habitId, counter(6), true);
+    expect(settingsOn(data.habits[0]!, day)!.target).toBe(6);
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.active).toBe(false);
+    let later = add(emptyTracker("UTC"), counter(4));
+    later = applyCommand(
+      later,
+      {
+        type: "edit",
+        habitId: later.habits[0]!.id,
+        input: counter(6),
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(settingsOn(later.habits[0]!, day)!.target).toBe(4);
+    expect(settingsOn(later.habits[0]!, "2026-12-22")!.target).toBe(6);
+  });
+});

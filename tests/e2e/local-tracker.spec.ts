@@ -83,6 +83,7 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await expect(score(page)).toHaveText("66.67%");
   await page.getByRole("button", { name: "Edit Water", exact: true }).click();
   await page.getByLabel("Daily target", { exact: true }).fill("6");
+  await page.getByRole("radio", { name: "Tomorrow", exact: true }).check();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(score(page)).toHaveText("66.67%");
   await expect(
@@ -267,3 +268,40 @@ for (const width of [320, 390, 1440]) {
     });
   }
 }
+
+test("a checkbox can become a counter from today, keeping today's check as 1", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await page.getByRole("button", { name: "New habit", exact: true }).click();
+  await page.getByLabel("Habit name", { exact: true }).fill("Water");
+  await page.getByRole("button", { name: "Save habit", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Mark Water complete" }).check();
+  await expect(score(page)).toHaveText("100.00%");
+
+  await page.getByRole("button", { name: "Edit Water", exact: true }).click();
+  // No timing question until the goal itself changes.
+  await expect(
+    page.getByRole("group", { name: "Start this change" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Tracking", { exact: true }).selectOption("counter");
+  await page.getByLabel("Daily target", { exact: true }).fill("3");
+  const timing = page.getByRole("group", { name: "Start this change" });
+  await expect(timing.getByRole("radio", { name: "Today" })).toBeChecked();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Increase Water", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("article", { name: "Water" })).toContainText(
+    "1 / 3",
+  );
+  await expect(score(page)).toHaveText("33.33%");
+  await page
+    .getByRole("button", { name: "Increase Water", exact: true })
+    .click();
+  await expect(score(page)).toHaveText("66.67%");
+  await page.reload();
+  await expect(score(page)).toHaveText("66.67%");
+});

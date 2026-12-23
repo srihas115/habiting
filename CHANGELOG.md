@@ -11,6 +11,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Changed
 
 - The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- Editing a habit's tracking type, target or unit asks whether the change starts **today** or **tomorrow** (default today). From today, the habit switches immediately and today's progress carries over, capped at the new target (a checked box counts as 1); earlier days keep their original goal. Previously such changes always started tomorrow.
 - Checkbox habit cards no longer show "One small step" / "Done for this day"; counters keep their count.
 - The footer and sidebar support links are merged into one Buy Me a Coffee link (GitHub Sponsors removed), and the Progress and Profile pages lose their small eyebrow captions; Profile is titled "Your profile."
 - The home page hero has a **View source code** button linking to the GitHub repository.

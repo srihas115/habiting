@@ -289,12 +289,13 @@ function HabitForm({
 }: {
   initial?: HabitInput;
   pending: boolean;
-  onSave: (input: HabitInput) => Promise<boolean>;
+  onSave: (input: HabitInput, startsToday: boolean) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
   const [picking, setPicking] = useState(false);
+  const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
   const [type, setType] = useState<"boolean" | "counter">(
     initial?.trackingType ?? "boolean",
@@ -302,6 +303,11 @@ function HabitForm({
   const [target, setTarget] = useState(String(initial?.target ?? 1));
   const [unit, setUnit] = useState(initial?.unit ?? "");
   const [error, setError] = useState("");
+  const goalChanged =
+    !!initial &&
+    (initial.trackingType !== type ||
+      (type === "counter" &&
+        (String(initial.target) !== target || initial.unit !== unit)));
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
@@ -318,7 +324,7 @@ function HabitForm({
       );
       return;
     }
-    if (await onSave(result.data)) onCancel();
+    if (await onSave(result.data, goalChanged && startsToday)) onCancel();
   }
   return (
     <section className={styles.panel} aria-labelledby="habit-form-title">
@@ -405,11 +411,41 @@ function HabitForm({
             </>
           )}
         </div>
-        <p className={styles.hint}>
-          {initial
-            ? "Name changes appear now. Target, tracking type and unit changes start tomorrow; earlier progress keeps its original goal."
-            : "Starts today, at zero. Every increment earns its share of progress."}
-        </p>
+        {goalChanged ? (
+          <fieldset className={styles.startChoice}>
+            <legend>Start this change</legend>
+            <label>
+              <input
+                type="radio"
+                name="starts"
+                checked={startsToday}
+                onChange={() => setStartsToday(true)}
+              />
+              Today
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="starts"
+                checked={!startsToday}
+                onChange={() => setStartsToday(false)}
+              />
+              Tomorrow
+            </label>
+            <p className={styles.hint}>
+              {startsToday
+                ? "Today’s progress carries over (a checked box counts as 1). Earlier days keep their goal."
+                : "Today keeps its current goal."}
+            </p>
+          </fieldset>
+        ) : (
+          !initial && (
+            <p className={styles.hint}>
+              Starts today, at zero. Every increment earns its share of
+              progress.
+            </p>
+          )
+        )}
         {error && (
           <p className={styles.error} role="alert">
             {error}
@@ -841,7 +877,7 @@ export function CloudTracker({ email }: { email: string }) {
                     initial={initial}
                     pending={pending}
                     onCancel={() => setEditor(null)}
-                    onSave={(input) =>
+                    onSave={(input, startsToday) =>
                       run(() =>
                         perform(
                           editor === "new"
@@ -850,6 +886,7 @@ export function CloudTracker({ email }: { email: string }) {
                                 type: "edit",
                                 habitId: editor.id,
                                 input,
+                                ...(startsToday ? { startsToday } : {}),
                                 expectedToday: today,
                               },
                         ),

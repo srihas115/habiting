@@ -41,7 +41,7 @@ The supplied Three.js skills and hackathon-tools links are reference material, n
 2. Counters stay between zero and a positive integer target. Boolean target is 1. Decrement/uncheck supports corrections even after completion. Completed habit count is separate from the fractional score.
 3. Regression fixture: `[2/3, 9/10, 1, 0]` gives 64.166666…%; reading one more page gives 66.666666…%, a 2.5-point change.
 4. UTC event times and immutable local calendar dates have different purposes. Use the user's confirmed IANA zone. Switch day records at midnight; do not delete or overwrite yesterday. Never use elapsed 24-hour division as local-day arithmetic.
-5. Version targets, units, tracking types, modes and active intervals, including dates with no progress row. Past targets and archived gaps must remain correct after edits/restores. Next-day target/type/unit edits and archive/restore effectiveness were approved with the foundation plan; implement them in the relevant tracking phase.
+5. Version targets, units, tracking types, modes and active intervals, including dates with no progress row. Past targets and archived gaps must remain correct after edits/restores. Next-day archive/restore effectiveness was approved with the foundation plan. On 2026-12-23 the owner chose a per-edit choice for target/type/unit changes: from today (today's progress carries over, capped at the new target; a checked box counts as 1) or from tomorrow. Earlier days always keep their dated settings.
 6. Automatic quit success is presumed; manual check-ins are confirmed. Today pending does not break yesterday's streak. Missing a complete date breaks consecutiveness without proving relapse. Resets preserve previous periods, bests and earned milestones.
 7. Missing categories, untracked dates, unknown outcomes and zero progress are distinct. Do not fabricate starter history or infer sensitive addiction categories.
 
@@ -91,7 +91,7 @@ Keep product/design requirements in `docs/product`, technical guides in `docs/en
 
 ## Immediate working-model priority
 
-The owner explicitly requested moving usable habit tracking ahead of cloud setup on 2026-12-21. Finish and preserve the browser-local `/habits` slice (MVP-21), then resume managed-auth proof and owned server commands. This is not approval to bypass RLS, apply staging migrations or adopt a final auth provider. Local records remain in `habiting.local-tracker.v1`; do not rename that key, re-bucket dates, discard corrupt data, fabricate history or replace stored data without a validated import and explicit confirmation. Target/type/unit/archive/restore changes start next local day, and old fractions remain tied to their dated settings. Maintain export/restore when changing URLs or transitioning to cloud storage.
+The owner explicitly requested moving usable habit tracking ahead of cloud setup on 2026-12-21. Finish and preserve the browser-local `/habits` slice (MVP-21), then resume managed-auth proof and owned server commands. This is not approval to bypass RLS, apply staging migrations or adopt a final auth provider. Local records remain in `habiting.local-tracker.v1`; do not rename that key, re-bucket dates, discard corrupt data, fabricate history or replace stored data without a validated import and explicit confirmation. Target/type/unit changes start today or tomorrow by the user's choice per edit; archive/restore start next local day; old fractions remain tied to their dated settings. Maintain export/restore when changing URLs or transitioning to cloud storage.
 
 ## Google sign-in
 

@@ -16,22 +16,23 @@ Add Vitest for pure functions; React Testing Library for meaningful interactions
 
 ## Scoring tests
 
-| Input / action                                     | Expected result                                                                               |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| No eligible habits                                 | null score and empty state, no NaN/division by zero                                           |
-| Boolean false / true                               | 0% / 100%; reversible                                                                         |
-| Counter 1/3                                        | underlying fraction 1/3, display 33.33%                                                       |
-| Water 2/3, reading 9/10, gym 1, meditation 0       | 64.166666…%, display 64.17%; one fully completed goal                                         |
-| Increment reading to 10                            | 66.666666…%, display 66.67%; delta 2.5 percentage points; two completed goals                 |
-| Decrement reading back to 9                        | original fraction and completed count restored                                                |
-| Count below zero / above target                    | pure fraction clamps; command prevents invalid persistence                                    |
-| Zero/negative/nonfinite target or noninteger count | validation rejects, never divides invalid values                                              |
-| All complete / partial mixtures                    | score always in [0,100] and equals mean fractions                                             |
-| Repeated increments/decrements                     | recompute from counts, no accumulated rounding drift                                          |
-| Target changes 10 → 20 tomorrow                    | yesterday's 8/10 stays 80%, even on a date without a progress row the correct target is known |
-| Created midmonth / archive gap / restore           | only active dates contribute; no precreation or archived zeros                                |
-| Daily fractions .8,1,.9                            | consistency .9                                                                                |
-| One absent category                                | combined score uses available category, not half its value                                    |
+| Input / action                                     | Expected result                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| No eligible habits                                 | null score and empty state, no NaN/division by zero                                              |
+| Boolean false / true                               | 0% / 100%; reversible                                                                            |
+| Counter 1/3                                        | underlying fraction 1/3, display 33.33%                                                          |
+| Water 2/3, reading 9/10, gym 1, meditation 0       | 64.166666…%, display 64.17%; one fully completed goal                                            |
+| Increment reading to 10                            | 66.666666…%, display 66.67%; delta 2.5 percentage points; two completed goals                    |
+| Decrement reading back to 9                        | original fraction and completed count restored                                                   |
+| Count below zero / above target                    | pure fraction clamps; command prevents invalid persistence                                       |
+| Zero/negative/nonfinite target or noninteger count | validation rejects, never divides invalid values                                                 |
+| All complete / partial mixtures                    | score always in [0,100] and equals mean fractions                                                |
+| Repeated increments/decrements                     | recompute from counts, no accumulated rounding drift                                             |
+| Target changes 10 → 20 tomorrow                    | yesterday's 8/10 stays 80%, even on a date without a progress row the correct target is known    |
+| Checkbox → counter of 3 from today                 | today's check becomes 1/3; yesterday's checked day stays 100%; a lower target caps today's count |
+| Created midmonth / archive gap / restore           | only active dates contribute; no precreation or archived zeros                                   |
+| Daily fractions .8,1,.9                            | consistency .9                                                                                   |
+| One absent category                                | combined score uses available category, not half its value                                       |
 
 Use close-to comparisons for floating values and exact count/date assertions. Add properties: monotonicity within bounds, order independence, equal habit weighting, increment contribution `100/(target*N)`, and reversible progress. Freeze clock and explicitly pass a zone for date tests.
 
