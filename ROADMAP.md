@@ -122,7 +122,17 @@ Advertising, product billing/subscriptions and public launch remain future work.
 - [ ] **EXP-03 — Home screen widgets** · **Deferred** · P3 · L · depends: EXP-01, EXP-02 or EXP-06 for the chosen platform. Define platform support, privacy on shared/locked screens and update budgets first.
 - [ ] **EXP-04 — Additional third-party integrations** · **Deferred** · P3 · L · depends: INT-04, INT-05 and validated demand. Reuse provider contracts; verify permission, privacy and reliability individually.
 - [ ] **EXP-05 — Optional social and accountability features** · **Deferred** · P3 · XL · depends: stable private tracking, GROW-04, explicit product approval. Decide opt-in sharing, visibility, moderation/blocking and deletion before implementation; existing habits/streaks remain private by default.
-- [ ] **EXP-07 — Late frontend redesign** · **Deferred — near the end** · P3 · L · depends: stable core tracking/sync, MVP-14, ENH-08 and actual user feedback. Requested on 2026-12-22 as later polish, with no current need to redesign. Revisit the visual system, layouts and navigation after functional priorities, while preserving account privacy, dated history, accessibility and mobile usability. Keep necessary usability/accessibility fixes in their current milestones; this larger redesign is deliberately the final listed Phase 5 item. Evidence: owner deferral only; no redesign, mockups or component rewrite is started.
+- [ ] **EXP-07 — Late frontend redesign** · **Deferred — near the end** · P3 · L · depends: stable core tracking/sync, MVP-14, ENH-08 and actual user feedback. Requested on 2026-12-22 as later polish, with no current need to redesign. Revisit the visual system, layouts and navigation after functional priorities, while preserving account privacy, dated history, accessibility and mobile usability. Keep necessary usability/accessibility fixes in their current milestones; this larger redesign is deliberately the final listed Phase 5 item. Evidence: owner deferral only; no redesign, mockups or component rewrite is started. Reference links added by the owner on 2026-12-22 (inspiration/reference only — not yet reviewed, approved dependencies, installed tools, or paid subscriptions):
+  - https://github.com/WatermelonCorp/watermelon-platform.git
+  - https://ui.watermelon.sh/
+  - https://motion-primitives.com/
+  - https://manus.im/
+  - https://webcatalog.io/en/apps/haikei
+  - https://styles.refero.design/
+  - https://mobbin.com/
+  - https://www.awwwards.com/
+  - https://www.cosmos.so/
+  - https://60fps.design/
 
 **Exit evidence:** each expansion has a separately reviewed scope and real-device/user validation. No native apps, sharing or widgets are started just to fill a future directory structure.
 
@@ -173,6 +183,7 @@ The five-phase structure supersedes the old numbering. Previously approved found
 
 ## Recent roadmap changes
 
+- 2026-12-22: added 10 owner-supplied reference links to the deferred frontend redesign entry (EXP-07). Reference material only; no review, dependency adoption, paid service or redesign work was started.
 - 2026-12-22: owner confirmed Google sign-in works on the `feat/google-login` Preview and authorized edits to continue cloud sync. Found and fixed (on `fix/supabase-tls-ca`) the Supabase TLS root-CA failure that would have blocked every cloud request; recorded the pending dev Google callback registration. Remote migration, runtime credential and `HABITING_DATABASE_URL` remain owner actions.
 - 2026-12-22: recorded pre-shown editable example habits (MVP-13) and a skippable/replayable click-through tutorial for new accounts (MVP-23). Added later paid Pro account/UI customization (GROW-08/09), owner-generated redeemable Pro codes (GROW-10), and a deferred frontend redesign at the end of Phase 5 (EXP-07). No application feature, billing, code generation or redesign was activated; pricing and access-code policy remain open.
 
