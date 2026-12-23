@@ -85,10 +85,6 @@ export default function Home() {
         <main id="main">
           <section className="hero" aria-labelledby="welcome-heading">
             <div className="hero-copy">
-              <p className="eyebrow">
-                <span className="status-dot" aria-hidden="true" /> Daily habit
-                &amp; quit tracker
-              </p>
               <h1 id="welcome-heading">
                 Small steps.
                 <br />
