@@ -85,6 +85,7 @@ const preferencesSchema = z.strictObject({
   deleteTiming: z.enum(deleteTimings).optional(),
   habitSort: sortPreferenceSchema.optional(),
   quitSort: sortPreferenceSchema.optional(),
+  moveCompletedToBottom: z.boolean().optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -123,7 +124,11 @@ export type TrackerCommand = Dated &
         /** Delete or restore from today instead of tomorrow. */
         startsToday?: boolean;
       }
-    | { type: "preferences"; deleteTiming: DeleteTiming }
+    | {
+        type: "preferences";
+        deleteTiming?: DeleteTiming;
+        moveCompletedToBottom?: boolean;
+      }
     | { type: "sort"; target: "habits" | "quits"; sort: SortPreference }
     | { type: "reorder"; target: "habits" | "quits"; ids: string[] }
     /** Permanently removes every habit and its history; settings stay. */
@@ -413,7 +418,12 @@ export function applyCommand(
   if (command.type === "preferences") {
     data.preferences = preferencesSchema.parse({
       ...data.preferences,
-      deleteTiming: command.deleteTiming,
+      ...(command.deleteTiming !== undefined
+        ? { deleteTiming: command.deleteTiming }
+        : {}),
+      ...(command.moveCompletedToBottom !== undefined
+        ? { moveCompletedToBottom: command.moveCompletedToBottom }
+        : {}),
     });
     return validateTracker(data);
   }

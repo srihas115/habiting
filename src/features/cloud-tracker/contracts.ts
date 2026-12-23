@@ -30,7 +30,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({
     ...dated,
     type: z.literal("preferences"),
-    deleteTiming: z.enum(deleteTimings),
+    deleteTiming: z.enum(deleteTimings).optional(),
+    moveCompletedToBottom: z.boolean().optional(),
   }),
   z.strictObject({
     ...dated,

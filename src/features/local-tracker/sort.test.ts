@@ -165,5 +165,62 @@ describe("habit and quit sorting", () => {
     );
     expect(data.habits.map((h) => h.name)).toEqual(["B", "A"]);
     expect(data.preferences?.habitSort).toEqual({ by: "custom", order: "asc" });
+
+    data = applyCommand(
+      data,
+      {
+        type: "preferences",
+        moveCompletedToBottom: true,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(data.preferences?.moveCompletedToBottom).toBe(true);
+  });
+
+  it("moves completed habits to the bottom while preserving relative order", () => {
+    const rows = [
+      {
+        habit: makeHabit(
+          "11111111-1111-4111-8111-111111111111",
+          "First",
+          "2026-12-20T10:00:00.000Z",
+        ),
+        count: 10,
+        target: 10,
+      },
+      {
+        habit: makeHabit(
+          "22222222-2222-4222-8222-222222222222",
+          "Second",
+          "2026-12-20T11:00:00.000Z",
+        ),
+        count: 3,
+        target: 10,
+      },
+      {
+        habit: makeHabit(
+          "33333333-3333-4333-8333-333333333333",
+          "Third",
+          "2026-12-20T12:00:00.000Z",
+        ),
+        count: 10,
+        target: 10,
+      },
+      {
+        habit: makeHabit(
+          "44444444-4444-4444-8444-444444444444",
+          "Fourth",
+          "2026-12-20T13:00:00.000Z",
+        ),
+        count: 0,
+        target: 10,
+      },
+    ];
+    expect(
+      sortHabits(rows, { by: "custom", order: "asc" }, true).map(
+        (r) => r.habit.name,
+      ),
+    ).toEqual(["Second", "Fourth", "First", "Third"]);
   });
 });

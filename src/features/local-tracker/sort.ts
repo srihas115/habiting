@@ -13,34 +13,55 @@ function applyOrder<T>(items: T[], order: SortPreference["order"]): T[] {
 
 export function sortHabits<
   T extends { habit: LocalHabit; count: number; target: number },
->(rows: T[], sort: SortPreference): T[] {
-  if (sort.by === "custom") return applyOrder(rows, sort.order);
-  const indexed = rows.map((row, index) => ({ row, index }));
-  indexed.sort((a, b) => {
-    let diff: number;
-    if (sort.by === "start") {
-      diff = a.row.habit.createdAt.localeCompare(b.row.habit.createdAt);
-    } else if (sort.by === "progress") {
-      diff =
-        progressFraction({
-          type: "counter",
-          count: a.row.count,
-          target: a.row.target,
-        }) -
-        progressFraction({
-          type: "counter",
-          count: b.row.count,
-          target: b.row.target,
+>(rows: T[], sort: SortPreference, moveCompletedToBottom = false): T[] {
+  let sorted: T[];
+  if (sort.by === "custom") {
+    sorted = applyOrder(rows, sort.order);
+  } else {
+    const indexed = rows.map((row, index) => ({ row, index }));
+    indexed.sort((a, b) => {
+      let diff: number;
+      if (sort.by === "start") {
+        diff = a.row.habit.createdAt.localeCompare(b.row.habit.createdAt);
+      } else if (sort.by === "progress") {
+        diff =
+          progressFraction({
+            type: "counter",
+            count: a.row.count,
+            target: a.row.target,
+          }) -
+          progressFraction({
+            type: "counter",
+            count: b.row.count,
+            target: b.row.target,
+          });
+      } else {
+        diff = a.row.habit.name.localeCompare(b.row.habit.name, undefined, {
+          sensitivity: "base",
         });
+      }
+      if (diff !== 0) return sort.order === "desc" ? -diff : diff;
+      return a.index - b.index;
+    });
+    sorted = indexed.map((entry) => entry.row);
+  }
+  if (!moveCompletedToBottom) return sorted;
+  const incomplete: T[] = [];
+  const complete: T[] = [];
+  for (const row of sorted) {
+    if (
+      progressFraction({
+        type: "counter",
+        count: row.count,
+        target: row.target,
+      }) === 1
+    ) {
+      complete.push(row);
     } else {
-      diff = a.row.habit.name.localeCompare(b.row.habit.name, undefined, {
-        sensitivity: "base",
-      });
+      incomplete.push(row);
     }
-    if (diff !== 0) return sort.order === "desc" ? -diff : diff;
-    return a.index - b.index;
-  });
-  return indexed.map((entry) => entry.row);
+  }
+  return [...incomplete, ...complete];
 }
 
 function quitGoalProgress(

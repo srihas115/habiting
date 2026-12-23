@@ -1300,6 +1300,7 @@ export function CloudTracker({
                           target: row.settings.target,
                         })),
                         habitSort,
+                        data.preferences?.moveCompletedToBottom ?? false,
                       );
                       const orderedIds = sortedRows.map((row) => row.habit.id);
                       return sortedRows.map(
@@ -1647,6 +1648,30 @@ export function CloudTracker({
                       )
                     }
                   />
+                  <section className={styles.panel}>
+                    <div className={styles.choiceList}>
+                      <h2>Habits</h2>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={
+                            data.preferences?.moveCompletedToBottom ?? false
+                          }
+                          disabled={pending}
+                          onChange={(event) =>
+                            void run(() =>
+                              perform({
+                                type: "preferences",
+                                moveCompletedToBottom: event.target.checked,
+                                expectedToday: today,
+                              }),
+                            )
+                          }
+                        />
+                        <span>Move completed habits to the bottom</span>
+                      </label>
+                    </div>
+                  </section>
                   <section
                     className={styles.panel}
                     aria-labelledby="deleted-title"
