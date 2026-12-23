@@ -87,7 +87,11 @@ test("sign-out clears the real Auth.js cookie, locks other tabs, and blocks dire
     page.getByRole("banner").getByRole("button", { name: "Sign out" }),
   ).toHaveCount(0);
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Log out…", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Confirm: Log out" })
+    .getByRole("button", { name: "Sign out", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/login\?signedOut=1/);
   await expect(other).toHaveURL(/\/login\?signedOut=1/);
   expect(

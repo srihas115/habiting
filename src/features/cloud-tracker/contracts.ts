@@ -19,6 +19,7 @@ const day = z.string().refine((value) => {
 const dated = { expectedToday: day };
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...dated, type: z.literal("add"), input: habitInputSchema }),
+  z.strictObject({ ...dated, type: z.literal("clearAll") }),
   z.strictObject({
     ...dated,
     type: z.literal("preferences"),

@@ -639,3 +639,28 @@ describe("deleting and restoring habits", () => {
     ).toThrow();
   });
 });
+
+describe("deleting all habits", () => {
+  it("removes every habit and day but keeps timezone, start time and settings", () => {
+    let data = add(emptyTracker("America/Chicago", now));
+    data = increment(data, data.habits[0]!.id, 2);
+    data = applyCommand(
+      data,
+      { type: "preferences", deleteTiming: "now", expectedToday: day },
+      { now, id },
+    );
+    data = applyCommand(
+      data,
+      { type: "clearAll", expectedToday: day },
+      { now, id },
+    );
+    expect(data.habits).toEqual([]);
+    expect(data.progress).toEqual([]);
+    expect(data).toMatchObject({
+      timeZone: "America/Chicago",
+      createdAt: now.toISOString(),
+      preferences: { deleteTiming: "now" },
+    });
+    expect(dayView(data, day).score).toBeNull();
+  });
+});

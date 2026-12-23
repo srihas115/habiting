@@ -6,6 +6,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- A Danger zone at the bottom of Settings. **Log out** and **Delete all habits** each open a second confirmation. Deleting all habits also requires typing `DELETE`, removes every habit and its history on every device, and keeps the account, timezone and settings. Sign out is now only in the Danger zone.
 - iOS "Add to Home Screen" shows the habiting logo with the "habiting" wordmark and "by srihas" underneath. The artwork is `public/home-screen-icon.svg` (lettering outlined from Geist, SIL OFL), rendered at build time into the 180×180 PNG iOS requires. The suggested Home Screen name is "habiting" instead of a letter tile and the page title.
 
 ### Changed

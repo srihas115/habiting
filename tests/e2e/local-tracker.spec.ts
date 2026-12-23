@@ -386,3 +386,47 @@ test("Settings shows when tracking started and a live stopwatch", async ({
   await page.clock.fastForward("01:05:00");
   await expect(timer).toHaveText(/^1h 5m \d+s$/);
 });
+
+test("the danger zone confirms before logging out or deleting all habits", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await add(page, "Water", 3);
+  await add(page, "Read", 10);
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  const zone = page.getByRole("region", { name: "Danger zone" });
+
+  // Log out needs a second click; Cancel closes it.
+  await zone.getByRole("button", { name: "Log out…" }).click();
+  const logout = zone.getByRole("group", { name: "Confirm: Log out" });
+  await expect(logout.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await logout.getByRole("button", { name: "Cancel" }).click();
+  await expect(logout).toHaveCount(0);
+
+  // Delete all habits only works after typing DELETE exactly.
+  await zone.getByRole("button", { name: "Delete all habits…" }).click();
+  const confirm = zone.getByRole("group", {
+    name: "Confirm: Delete all habits",
+  });
+  await expect(confirm).toContainText("all 2 habits");
+  const go = confirm.getByRole("button", { name: "Delete all habits" });
+  await expect(go).toBeDisabled();
+  await confirm.getByLabel("Type DELETE to confirm").fill("delete");
+  await expect(go).toBeDisabled();
+  await confirm.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await go.click();
+  await expect(confirm).toHaveCount(0);
+  await expect(
+    zone.getByRole("button", { name: "Delete all habits…" }),
+  ).toBeDisabled();
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await expect(score(page)).toHaveText("—");
+  await page.reload();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  // The account itself, and its timezone, remain.
+  await expect(
+    page.getByRole("button", { name: "New habit", exact: true }),
+  ).toBeVisible();
+});

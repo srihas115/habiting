@@ -103,6 +103,8 @@ export type TrackerCommand = Dated &
         startsToday?: boolean;
       }
     | { type: "preferences"; deleteTiming: DeleteTiming }
+    /** Permanently removes every habit and its history; settings stay. */
+    | { type: "clearAll" }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
     | {
         type: "check";
@@ -321,6 +323,11 @@ export function applyCommand(
     throw new TrackerError(
       "A new day has started. Review the date and try again.",
     );
+  if (command.type === "clearAll") {
+    data.habits = [];
+    data.progress = [];
+    return validateTracker(data);
+  }
   if (command.type === "preferences") {
     data.preferences = preferencesSchema.parse({
       deleteTiming: command.deleteTiming,

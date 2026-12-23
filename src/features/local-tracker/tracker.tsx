@@ -213,6 +213,131 @@ function TimeZoneSetup({
   );
 }
 
+type DangerAction = "logout" | "habits";
+/** Irreversible or account-level actions, each behind a second confirmation. */
+function DangerZone({
+  habitCount,
+  pending,
+  onDeleteAll,
+}: {
+  habitCount: number;
+  pending: boolean;
+  onDeleteAll: () => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState<DangerAction | null>(null);
+  const [typed, setTyped] = useState("");
+  function toggle(action: DangerAction) {
+    setTyped("");
+    setOpen(open === action ? null : action);
+  }
+  const rows: [DangerAction, string, string, string][] = [
+    [
+      "logout",
+      "Log out",
+      "Sign out of habiting on this device. Your habits stay in your account.",
+      "Log out…",
+    ],
+    [
+      "habits",
+      "Delete all habits",
+      "Permanently delete every habit and all its history. This cannot be undone.",
+      "Delete all habits…",
+    ],
+  ];
+  return (
+    <section
+      className={`${styles.panel} ${styles.dangerZone}`}
+      aria-labelledby="danger-title"
+    >
+      <h2 id="danger-title">Danger zone</h2>
+      {rows.map(([action, title, description, label]) => (
+        <div key={action} className={styles.dangerRow}>
+          <div className={styles.dangerText}>
+            <h3>{title}</h3>
+            <p className={styles.hint}>{description}</p>
+          </div>
+          <button
+            className={styles.dangerOutline}
+            aria-expanded={open === action}
+            disabled={pending || (action === "habits" && !habitCount)}
+            onClick={() => toggle(action)}
+          >
+            {label}
+          </button>
+          {open === action && (
+            <div
+              className={styles.confirmDelete}
+              role="group"
+              aria-label={`Confirm: ${title}`}
+            >
+              {action === "logout" ? (
+                <>
+                  <p>Log out of habiting on this device?</p>
+                  <div className={styles.actions}>
+                    <SignOutButton />
+                    <button
+                      className={styles.button}
+                      onClick={() => setOpen(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (typed !== "DELETE") return;
+                    void onDeleteAll().then((done) => {
+                      if (done) setOpen(null);
+                    });
+                  }}
+                >
+                  <p>
+                    This permanently deletes{" "}
+                    {habitCount === 1
+                      ? "your 1 habit and its history"
+                      : `all ${habitCount} habits and their history`}
+                    , on every device. Download a backup above first if you
+                    might want them back. Your timezone and settings stay.
+                  </p>
+                  <label htmlFor="confirm-delete-all">
+                    Type DELETE to confirm
+                  </label>
+                  <input
+                    id="confirm-delete-all"
+                    className={styles.confirmInput}
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                  />
+                  <div className={styles.actions}>
+                    <button
+                      className={styles.danger}
+                      disabled={pending || typed !== "DELETE"}
+                    >
+                      Delete all habits
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      onClick={() => setOpen(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** A live "tracking for" stopwatch from when the account started tracking. */
 function TrackingSince({
   since,
@@ -1349,12 +1474,9 @@ export function CloudTracker({ email }: { email: string }) {
                   {since && (
                     <TrackingSince since={since} timeZone={data.timeZone} />
                   )}
-                  <div className={styles.actions}>
-                    <Link className={styles.button} href="/account">
-                      Manage your account
-                    </Link>
-                    <SignOutButton />
-                  </div>
+                  <Link className={styles.button} href="/account">
+                    Manage your account
+                  </Link>
                 </section>
                 <TimeZoneSettings
                   key={data.timeZone}
@@ -1481,6 +1603,15 @@ export function CloudTracker({ email }: { email: string }) {
                   data={data}
                   pending={pending}
                   onReplace={(value) => run(() => replaceWithBackup(value))}
+                />
+                <DangerZone
+                  habitCount={data.habits.length}
+                  pending={pending}
+                  onDeleteAll={() =>
+                    run(() =>
+                      perform({ type: "clearAll", expectedToday: today }),
+                    )
+                  }
                 />
               </section>
             )}

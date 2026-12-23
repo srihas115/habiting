@@ -205,6 +205,71 @@
 .primary:hover {
   background: var(--primary-hover);
 }
+.dangerZone {
+  border-color: var(--danger);
+}
+.dangerZone h2 {
+  color: var(--danger);
+}
+.dangerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.dangerRow:first-of-type {
+  border-top: 0;
+}
+.dangerText {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.dangerText h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.dangerText p {
+  margin: 0;
+}
+.dangerOutline {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dangerOutline:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+.dangerOutline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.form .confirmInput,
+.confirmInput {
+  display: block;
+  width: min(100%, 240px);
+  min-height: 44px;
+  margin: 6px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+.confirmDelete label {
+  font-size: 14px;
+  font-weight: 500;
+}
 .trackingSince {
   margin: 4px 0 16px;
 }
