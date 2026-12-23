@@ -295,10 +295,27 @@ for (const width of [320, 390, 1440]) {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole("tab", { name: "Settings", exact: true }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.getByRole("tab", { name: "Quit", exact: true }).click();
+      await page.getByRole("button", { name: "New quit", exact: true }).click();
+      await page
+        .getByLabel("What are you quitting?")
+        .fill("Late-night scrolling");
+      await page.getByRole("button", { name: "Start quitting" }).click();
+      await expect(
+        page.getByRole("article", { name: "Late-night scrolling" }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.getByRole("tab", { name: "Progress", exact: true }).click();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole("tab", { name: "Habits", exact: true }).focus();
       await page.keyboard.press("ArrowRight");
       await expect(
-        page.getByRole("tab", { name: "Progress", exact: true }),
+        page.getByRole("tab", { name: "Quit", exact: true }),
       ).toHaveAttribute("aria-selected", "true");
     });
   }

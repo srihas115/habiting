@@ -2,6 +2,14 @@ import { z } from "zod";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import { dailyProgress, progressFraction } from "../../domain/scoring";
 import { isHabitIcon } from "../habit-icons/values";
+import {
+  isQuitDeleted,
+  quitInputSchema,
+  quitIsConsistent,
+  quitSchema,
+  type QuitInput,
+  type QuitMode,
+} from "../quit/model";
 export { isSingleEmoji } from "../habit-icons/values";
 
 export const BACKUP_LIMIT = 2_000_000;
@@ -76,6 +84,8 @@ const trackerSchema = z.strictObject({
   preferences: preferencesSchema.optional(),
   habits: z.array(habitSchema).max(200),
   progress: z.array(progressSchema).max(20_000),
+  /** Behaviors being quit (MVP-11). Older trackers do not have it. */
+  quits: z.array(quitSchema).max(200).optional(),
 });
 export type TrackerData = z.infer<typeof trackerSchema>;
 export type LocalHabit = z.infer<typeof habitSchema>;
@@ -108,6 +118,22 @@ export type TrackerCommand = Dated &
     /** Permanently removes deleted habits and every day they were tracked. */
     | { type: "purge"; habitIds: string[] }
     | { type: "delta"; habitId: string; date: string; delta: 1 | -1 }
+    | {
+        type: "quitAdd";
+        input: QuitInput;
+        mode: QuitMode;
+        /** Backdated start for automatic quits; defaults to now. */
+        startedAt?: string;
+      }
+    | { type: "quitEdit"; quitId: string; input: QuitInput }
+    /** Log a slip: the current run ends and a new one starts now. */
+    | { type: "quitReset"; quitId: string }
+    /** Correct an accidental slip logged today. */
+    | { type: "quitUndoReset"; quitId: string; at: string }
+    | { type: "quitCheckin"; quitId: string; date: string; checked: boolean }
+    | { type: "quitDelete"; quitId: string }
+    | { type: "quitRestore"; quitId: string }
+    | { type: "quitPurge"; quitIds: string[] }
     | {
         type: "check";
         habitId: string;
@@ -187,6 +213,12 @@ export function validateTracker(input: unknown): TrackerData {
       }
       versionIds.add(settings.id);
     }
+  }
+  const quitIds = new Set<string>();
+  for (const quit of data.quits ?? []) {
+    if (quitIds.has(quit.id) || !quitIsConsistent(quit))
+      throw new TrackerError("Invalid quit history in backup.");
+    quitIds.add(quit.id);
   }
   const days = new Set<string>();
   for (const entry of data.progress) {
@@ -339,6 +371,16 @@ export function applyCommand(
   if (command.type === "clearAll") {
     data.habits = [];
     data.progress = [];
+    return validateTracker(data);
+  }
+  if (isQuitCommand(command)) {
+    data.quits = applyQuitCommand(
+      data.quits ?? [],
+      command,
+      today,
+      data.timeZone,
+      context,
+    );
     return validateTracker(data);
   }
   if (command.type === "purge") {
@@ -506,4 +548,125 @@ export function applyCommand(
   );
   data.progress.push(row);
   return validateTracker(data);
+}
+
+type QuitCommand = Extract<TrackerCommand, { type: `quit${string}` }>;
+const isQuitCommand = (command: TrackerCommand): command is QuitCommand =>
+  command.type.startsWith("quit");
+function applyQuitCommand(
+  source: NonNullable<TrackerData["quits"]>,
+  command: QuitCommand,
+  today: string,
+  timeZone: string,
+  context: Context,
+) {
+  const quits = source;
+  const order = command;
+  const now = context.now.toISOString();
+  const find = (quitId: string) => {
+    const quit = quits.find((item) => item.id === quitId);
+    if (!quit) throw new TrackerError("That quit no longer exists.");
+    return quit;
+  };
+  const live = (quitId: string) => {
+    const quit = find(quitId);
+    if (isQuitDeleted(quit))
+      throw new TrackerError("Restore this quit before changing it.");
+    return quit;
+  };
+  switch (order.type) {
+    case "quitAdd": {
+      if (quits.length >= 200)
+        throw new TrackerError("You can track up to 200 quits.");
+      const input = quitInputSchema.parse(order.input);
+      if (order.mode === "checkin" && order.startedAt)
+        throw new TrackerError("Daily check-ins start today.");
+      const at = order.startedAt ? new Date(order.startedAt) : context.now;
+      if (
+        !Number.isFinite(at.getTime()) ||
+        at > context.now ||
+        at.getTime() < context.now.getTime() - 100 * 365.25 * 86_400_000
+      )
+        throw new TrackerError("Choose a start time that isn't in the future.");
+      quits.push({
+        id: context.id(),
+        name: input.name,
+        ...(input.icon ? { icon: input.icon } : {}),
+        mode: order.mode,
+        createdAt: now,
+        start: { at: at.toISOString(), date: localDateAt(at, timeZone) },
+        resets: [],
+        checkins: [],
+        deleted: [],
+      });
+      return quits;
+    }
+    case "quitEdit": {
+      const quit = live(order.quitId);
+      const input = quitInputSchema.parse(order.input);
+      quit.name = input.name;
+      if (input.icon) quit.icon = input.icon;
+      else delete quit.icon;
+      return quits;
+    }
+    case "quitReset": {
+      const quit = live(order.quitId);
+      quit.resets.push({ at: now, date: today });
+      return quits;
+    }
+    case "quitUndoReset": {
+      const quit = live(order.quitId);
+      const last = quit.resets.at(-1);
+      if (!last || last.at !== order.at || last.date !== today)
+        throw new TrackerError("Only today's latest slip can be undone.");
+      quit.resets.pop();
+      return quits;
+    }
+    case "quitCheckin": {
+      const quit = live(order.quitId);
+      if (quit.mode !== "checkin")
+        throw new TrackerError("This quit counts up automatically.");
+      const yesterday = shiftDate(today, -1);
+      if (
+        (order.date !== today && order.date !== yesterday) ||
+        order.date < quit.start.date
+      )
+        throw new TrackerError("You can check in for today or yesterday.");
+      const has = quit.checkins.includes(order.date);
+      if (order.checked && !has) {
+        if (quit.resets.some((reset) => reset.date === order.date))
+          throw new TrackerError("A slip is logged for that day.");
+        quit.checkins.push(order.date);
+        quit.checkins.sort();
+      }
+      if (!order.checked && has)
+        quit.checkins = quit.checkins.filter((day) => day !== order.date);
+      return quits;
+    }
+    case "quitDelete": {
+      const quit = live(order.quitId);
+      const last = quit.deleted.at(-1);
+      if (last && last.until === today) last.until = null;
+      else quit.deleted.push({ from: today, until: null });
+      return quits;
+    }
+    case "quitRestore": {
+      const quit = find(order.quitId);
+      const last = quit.deleted.at(-1);
+      if (!last || last.until !== null)
+        throw new TrackerError("This quit isn't deleted.");
+      if (last.from === today) quit.deleted.pop();
+      else last.until = today;
+      return quits;
+    }
+    case "quitPurge": {
+      const ids = new Set(order.quitIds);
+      for (const quitId of ids)
+        if (!isQuitDeleted(find(quitId)))
+          throw new TrackerError(
+            "Delete this quit first; only deleted quits can be removed forever.",
+          );
+      return quits.filter((quit) => !ids.has(quit.id));
+    }
+  }
 }

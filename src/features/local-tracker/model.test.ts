@@ -712,3 +712,118 @@ describe("backup file format", () => {
     expect(parseBackup(file)).toEqual(parseBackup(serializeTracker(data)));
   });
 });
+
+describe("quit commands", () => {
+  const run = (data: TrackerData, value: object, at = now) =>
+    applyCommand(
+      data,
+      { ...value, expectedToday: localDay(at) } as TrackerCommand,
+      { now: at, id },
+    );
+  const localDay = (at: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
+      at,
+    );
+  it("adds automatic and check-in quits, with an optional past start", () => {
+    let data = emptyTracker("America/Chicago", now);
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Vaping" },
+      mode: "automatic",
+      startedAt: "2026-12-01T15:00:00.000Z",
+    });
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Scrolling" },
+      mode: "checkin",
+    });
+    expect(data.quits).toHaveLength(2);
+    expect(data.quits![0].start).toEqual({
+      at: "2026-12-01T15:00:00.000Z",
+      date: "2026-12-01",
+    });
+    expect(data.quits![1].start.date).toBe(day);
+    expect(() =>
+      run(data, {
+        type: "quitAdd",
+        input: { name: "Later" },
+        mode: "automatic",
+        startedAt: "2026-12-22T15:00:00.000Z",
+      }),
+    ).toThrow("isn't in the future");
+    expect(() =>
+      run(data, {
+        type: "quitAdd",
+        input: { name: "Back" },
+        mode: "checkin",
+        startedAt: "2026-12-01T15:00:00.000Z",
+      }),
+    ).toThrow("start today");
+    expect(parseBackup(serializeTracker(data))).toEqual(data);
+  });
+  it("logs slips, undoes only today's latest one, and checks in for today or yesterday", () => {
+    let data = emptyTracker("America/Chicago", now);
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Scrolling" },
+      mode: "checkin",
+    });
+    const quitId = data.quits![0].id;
+    const tomorrow = new Date("2026-12-22T18:00:00Z");
+    data = run(data, { type: "quitCheckin", quitId, date: day, checked: true });
+    data = run(data, { type: "quitCheckin", quitId, date: day, checked: true });
+    expect(data.quits![0].checkins).toEqual([day]);
+    data = run(data, { type: "quitReset", quitId }, tomorrow);
+    const slip = data.quits![0].resets[0];
+    expect(slip).toEqual({ at: tomorrow.toISOString(), date: "2026-12-22" });
+    expect(() =>
+      run(
+        data,
+        { type: "quitCheckin", quitId, date: "2026-12-22", checked: true },
+        tomorrow,
+      ),
+    ).toThrow("slip is logged");
+    data = run(data, { type: "quitUndoReset", quitId, at: slip.at }, tomorrow);
+    expect(data.quits![0].resets).toEqual([]);
+    expect(() =>
+      run(
+        data,
+        { type: "quitCheckin", quitId, date: "2026-12-20", checked: true },
+        tomorrow,
+      ),
+    ).toThrow("today or yesterday");
+    data = run(
+      data,
+      { type: "quitCheckin", quitId, date: day, checked: false },
+      tomorrow,
+    );
+    expect(data.quits![0].checkins).toEqual([]);
+  });
+  it("deletes, restores and permanently removes quits", () => {
+    let data = emptyTracker("America/Chicago", now);
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Vaping" },
+      mode: "automatic",
+    });
+    const quitId = data.quits![0].id;
+    expect(() => run(data, { type: "quitPurge", quitIds: [quitId] })).toThrow(
+      "only deleted quits",
+    );
+    data = run(data, { type: "quitDelete", quitId });
+    expect(() => run(data, { type: "quitReset", quitId })).toThrow("Restore");
+    // Restoring the same day leaves no gap.
+    data = run(data, { type: "quitRestore", quitId });
+    expect(data.quits![0].deleted).toEqual([]);
+    data = run(data, { type: "quitDelete", quitId });
+    const later = new Date("2026-12-24T18:00:00Z");
+    data = run(data, { type: "quitRestore", quitId }, later);
+    expect(data.quits![0].deleted).toEqual([
+      { from: day, until: "2026-12-24" },
+    ]);
+    data = run(data, { type: "quitDelete", quitId }, later);
+    expect(data.quits![0].deleted).toEqual([{ from: day, until: null }]);
+    data = run(data, { type: "quitPurge", quitIds: [quitId] }, later);
+    expect(data.quits).toEqual([]);
+  });
+});

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { nextLocalDate } from "../../domain/dates";
+import { quitInputSchema, quitModes } from "../quit/model";
 import {
   deleteTimings,
   habitInputSchema,
@@ -48,6 +49,44 @@ export const commandSchema = z.discriminatedUnion("type", [
     habitId: z.uuid(),
     active: z.boolean(),
     startsToday: z.boolean().optional(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitAdd"),
+    input: quitInputSchema,
+    mode: z.enum(quitModes),
+    startedAt: z.iso.datetime().optional(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitEdit"),
+    quitId: z.uuid(),
+    input: quitInputSchema,
+  }),
+  z.strictObject({ ...dated, type: z.literal("quitReset"), quitId: z.uuid() }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitUndoReset"),
+    quitId: z.uuid(),
+    at: z.iso.datetime(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitCheckin"),
+    quitId: z.uuid(),
+    date: day,
+    checked: z.boolean(),
+  }),
+  z.strictObject({ ...dated, type: z.literal("quitDelete"), quitId: z.uuid() }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitRestore"),
+    quitId: z.uuid(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitPurge"),
+    quitIds: z.array(z.uuid()).min(1).max(1000),
   }),
   z.strictObject({
     ...dated,

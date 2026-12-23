@@ -81,6 +81,22 @@
   fill: none;
   stroke-width: 4;
 }
+.trackInner,
+.untrackedInner,
+.quitValue {
+  fill: none;
+  stroke-width: 3.5;
+}
+.trackInner {
+  stroke: var(--surface-muted);
+}
+.untrackedInner {
+  stroke: transparent;
+}
+.quitValue {
+  stroke: var(--quit-progress);
+  stroke-linecap: round;
+}
 .track {
   stroke: var(--surface-muted);
 }
@@ -102,7 +118,7 @@
 .day[aria-current="date"] .number {
   display: grid;
   place-items: center;
-  width: 62%;
+  width: 50%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface-muted);
@@ -129,6 +145,7 @@
   gap: 6px;
 }
 .swatchValue,
+.swatchQuit,
 .swatchTrack,
 .swatchUntracked {
   width: 10px;
@@ -137,6 +154,9 @@
 }
 .swatchValue {
   background: var(--primary);
+}
+.swatchQuit {
+  background: var(--quit-progress);
 }
 .swatchTrack {
   background: var(--surface-muted);
@@ -152,6 +172,9 @@
   margin: 20px 0 0;
   padding-top: 20px;
   border-top: 1px solid var(--border);
+}
+.summaryWide {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 .summary div {
   min-width: 0;

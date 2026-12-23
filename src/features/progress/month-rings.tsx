@@ -37,35 +37,70 @@ const longDay = (date: string) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
 
-function describeDay(day: CalendarDay, today: string) {
+function describeDay(day: CalendarDay, today: string, quits: boolean) {
   const name = `${day.date === today ? "Today, " : ""}${longDay(day.date)}`;
-  if (day.score === null) return `${name}: no habits tracked`;
-  return `${name}: ${day.score.toFixed(2)}%, ${day.completed} of ${day.total} complete`;
+  const habits =
+    day.score === null
+      ? "no habits tracked"
+      : `${day.score.toFixed(2)}%, ${day.completed} of ${day.total} complete`;
+  if (!quits) return `${name}: ${habits}`;
+  const quit = day.quitTotal
+    ? `quits ${day.quitOnTrack} of ${day.quitTotal} on track`
+    : "no quits tracked";
+  return `${name}: ${habits}; ${quit}`;
 }
 
-function Ring({ day }: { day: CalendarDay }) {
-  const kind =
-    day.score === null ? "untracked" : day.score === 100 ? "full" : "partial";
+function Arc({
+  score,
+  radius,
+  className,
+}: {
+  score: number | null;
+  radius: number;
+  className: string;
+}) {
+  return score !== null && score > 0 ? (
+    <circle
+      className={className}
+      cx="22"
+      cy="22"
+      r={radius}
+      pathLength="100"
+      // Rounded caps make even 1% visible as a dot.
+      strokeDasharray={`${score} 100`}
+      transform="rotate(-90 22 22)"
+    />
+  ) : null;
+}
+
+/** Outer green ring: habits score. Inner purple ring: quits on track. */
+function Ring({ day, quits }: { day: CalendarDay; quits: boolean }) {
   return (
     <svg className={styles.ring} viewBox="0 0 44 44" aria-hidden="true">
       <circle
-        className={kind === "untracked" ? styles.untracked : styles.track}
+        className={day.score === null ? styles.untracked : styles.track}
         cx="22"
         cy="22"
-        r="19"
+        r="19.5"
         pathLength="100"
       />
-      {day.score !== null && day.score > 0 && (
-        <circle
-          className={styles.value}
-          cx="22"
-          cy="22"
-          r="19"
-          pathLength="100"
-          // Rounded caps make even 1% visible as a dot.
-          strokeDasharray={`${day.score} 100`}
-          transform="rotate(-90 22 22)"
-        />
+      <Arc score={day.score} radius={19.5} className={styles.value} />
+      {quits && (
+        <>
+          <circle
+            className={
+              day.quitScore === null ? styles.untrackedInner : styles.trackInner
+            }
+            cx="22"
+            cy="22"
+            r="14.5"
+          />
+          <Arc
+            score={day.quitScore}
+            radius={14.5}
+            className={styles.quitValue}
+          />
+        </>
       )}
     </svg>
   );
@@ -91,6 +126,7 @@ export function MonthRings({
   const days = monthDays(data, shown, today);
   const byDate = new Map(days.map((day) => [day.date, day]));
   const summary = monthSummary(days);
+  const quits = (data.quits ?? []).length > 0;
   const title = monthName(shown);
   return (
     <section className={styles.calendar} aria-labelledby="month-title">
@@ -142,11 +178,11 @@ export function MonthRings({
                     ) : (
                       <button
                         className={styles.day}
-                        aria-label={describeDay(day, today)}
+                        aria-label={describeDay(day, today, quits)}
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => onOpenDay(date)}
                       >
-                        <Ring day={day} />
+                        <Ring day={day} quits={quits} />
                         <span className={styles.number}>{number}</span>
                       </button>
                     )}
@@ -160,18 +196,24 @@ export function MonthRings({
       <ul className={styles.legend} aria-label="Legend">
         <li>
           <span className={styles.swatchValue} aria-hidden="true" />
-          Progress
+          {quits ? "Habits" : "Progress"}
         </li>
+        {quits && (
+          <li>
+            <span className={styles.swatchQuit} aria-hidden="true" />
+            Quits on track
+          </li>
+        )}
         <li>
           <span className={styles.swatchTrack} aria-hidden="true" />
           Still to do
         </li>
         <li>
           <span className={styles.swatchUntracked} aria-hidden="true" />
-          No habits
+          {quits ? "Not tracked" : "No habits"}
         </li>
       </ul>
-      <dl className={styles.summary}>
+      <dl className={`${styles.summary} ${quits ? styles.summaryWide : ""}`}>
         <div>
           <dt>Average</dt>
           <dd>
@@ -186,6 +228,16 @@ export function MonthRings({
           <dt>Days tracked</dt>
           <dd>{summary.tracked}</dd>
         </div>
+        {quits && (
+          <div>
+            <dt>Quits on track</dt>
+            <dd>
+              {summary.quitAverage === null
+                ? "—"
+                : `${summary.quitAverage.toFixed(2)}%`}
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   );

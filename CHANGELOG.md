@@ -6,6 +6,13 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- **Quit tab** (MVP-11). Track behaviors you want to stop, each counted automatically or by daily check-in:
+  - Automatic quits count up from when you started (which can be earlier than now) and show a live timer.
+  - Daily check-in quits count consecutive days you confirm. You can confirm today or yesterday. A missed day breaks the run but never counts as a slip.
+  - Each card shows the current streak, best, a ring toward the next milestone (1, 3, 7, 14, 21, 30, 45, 60, 90, 180, 365 days) and totals.
+  - **Start again…** confirms in a supportive pop-up and keeps your best, earned milestones and history.
+  - Quits can be edited, deleted (with Undo), restored from **Settings → Deleted quits**, or deleted forever.
+  - The Progress calendar adds an inner purple ring for quits on track, with a monthly "Quits on track" average.
 - **Delete forever** for deleted habits, one at a time or with **Delete all forever** in Settings → Deleted habits. It removes the habit and every day it was tracked on all devices, so past scores no longer include it. Only habits that are already deleted can be removed forever.
 - Deletes and Danger-zone actions now confirm in a pop-up warning (a modal dialog: focus stays inside, Escape or Cancel closes it and returns focus). This covers deleting a habit right away or when asked, Delete forever, Log out and Delete all habits, which still requires typing `DELETE`. A delete scheduled for tomorrow still happens without a prompt and offers Undo.
 - The Progress tab is now a month calendar of score rings (ENH-03), replacing the 14-day list. Each day's ring fills with its score. A day with habits but no progress shows an empty ring, a day with no habits shows a dotted ring, and future days have none. Arrows page back to the month tracking started. Tapping a day opens it in Habits. Below it: the month's average score, full days and days tracked.

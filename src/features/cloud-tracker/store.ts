@@ -49,6 +49,8 @@ function publish(next: Snapshot) {
   for (const listener of listeners) listener();
 }
 export const getSnapshot = () => snapshot;
+/** Server time minus this device's clock, from the last confirmed response. */
+export const serverClockOffset = () => clockOffset;
 export const getServerSnapshot = () => initial;
 export function lockTracker() {
   epoch++;

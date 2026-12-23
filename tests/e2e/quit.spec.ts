@@ -1,0 +1,178 @@
+import { expect, test, type Page } from "@playwright/test";
+import { cloudFixture } from "../fixtures/cloud";
+import { habitAction } from "../fixtures/habit-menu";
+
+test.beforeEach(async ({ context }) => {
+  await cloudFixture().attach(context);
+});
+
+async function setup(page: Page) {
+  await page.goto("/habits");
+  await page
+    .getByLabel("Your timezone", { exact: true })
+    .selectOption("America/Chicago");
+  await page
+    .getByRole("button", { name: "Start tracking", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+}
+async function addQuit(
+  page: Page,
+  name: string,
+  mode: "Automatically" | "Daily check-in",
+  start?: { date: string; time: string },
+) {
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  await page.getByLabel("What are you quitting?").fill(name);
+  await page.getByRole("radio", { name: mode }).check();
+  if (start) {
+    await page.getByRole("radio", { name: "Earlier" }).check();
+    await page.getByLabel("Start date").fill(start.date);
+    await page.getByLabel("Time", { exact: true }).fill(start.time);
+  }
+  await page.getByRole("button", { name: "Start quitting" }).click();
+  await expect(page.getByRole("article", { name })).toBeVisible();
+}
+
+test("an automatic quit counts up, and starting again keeps the best", async ({
+  page,
+}) => {
+  // 12:00 in Chicago.
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await expect(page.getByText("Something you’d like to stop?")).toBeVisible();
+  await addQuit(page, "Vaping", "Automatically", {
+    date: "2026-12-10",
+    time: "09:30",
+  });
+  const card = page.getByRole("article", { name: "Vaping" });
+  await expect(card.getByText("11 days", { exact: true })).toBeVisible();
+  await expect(card.getByRole("timer")).toContainText("11d 2h 30m");
+  await expect(card).toContainText("11 of 14 days to the next milestone");
+  await expect(card).toContainText("Best 11 days");
+  await expect(card).toContainText("3 milestones earned");
+
+  // A future start is refused.
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  await page.getByLabel("What are you quitting?").fill("Later");
+  await page.getByRole("radio", { name: "Earlier" }).check();
+  await page.getByLabel("Start date").fill("2026-12-21");
+  await page.getByLabel("Time", { exact: true }).fill("23:00");
+  await page.getByRole("button", { name: "Start quitting" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "isn't in the future" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await card.getByRole("button", { name: "Start again…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Start again?" });
+  await expect(dialog).toContainText("your best (11 days)");
+  await dialog.getByRole("button", { name: "Start again" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "new streak" }),
+  ).toContainText("A new streak has started.");
+  await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await expect(card).toContainText("Best 11 days");
+  await expect(card).toContainText("3 milestones earned");
+  await expect(card).toContainText("1 slip day");
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await expect(card).toContainText("Best 11 days");
+});
+
+test("a daily check-in quit keeps yesterday's streak while today is pending", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await addQuit(page, "Scrolling", "Daily check-in");
+  const card = page.getByRole("article", { name: "Scrolling" });
+  await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "I stayed on track today" }).click();
+  await expect(card.getByText("1 day", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Undo today’s check-in" }).click();
+  await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "I stayed on track today" }).click();
+
+  // Two days later: the 22nd was missed, the 23rd is pending.
+  await page.clock.setSystemTime(new Date("2026-12-23T18:00:00Z"));
+  await expect(async () => {
+    await page.clock.fastForward(15_001);
+    await expect(card.getByText("Not checked in yet today")).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass();
+  await expect(card.getByText("0 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "Confirm yesterday too" }).click();
+  await expect(card.getByText("2 days", { exact: true })).toBeVisible();
+  await card.getByRole("button", { name: "I stayed on track today" }).click();
+  await expect(card.getByText("3 days", { exact: true })).toBeVisible();
+  await expect(card).toContainText("3 successful days");
+});
+
+test("quits can be deleted with undo, restored and removed forever", async ({
+  page,
+}) => {
+  await setup(page);
+  await addQuit(page, "Gaming", "Automatically");
+  await habitAction(page, "Gaming", "Delete");
+  const dialog = page.getByRole("dialog", { name: "Delete “Gaming”?" });
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("article", { name: "Gaming" })).toHaveCount(0);
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("article", { name: "Gaming" })).toBeVisible();
+
+  await habitAction(page, "Gaming", "Delete");
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  const deleted = page.getByRole("region", { name: "Deleted quits" });
+  await deleted.getByRole("button", { name: "Restore Gaming" }).click();
+  await expect(deleted).toHaveCount(0);
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await habitAction(page, "Gaming", "Delete");
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await deleted.getByRole("button", { name: "Delete Gaming forever" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete “Gaming” forever?" })
+    .getByRole("button", { name: "Delete forever" })
+    .click();
+  await expect(deleted).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("the Progress calendar shows quits as an inner ring", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await addQuit(page, "Vaping", "Automatically", {
+    date: "2026-12-19",
+    time: "08:00",
+  });
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  const calendar = page.getByRole("table");
+  await expect(
+    calendar.getByRole("button", {
+      name: "Saturday, December 19: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Friday, December 18: no habits tracked; no quits tracked",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Quits on track").first()).toBeVisible();
+});
+
+test("reduced motion hides the ticking seconds", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await addQuit(page, "Vaping", "Automatically", {
+    date: "2026-12-20",
+    time: "11:00",
+  });
+  await expect(page.getByRole("timer")).toHaveText("1d 1h 0m");
+});

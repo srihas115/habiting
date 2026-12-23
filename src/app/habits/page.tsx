@@ -22,7 +22,11 @@ export default async function HabitsPage({
   return (
     <CloudTracker
       email={session.user?.email ?? "your Google account"}
-      initialSection={tab === "settings" || tab === "progress" ? tab : "habits"}
+      initialSection={
+        tab === "settings" || tab === "progress" || tab === "quit"
+          ? tab
+          : "habits"
+      }
     />
   );
 }

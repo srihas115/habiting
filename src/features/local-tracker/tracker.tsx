@@ -25,6 +25,8 @@ import {
   IconUpload,
   IconSettings,
   IconTrash,
+  IconFlag,
+  IconRefresh,
   IconArrowBackUp,
   IconX,
 } from "@tabler/icons-react";
@@ -44,6 +46,7 @@ import {
   timeZoneSchema,
   type DeleteTiming,
   type HabitInput,
+  type TrackerCommand,
   type LocalHabit,
   type TrackerData,
 } from "./model";
@@ -51,6 +54,7 @@ import {
   currentBackup,
   getServerSnapshot,
   getSnapshot,
+  serverClockOffset,
   initialise,
   perform,
   localCandidate,
@@ -66,9 +70,11 @@ import { HabitMenu } from "./habit-menu";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
+import { DeletedQuits, QuitTab } from "../quit/quit-tab";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
+  { id: "quit", label: "Quit", Icon: IconFlag },
   { id: "progress", label: "Progress", Icon: IconChartBar },
   { id: "settings", label: "Settings", Icon: IconSettings },
 ] as const;
@@ -795,6 +801,12 @@ function Backups({
   );
 }
 
+export type Notice = {
+  id: number;
+  text: string;
+  icon?: "trash" | "restart";
+  action?: { label: string; onClick: () => void };
+};
 export function CloudTracker({
   email,
   initialSection = "habits",
@@ -815,12 +827,7 @@ export function CloudTracker({
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
   const [saving, setPending] = useState(false);
-  const [notice, setNotice] = useState<{
-    id: number;
-    text: string;
-    undo?: string;
-    restore?: boolean;
-  } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 5000);
@@ -973,6 +980,9 @@ export function CloudTracker({
     (habit) => settingsOn(habit, today)?.active === false,
   );
   const since = trackingSince(data);
+  const act = (command: TrackerCommand) => run(() => perform(command));
+  const notify = (value: Omit<Notice, "id">) =>
+    setNotice({ id: Date.now(), ...value });
   const deleteTiming: DeleteTiming =
     data.preferences?.deleteTiming ?? "tomorrow";
   function remove(habitId: string, startsToday: boolean) {
@@ -993,7 +1003,24 @@ export function CloudTracker({
           text: startsToday
             ? `Deleted “${name}”.`
             : `“${name}” will be deleted tomorrow.`,
-          ...(startsToday ? { restore: true } : { undo: habitId }),
+          action: startsToday
+            ? {
+                label: "Restore in Settings",
+                onClick: () => selectSection("settings"),
+              }
+            : {
+                label: "Undo",
+                // Cancels the scheduled delete; nothing changed today.
+                onClick: () =>
+                  void run(() =>
+                    perform({
+                      type: "active",
+                      habitId,
+                      active: true,
+                      expectedToday: today,
+                    }),
+                  ),
+              },
         });
     });
   }
@@ -1410,6 +1437,16 @@ export function CloudTracker({
                 </div>
               </section>
             )}
+            {section === "quit" && (
+              <QuitTab
+                data={data}
+                today={today}
+                clockOffset={serverClockOffset()}
+                pending={pending}
+                perform={act}
+                notify={notify}
+              />
+            )}
             {section === "progress" && (
               <section
                 role="tabpanel"
@@ -1604,6 +1641,13 @@ export function CloudTracker({
                     <p className={styles.hint}>No deleted habits.</p>
                   )}
                 </section>
+                <DeletedQuits
+                  data={data}
+                  today={today}
+                  pending={pending}
+                  perform={act}
+                  notify={notify}
+                />
                 <Backups
                   cloud={cloud}
                   data={data}
@@ -1741,41 +1785,25 @@ export function CloudTracker({
       <div className={styles.toastRegion} role="status" aria-live="polite">
         {notice && (
           <div key={notice.id} className={styles.toast}>
-            <IconTrash aria-hidden="true" size={18} />
+            {notice.icon === "restart" ? (
+              <IconRefresh aria-hidden="true" size={18} />
+            ) : (
+              <IconTrash aria-hidden="true" size={18} />
+            )}
             <span>
               {notice.text}{" "}
-              {notice.undo ? (
+              {notice.action && (
                 <button
                   className={styles.toastLink}
                   disabled={pending}
                   onClick={() => {
-                    const habitId = notice.undo!;
+                    const action = notice.action!;
                     setNotice(null);
-                    // Cancels the scheduled delete; nothing changed today.
-                    void run(() =>
-                      perform({
-                        type: "active",
-                        habitId,
-                        active: true,
-                        expectedToday: today,
-                      }),
-                    );
+                    action.onClick();
                   }}
                 >
-                  Undo
+                  {notice.action.label}
                 </button>
-              ) : (
-                notice.restore && (
-                  <button
-                    className={styles.toastLink}
-                    onClick={() => {
-                      setNotice(null);
-                      selectSection("settings");
-                    }}
-                  >
-                    Restore in Settings
-                  </button>
-                )
               )}
             </span>
             <button
