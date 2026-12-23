@@ -1141,7 +1141,6 @@ export function CloudTracker({ email }: { email: string }) {
                 className={styles.stack}
               >
                 <div>
-                  <p className={styles.eyebrow}>Little things add up</p>
                   <h1>Your progress.</h1>
                   <p className={styles.muted}>
                     The last 14 calendar days. Missing progress on an eligible
@@ -1185,32 +1184,19 @@ export function CloudTracker({ email }: { email: string }) {
                 className={styles.stack}
               >
                 <div>
-                  <p className={styles.eyebrow}>Your private space</p>
-                  <h1>A home for your habits.</h1>
+                  <h1>Your profile.</h1>
                 </div>
                 <section className={styles.panel}>
                   <h2>Your account</h2>
                   <p>
                     Signed in as {email}.{" "}
                     {cloud
-                      ? "Open this same website and sign in with the same Google account on your phone to see your habits."
-                      : "Your habits stay in this browser for this Google account. Cloud sync is not connected yet."}
+                      ? "Your habits sync to any device signed in with this Google account."
+                      : "Saved only in this browser. Keep a backup before switching devices."}
                   </p>
                   <Link className={styles.button} href="/account">
                     Manage your account
                   </Link>
-                </section>
-                <section className={styles.panel}>
-                  <h2>
-                    {cloud
-                      ? "Your habits, across devices."
-                      : "Your account, on this browser."}
-                  </h2>
-                  <p>
-                    {cloud
-                      ? "Synced to your Google account."
-                      : "Saved only in this browser. Keep a backup before switching devices."}
-                  </p>
                 </section>
                 <TimeZoneSettings
                   key={data.timeZone}

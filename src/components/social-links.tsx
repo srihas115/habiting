@@ -2,7 +2,6 @@ import {
   IconBrandGithub,
   IconBrandLinkedin,
   IconCoffee,
-  IconHeartHandshake,
 } from "@tabler/icons-react";
 
 const links = [
@@ -15,11 +14,6 @@ const links = [
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/srihas115/",
     Icon: IconBrandLinkedin,
-  },
-  {
-    label: "Sponsor on GitHub",
-    href: "https://github.com/sponsors/srihas115",
-    Icon: IconHeartHandshake,
   },
   {
     label: "Buy me a coffee",

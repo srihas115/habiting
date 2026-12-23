@@ -105,7 +105,6 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
   for (const [name, href] of [
     ["GitHub", "https://github.com/srihas115/habiting"],
     ["LinkedIn", "https://www.linkedin.com/in/srihas115/"],
-    ["Sponsor on GitHub", "https://github.com/sponsors/srihas115"],
     ["Buy me a coffee", "https://buymeacoffee.com/srihas"],
   ]) {
     const link = links.getByRole("link", { name, exact: true });
@@ -113,6 +112,7 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
     await expect(link).toHaveAttribute("href", href);
     await expect(link).toHaveAttribute("target", "_blank");
   }
+  await expect(links.getByRole("link")).toHaveCount(3);
 });
 
 test("the top-left logo on the home page links back home", async ({ page }) => {
