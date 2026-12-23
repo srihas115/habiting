@@ -940,12 +940,30 @@ h3 {
 .integration-title {
   padding: 56px 0 32px;
 }
+.integration-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 10px;
+}
 .integration-title h1 {
   font-size: clamp(28px, 3vw, 32px);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  margin: 12px 0 10px;
+  margin: 0;
+}
+.coming-soon-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--foreground-muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 .integration-title > p:last-child {
   color: var(--foreground-muted);
