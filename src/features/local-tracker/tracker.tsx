@@ -933,13 +933,11 @@ export function CloudTracker({ email }: { email: string }) {
                               )}
                               {habit.name}
                             </h2>
-                            <p>
-                              {settings.trackingType === "counter"
-                                ? `${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`
-                                : count
-                                  ? "Done for this day"
-                                  : "One small step"}
-                            </p>
+                            {settings.trackingType === "counter" && (
+                              <p>
+                                {`${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
+                              </p>
+                            )}
                             <progress
                               max={settings.target}
                               value={count}
