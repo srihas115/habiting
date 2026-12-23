@@ -104,9 +104,6 @@ export default function Home() {
                   />
                 </Link>
               </div>
-              <p className="hero-auth-note">
-                Sign in with Google to open your tracker.
-              </p>
               <div className="hero-secondary-links">
                 <a className="header-link" href="#the-idea">
                   How it works{" "}
