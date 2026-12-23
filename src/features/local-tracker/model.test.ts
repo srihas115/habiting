@@ -3,6 +3,7 @@ import {
   applyCommand,
   dayView,
   emptyTracker,
+  isSingleEmoji,
   parseBackup,
   serializeTracker,
   settingsOn,
@@ -366,5 +367,57 @@ describe("account timezone setting", () => {
       { now, id },
     );
     expect(parseBackup(serializeTracker(moved)).timeZone).toBe("UTC");
+  });
+});
+
+describe("habit emoji icons", () => {
+  it("accepts exactly one emoji, including skin tones, flags and ZWJ sequences", () => {
+    for (const ok of ["📚", "🧘🏽", "🇮🇳", "👩‍💻", "❤️", "1️⃣"])
+      expect(isSingleEmoji(ok), ok).toBe(true);
+    for (const bad of ["", "a", "ab", "📚📚", "📚a", " ", "<svg>", "123"])
+      expect(isSingleEmoji(bad), bad).toBe(false);
+  });
+
+  it("is optional, saved on add, changes immediately on edit and can be cleared", () => {
+    let data = add(emptyTracker("America/Chicago"), { ...input(), icon: "📚" });
+    const habitId = data.habits[0]!.id;
+    expect(data.habits[0]!.icon).toBe("📚");
+    const settings = data.habits[0]!.settings;
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: { ...input(), icon: "🧘" },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(data.habits[0]!.icon).toBe("🧘");
+    // An icon change alone does not schedule a new dated setting.
+    expect(data.habits[0]!.settings).toEqual(settings);
+    data = applyCommand(
+      data,
+      { type: "edit", habitId, input: input(), expectedToday: day },
+      { now, id },
+    );
+    expect(data.habits[0]!.icon).toBeUndefined();
+    expect("icon" in data.habits[0]!).toBe(false);
+  });
+
+  it("keeps old data without icons valid and rejects a stored non-emoji icon", () => {
+    const old = add();
+    expect(validateTracker(old).habits[0]!.icon).toBeUndefined();
+    expect(() =>
+      parseBackup(
+        serializeTracker({
+          ...old,
+          habits: [{ ...old.habits[0]!, icon: "not an emoji" }],
+        }),
+      ),
+    ).toThrow();
+    expect(() =>
+      add(emptyTracker("America/Chicago"), { ...input(), icon: "x" }),
+    ).toThrow();
   });
 });

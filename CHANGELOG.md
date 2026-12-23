@@ -11,6 +11,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 ### Changed
 
 - The tracker no longer shows a "Saved to your Google account · email" banner when cloud saving works. The unsynced browser-only label and the save-error notice remain.
+- Habits can have an optional emoji icon: pick from 24 common habit emoji or type any single emoji. It shows beside the habit name and, like the name, changes immediately rather than the next day. Saved data and backups without icons stay valid; anything other than one emoji is rejected.
+- Tracking options read just "Checkbox" and "Counter", and the Profile sync panel is one line.
 - Keyboard and text-field focus rings use the theme green instead of purple in light and dark themes.
 - The "habiting" logo at the top left of the tracker sidebar and home page now links to the home page.
 - The home page footer shows the same GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links in place of the "A little, often." caption, on every screen size.

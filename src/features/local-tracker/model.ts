@@ -19,9 +19,20 @@ export const timeZoneSchema = z.string().refine((value) => {
     return false;
   }
 });
+const pictograph = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
+/** True for exactly one emoji as the user sees it (one grapheme), including skin tones, flags and ZWJ sequences. */
+export function isSingleEmoji(value: string) {
+  if (!value || value.length > 32 || !pictograph.test(value)) return false;
+  const graphemes = [
+    ...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(value),
+  ];
+  return graphemes.length === 1;
+}
+const iconSchema = z.string().refine(isSingleEmoji);
 export const habitInputSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
+    icon: iconSchema.optional(),
     trackingType: z.enum(["boolean", "counter"]),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.string().trim().max(40),
@@ -41,6 +52,7 @@ const settingsSchema = z
 const habitSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(120),
+  icon: iconSchema.optional(),
   createdAt: z.iso.datetime(),
   settings: z.array(settingsSchema).min(1).max(1000),
 });
@@ -247,6 +259,7 @@ export function applyCommand(
     data.habits.push({
       id: context.id(),
       name: input.name,
+      ...(input.icon ? { icon: input.icon } : {}),
       createdAt: context.now.toISOString(),
       settings: [
         {
@@ -276,6 +289,9 @@ export function applyCommand(
     if (command.type === "edit") {
       const input = habitInputSchema.parse(command.input);
       habit.name = input.name;
+      // Like the name, the icon is a label rather than a dated setting, so it changes now.
+      if (input.icon) habit.icon = input.icon;
+      else delete habit.icon;
       Object.assign(next, {
         trackingType: input.trackingType,
         target: input.target,

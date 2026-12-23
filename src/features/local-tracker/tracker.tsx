@@ -30,6 +30,7 @@ import {
   BACKUP_LIMIT,
   dayView,
   habitInputSchema,
+  isSingleEmoji,
   parseBackup,
   settingsOn,
   shiftDate,
@@ -273,6 +274,34 @@ function TimeZoneSettings({
   );
 }
 
+// Common habit emoji. Any other emoji can be typed in the field below them.
+const suggestedIcons = [
+  ["💧", "Water"],
+  ["📚", "Reading"],
+  ["🏃", "Running"],
+  ["🧘", "Meditation"],
+  ["🙏", "Prayer"],
+  ["💪", "Strength"],
+  ["🚶", "Walking"],
+  ["😴", "Sleep"],
+  ["🥗", "Healthy eating"],
+  ["🍎", "Fruit"],
+  ["✍️", "Writing"],
+  ["💻", "Coding"],
+  ["🎸", "Music"],
+  ["🗣️", "Language"],
+  ["🧹", "Cleaning"],
+  ["💊", "Medicine"],
+  ["🪥", "Brushing teeth"],
+  ["🌱", "Growth"],
+  ["☀️", "Morning"],
+  ["📵", "Less phone"],
+  ["💰", "Saving"],
+  ["🎨", "Art"],
+  ["🧠", "Learning"],
+  ["❤️", "Kindness"],
+] as const;
+
 function HabitForm({
   initial,
   pending,
@@ -285,6 +314,12 @@ function HabitForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [customIcon, setCustomIcon] = useState(
+    initial?.icon && !suggestedIcons.some(([value]) => value === initial.icon)
+      ? initial.icon
+      : "",
+  );
   const [type, setType] = useState<"boolean" | "counter">(
     initial?.trackingType ?? "boolean",
   );
@@ -293,8 +328,14 @@ function HabitForm({
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const chosen = icon.trim();
+    if (chosen && !isSingleEmoji(chosen)) {
+      setError("Choose a single emoji for the icon, or none.");
+      return;
+    }
     const result = habitInputSchema.safeParse({
       name,
+      ...(chosen ? { icon: chosen } : {}),
       trackingType: type,
       target: type === "boolean" ? 1 : Number(target),
       unit: type === "boolean" ? "" : unit,
@@ -320,6 +361,53 @@ function HabitForm({
           required
           autoFocus
         />
+        <fieldset className={styles.iconPicker}>
+          <legend>Icon (optional)</legend>
+          <div className={styles.iconChoices}>
+            <label className={styles.iconChoice}>
+              <input
+                type="radio"
+                name="habit-icon"
+                checked={!icon}
+                onChange={() => {
+                  setIcon("");
+                  setCustomIcon("");
+                }}
+              />
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">No icon</span>
+            </label>
+            {suggestedIcons.map(([value, label]) => (
+              <label key={value} className={styles.iconChoice}>
+                <input
+                  type="radio"
+                  name="habit-icon"
+                  checked={icon === value}
+                  onChange={() => {
+                    setIcon(value);
+                    setCustomIcon("");
+                  }}
+                />
+                <span aria-hidden="true">{value}</span>
+                <span className="sr-only">{label}</span>
+              </label>
+            ))}
+          </div>
+          <label htmlFor="habit-icon-custom">Or type any emoji</label>
+          <input
+            id="habit-icon-custom"
+            className={styles.iconInput}
+            value={customIcon}
+            onChange={(event) => {
+              setCustomIcon(event.target.value);
+              setIcon(event.target.value);
+            }}
+            maxLength={32}
+            autoComplete="off"
+            inputMode="text"
+            placeholder="🙂"
+          />
+        </fieldset>
         <div className={styles.formColumns}>
           <div>
             <label htmlFor="habit-type">Tracking</label>
@@ -330,8 +418,8 @@ function HabitForm({
                 setType(event.target.value as "boolean" | "counter")
               }
             >
-              <option value="boolean">Checkbox · once a day</option>
-              <option value="counter">Counter · a little at a time</option>
+              <option value="boolean">Checkbox</option>
+              <option value="counter">Counter</option>
             </select>
           </div>
           {type === "counter" && (
@@ -655,11 +743,16 @@ export function CloudTracker({ email }: { email: string }) {
   );
   const editInput =
     editor && editor !== "new"
-      ? { name: editor.name, ...settingsOn(editor, nextLocalDate(today))! }
+      ? {
+          name: editor.name,
+          icon: editor.icon,
+          ...settingsOn(editor, nextLocalDate(today))!,
+        }
       : undefined;
   const initial: HabitInput | undefined = editInput
     ? {
         name: editInput.name,
+        ...(editInput.icon ? { icon: editInput.icon } : {}),
         trackingType: editInput.trackingType,
         target: editInput.target,
         unit: editInput.unit,
@@ -876,7 +969,17 @@ export function CloudTracker({ email }: { email: string }) {
                           aria-label={habit.name}
                         >
                           <div className={styles.habitInfo}>
-                            <h2>{habit.name}</h2>
+                            <h2>
+                              {habit.icon && (
+                                <span
+                                  className={styles.habitIcon}
+                                  aria-hidden="true"
+                                >
+                                  {habit.icon}
+                                </span>
+                              )}
+                              {habit.name}
+                            </h2>
                             <p>
                               {settings.trackingType === "counter"
                                 ? `${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`
@@ -1039,7 +1142,17 @@ export function CloudTracker({ email }: { email: string }) {
                       return (
                         <div key={habit.id} className={styles.archivedRow}>
                           <div>
-                            <strong>{habit.name}</strong>
+                            <strong>
+                              {habit.icon && (
+                                <span
+                                  className={styles.habitIcon}
+                                  aria-hidden="true"
+                                >
+                                  {habit.icon}
+                                </span>
+                              )}
+                              {habit.name}
+                            </strong>
                             <p className={styles.hint}>
                               {next.active
                                 ? "Restores tomorrow"
@@ -1144,14 +1257,8 @@ export function CloudTracker({ email }: { email: string }) {
                   </h2>
                   <p>
                     {cloud
-                      ? "Your habits are saved to your cloud account and refresh across devices when you return or every 15 seconds while open."
-                      : "History is saved only in this browser and site address, under this Google account. Keep a private backup before changing devices or clearing browser storage."}{" "}
-                    An internet connection is required to verify sign-in before
-                    saving changes.
-                  </p>
-                  <p>
-                    Sign out to lock habits on this browser. Another Google
-                    account has its own separate history.
+                      ? "Synced to your Google account."
+                      : "Saved only in this browser. Keep a backup before switching devices."}
                   </p>
                 </section>
                 <TimeZoneSettings
