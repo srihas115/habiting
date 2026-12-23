@@ -6,6 +6,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- iOS "Add to Home Screen" now shows the habiting logo (a 180×180 Apple touch icon generated at build time from the same mark as the favicon) and suggests the name "habiting" instead of a letter tile and the page title.
+
 - Google-account tracker/API and prepared RLS-scoped PostgreSQL document storage, atomic commands, retry receipts and explicit old-history import. Cloud database activation remains pending; no hosted sync is claimed.
 - Account-separated browser tracking when no database is configured, with fresh session checks before local saves, sign-out/cross-tab locking and validated browser-only backup restoration. Old guest archives remain intact until explicit import.
 

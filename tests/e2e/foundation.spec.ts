@@ -76,3 +76,23 @@ test("unknown routes offer a working way home", async ({ page }) => {
     "Small steps.",
   );
 });
+
+test("iOS Home Screen gets the habiting icon and name, not a letter tile", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.locator('meta[name="apple-mobile-web-app-title"]'),
+  ).toHaveAttribute("content", "habiting");
+  const link = page.locator('link[rel="apple-touch-icon"]');
+  await expect(link).toHaveAttribute("sizes", "180x180");
+  const response = await request.get((await link.getAttribute("href"))!);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const png = await response.body();
+  // PNG signature, then IHDR width/height (big-endian) at bytes 16–23.
+  expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+  expect(png.readUInt32BE(16)).toBe(180);
+  expect(png.readUInt32BE(20)).toBe(180);
+});
