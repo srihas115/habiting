@@ -85,7 +85,6 @@ test("home page footer links to GitHub, LinkedIn and Buy Me a Coffee", async ({
   for (const [name, href] of [
     ["GitHub", "https://github.com/srihas115/habiting"],
     ["LinkedIn", "https://www.linkedin.com/in/srihas115/"],
-    ["Sponsor on GitHub", "https://github.com/sponsors/srihas115"],
     ["Buy me a coffee", "https://buymeacoffee.com/srihas"],
   ]) {
     const link = links.getByRole("link", { name, exact: true });
@@ -104,4 +103,15 @@ test("the home page links to the source code on GitHub", async ({ page }) => {
     "https://github.com/srihas115/habiting",
   );
   await expect(source).toHaveAttribute("target", "_blank");
+});
+
+test("the wordmark reads habiting with a small by srihas byline", async ({
+  page,
+}) => {
+  for (const path of ["/", "/settings/integrations"]) {
+    await page.goto(path);
+    const brand = page.locator("header .brand");
+    await expect(brand.locator(".brand-name")).toHaveText("habiting");
+    await expect(brand.locator(".brand-byline")).toHaveText("by srihas");
+  }
 });

@@ -6,6 +6,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- The "habiting" wordmark on the home and integrations pages has a small lowercase "by srihas" line beneath it. The footer support links are merged into one Buy Me a Coffee link (GitHub Sponsors removed).
 - The home page hero has a **View source code** button linking to the GitHub repository.
 - The home page footer shows small GitHub, LinkedIn, GitHub Sponsors and Buy Me a Coffee links (Tabler icons) in place of the "A little, often." caption, on every screen size.
 
