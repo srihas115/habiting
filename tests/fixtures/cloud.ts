@@ -54,7 +54,14 @@ export function cloudFixture() {
             status: 401,
             json: { error: "Sign in to open your habits." },
           });
-        const now = new Date(await request.frame().evaluate(() => Date.now()));
+        // Use the page clock (tests may fake it). During a reload the frame can
+        // be mid-navigation; the test runner shares this machine's clock.
+        const now = new Date(
+          await request
+            .frame()
+            .evaluate(() => Date.now())
+            .catch(() => Date.now()),
+        );
         if (request.method() === "POST") {
           const mutation = request.postDataJSON() as CloudMutation;
           if (!seen.has(mutation.requestId)) {

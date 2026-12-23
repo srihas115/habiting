@@ -11,7 +11,7 @@ async function setup(page: Page) {
   await page.goto("/habits");
   await page
     .getByLabel("Your timezone", { exact: true })
-    .fill("America/Chicago");
+    .selectOption("America/Chicago");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
@@ -45,7 +45,7 @@ test("tracks counts, corrections and reloads through the cloud transport", async
   await page.getByRole("link", { name: "Start tracking today" }).click();
   await page
     .getByLabel("Your timezone", { exact: true })
-    .fill("America/Chicago");
+    .selectOption("America/Chicago");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();

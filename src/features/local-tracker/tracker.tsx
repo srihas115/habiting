@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  useMemo,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -22,6 +23,7 @@ import {
   IconUser,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
+import { zoneGroups } from "./time-zones";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -113,6 +115,39 @@ function HabitCheck({
   );
 }
 
+/** Native dropdown of every IANA zone, grouped by region with current offsets. */
+function ZoneSelect({
+  id,
+  value,
+  keep,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  keep: readonly string[];
+  onChange: (zone: string) => void;
+}) {
+  const groups = useMemo(() => zoneGroups(keep), [keep]);
+  return (
+    <select
+      id={id}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      required
+    >
+      {groups.map((group) => (
+        <optgroup key={group.region} label={group.region}>
+          {group.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
 function TimeZoneSetup({
   pending,
   onSave,
@@ -122,9 +157,11 @@ function TimeZoneSetup({
   onSave: (zone: string) => void;
   cloud: boolean;
 }) {
-  const [zone, setZone] = useState(
+  const [detected] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
+  const [zone, setZone] = useState(detected);
+  const keep = useMemo(() => [detected], [detected]);
   const [error, setError] = useState("");
   return (
     <section className={styles.panel} aria-labelledby="setup-title">
@@ -147,19 +184,12 @@ function TimeZoneSetup({
         }}
       >
         <label htmlFor="tracker-zone">Your timezone</label>
-        <input
+        <ZoneSelect
           id="tracker-zone"
           value={zone}
-          list="tracker-zones"
-          onChange={(event) => setZone(event.target.value)}
-          required
-          autoComplete="off"
+          keep={keep}
+          onChange={setZone}
         />
-        <datalist id="tracker-zones">
-          {zoneOptions().map((value) => (
-            <option key={value} value={value} />
-          ))}
-        </datalist>
         <p className={styles.hint}>
           We detected this from your device. You only choose it once; change it
           later in Profile if you move.
@@ -173,8 +203,6 @@ function TimeZoneSetup({
   );
 }
 
-const zoneOptions = () => ["UTC", ...Intl.supportedValuesOf("timeZone")];
-
 /** Profile setting: change the account timezone after the one-time setup. */
 function TimeZoneSettings({
   current,
@@ -187,7 +215,11 @@ function TimeZoneSettings({
 }) {
   const [zone, setZone] = useState(current);
   const [error, setError] = useState("");
-  const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [detected] = useState(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+  // Always offer the saved selection and the device zone, even if unlisted.
+  const keep = useMemo(() => [current, detected], [current, detected]);
   return (
     <section className={styles.panel} aria-labelledby="timezone-title">
       <h2 id="timezone-title">Timezone</h2>
@@ -208,19 +240,12 @@ function TimeZoneSettings({
         }}
       >
         <label htmlFor="settings-zone">Account timezone</label>
-        <input
+        <ZoneSelect
           id="settings-zone"
           value={zone}
-          list="settings-zones"
-          onChange={(event) => setZone(event.target.value)}
-          required
-          autoComplete="off"
+          keep={keep}
+          onChange={setZone}
         />
-        <datalist id="settings-zones">
-          {zoneOptions().map((value) => (
-            <option key={value} value={value} />
-          ))}
-        </datalist>
         {detected !== current && detected !== zone && (
           <button
             type="button"
@@ -237,7 +262,7 @@ function TimeZoneSettings({
         {error && <p role="alert">{error}</p>}
         <button
           className={styles.primary}
-          disabled={pending || zone.trim() === current}
+          disabled={pending || zone === current}
         >
           Save timezone
         </button>

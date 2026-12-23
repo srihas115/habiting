@@ -12,7 +12,7 @@ test("the timezone is chosen once at account creation and then lives in Profile"
   await page.goto("/habits");
   await page
     .getByLabel("Your timezone", { exact: true })
-    .fill("America/Chicago");
+    .selectOption("America/Chicago");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
@@ -36,14 +36,17 @@ test("the timezone is chosen once at account creation and then lives in Profile"
   await expect(field).toHaveValue("America/Chicago");
   const save = page.getByRole("button", { name: "Save timezone" });
   await expect(save).toBeDisabled();
-  await field.fill("Not/AZone");
-  await save.click();
+  // A real dropdown: grouped regions with readable, offset-labelled places.
+  expect(await field.evaluate((element) => element.tagName)).toBe("SELECT");
+  for (const region of ["Universal", "America", "Europe", "Asia"])
+    await expect(field.locator(`optgroup[label="${region}"]`)).toHaveCount(1);
   await expect(
-    page.getByRole("alert").filter({ hasText: "valid IANA timezone" }),
-  ).toBeVisible();
+    field.locator('optgroup[label="Asia"] option[value="Asia/Tokyo"]'),
+  ).toHaveText("Tokyo (GMT+9)");
+  expect(await field.locator("option").count()).toBeGreaterThan(300);
   expect(cloud.state()?.timeZone).toBe("America/Chicago");
 
-  await field.fill("Asia/Tokyo");
+  await field.selectOption("Asia/Tokyo");
   await save.click();
   await expect(
     page.getByRole("status").filter({ hasText: "follow" }),
@@ -65,7 +68,8 @@ test("an existing account keeps its saved timezone and is not asked again", asyn
   browser,
 }) => {
   const cloud = cloudFixture();
-  cloud.seed(emptyTracker("Pacific/Auckland"));
+  // A legacy alias that browsers do not list must still be preserved.
+  cloud.seed(emptyTracker("US/Central"));
   const context = await browser.newContext({
     baseURL: "http://127.0.0.1:3000",
     timezoneId: "America/New_York",
@@ -84,7 +88,7 @@ test("an existing account keeps its saved timezone and is not asked again", asyn
     // The device zone differs, but the saved selection is kept until changed.
     await expect(
       page.getByLabel("Account timezone", { exact: true }),
-    ).toHaveValue("Pacific/Auckland");
+    ).toHaveValue("US/Central");
     await page
       .getByRole("button", {
         name: "Use this device’s timezone (America/New_York)",
@@ -93,7 +97,7 @@ test("an existing account keeps its saved timezone and is not asked again", asyn
     await expect(
       page.getByLabel("Account timezone", { exact: true }),
     ).toHaveValue("America/New_York");
-    expect(cloud.state()?.timeZone).toBe("Pacific/Auckland");
+    expect(cloud.state()?.timeZone).toBe("US/Central");
   } finally {
     await context.close();
   }

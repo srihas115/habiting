@@ -19,7 +19,7 @@ test("the same account opens the same progress in independent desktop and phone 
   try {
     const page = await desktop.newPage();
     await page.goto("/habits");
-    await page.getByLabel("Your timezone", { exact: true }).fill("UTC");
+    await page.getByLabel("Your timezone", { exact: true }).selectOption("UTC");
     await page
       .getByRole("button", { name: "Start tracking", exact: true })
       .click();
@@ -57,7 +57,7 @@ test("sign-out clears the real Auth.js cookie, locks other tabs, and blocks dire
   const cloud = cloudFixture();
   await cloud.attach(context);
   await page.goto("/habits");
-  await page.getByLabel("Your timezone", { exact: true }).fill("UTC");
+  await page.getByLabel("Your timezone", { exact: true }).selectOption("UTC");
   await page
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
