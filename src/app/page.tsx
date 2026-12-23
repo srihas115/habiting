@@ -258,7 +258,10 @@ export default function Home() {
           >
             <div className="section-heading">
               <p className="eyebrow">Integrations</p>
-              <h2 id="integrations-heading">Connect your tools</h2>
+              <div className="integration-heading-row">
+                <h2 id="integrations-heading">Connect your tools</h2>
+                <span className="coming-soon-badge">Coming soon!</span>
+              </div>
               <p>
                 Preview upcoming sync adapters for WakaTime, GitHub, Strava, and
                 more.
