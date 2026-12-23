@@ -120,3 +120,14 @@ test("the top-left logo on the home page links back home", async ({ page }) => {
   await page.locator("header .brand").click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("the home page links to the source code on GitHub", async ({ page }) => {
+  await page.goto("/");
+  const source = page.getByRole("link", { name: "View source code" });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/srihas115/habiting",
+  );
+  await expect(source).toHaveAttribute("target", "_blank");
+});
