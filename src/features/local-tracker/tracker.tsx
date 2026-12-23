@@ -899,8 +899,11 @@ export function CloudTracker({
     return (
       <div className={styles.setup}>
         {header(true)}
-        <main id="main">
-          <p role="status">Opening your habits…</p>
+        <main id="main" className={styles.loading}>
+          <div role="status" aria-label="Opening your habits">
+            <span className={styles.spinner} aria-hidden="true" />
+            <span className="sr-only">Opening your habits…</span>
+          </div>
         </main>
       </div>
     );

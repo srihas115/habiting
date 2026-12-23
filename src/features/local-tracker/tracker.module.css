@@ -998,6 +998,25 @@
     padding-inline: 16px;
   }
 }
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 45vh;
+}
+.spinner {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: trackerSpin 0.7s linear infinite;
+}
+@keyframes trackerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sidebarLinks a,
   .button,
@@ -1007,8 +1026,10 @@
   .habit,
   .checkbox,
   .checkbox input,
-  .ringValue {
+  .ringValue,
+  .spinner {
     transition: none;
+    animation: none;
   }
   .toast {
     animation: none;
