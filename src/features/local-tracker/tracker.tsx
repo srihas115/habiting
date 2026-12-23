@@ -23,6 +23,7 @@ import {
   IconUser,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
+import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
@@ -694,11 +695,7 @@ export function CloudTracker({ email }: { email: string }) {
               </button>
             ))}
           </div>
-          <p className={styles.sidebarNote}>
-            A little, often.
-            <br />
-            Make perfection optional.
-          </p>
+          <SocialLinks className={styles.sidebarLinks} />
         </aside>
         <div className={styles.workspace}>
           {header}

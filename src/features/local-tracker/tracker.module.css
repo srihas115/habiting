@@ -25,11 +25,40 @@
   letter-spacing: 0;
   color: var(--foreground-muted);
 }
-.sidebarNote {
-  margin: auto 12px 0;
+.sidebarLinks {
+  margin: auto 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sidebarLinks a {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   color: var(--foreground-muted);
-  font-size: 13px;
-  line-height: 1.8;
+  opacity: 0.6;
+  transition:
+    opacity 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+.sidebarLinks a:hover,
+.sidebarLinks a:focus-visible {
+  opacity: 1;
+  color: var(--foreground);
+  background: var(--surface-muted);
+  transform: translateY(-1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebarLinks a {
+    transition: none;
+  }
+  .sidebarLinks a:hover {
+    transform: none;
+  }
 }
 .nav {
   display: grid;
@@ -481,7 +510,7 @@
     z-index: 5;
   }
   .sidebarBrand,
-  .sidebarNote {
+  .sidebarLinks {
     display: none;
   }
   .nav {

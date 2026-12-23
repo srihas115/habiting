@@ -24,6 +24,16 @@ test("the same account opens the same progress in independent desktop and phone 
       .getByRole("button", { name: "Start tracking", exact: true })
       .click();
     await page.getByRole("button", { name: "New habit", exact: true }).click();
+    const links = page.getByRole("navigation", { name: "Project links" });
+    await expect(
+      links.getByRole("link", { name: "GitHub", exact: true }),
+    ).toHaveAttribute("href", "https://github.com/srihas115/habiting");
+    await expect(
+      links.getByRole("link", { name: "LinkedIn", exact: true }),
+    ).toHaveAttribute("href", "https://www.linkedin.com/in/srihas115/");
+    await expect(
+      links.getByRole("link", { name: "Buy me a coffee", exact: true }),
+    ).toHaveAttribute("href", "https://buymeacoffee.com/srihas");
     // Cloud saving is quiet: no "saved to your account" banner or email.
     await expect(page.getByText(/Saved to your Google account/)).toHaveCount(0);
     await expect(page.getByText(/Cloud sync is not connected/)).toHaveCount(0);
