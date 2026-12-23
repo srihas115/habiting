@@ -568,7 +568,6 @@ test("the old account page opens Settings, which has the account details", async
   await expect(account).toContainText(
     "Signed in with Google as synthetic@example.test.",
   );
-  await expect(account).toContainText("up to 30 days");
   await expect(
     page.getByRole("link", { name: "Manage your account" }),
   ).toHaveCount(0);

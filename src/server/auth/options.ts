@@ -3,7 +3,10 @@ import type { AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import type { AuthConfiguration } from "@/config/auth";
 
-export const SESSION_MAX_AGE = 30 * 86400;
+// 400 days is the maximum cookie Max-Age honored by modern browsers; Auth.js
+// refreshes the sliding session daily while active so users stay signed in.
+export const SESSION_MAX_AGE = 400 * 86400;
+export const SESSION_UPDATE_AGE = 86400;
 
 type GoogleProfileClaims = { email_verified?: unknown };
 
@@ -34,7 +37,12 @@ export function authOptions(config: AuthConfiguration): AuthOptions {
         },
       }),
     ],
-    session: { strategy: "jwt", maxAge: SESSION_MAX_AGE },
+    session: {
+      strategy: "jwt",
+      maxAge: SESSION_MAX_AGE,
+      updateAge: SESSION_UPDATE_AGE,
+    },
+    jwt: { maxAge: SESSION_MAX_AGE },
     pages: { signIn: "/login", error: "/login" },
     callbacks: {
       signIn: ({ account, profile }) =>

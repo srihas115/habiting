@@ -1514,10 +1514,7 @@ export function CloudTracker({
                 <div className={styles.settingsList}>
                   <section className={styles.panel}>
                     <h2>Your account</h2>
-                    <p>
-                      Signed in with Google as {email}. Your login is remembered
-                      in this browser for up to 30 days or until you log out.
-                    </p>
+                    <p>Signed in with Google as {email}.</p>
                     <p>
                       {cloud
                         ? "Your habits sync to any device signed in with this Google account. Use the same account on your phone to open them."

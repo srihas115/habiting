@@ -35,7 +35,12 @@ describe("Google sign-in policy", () => {
       "google",
     ]);
     expect(options.useSecureCookies).toBe(true);
-    expect(options.session).toMatchObject({ strategy: "jwt" });
+    expect(options.session).toMatchObject({
+      strategy: "jwt",
+      maxAge: 400 * 86400,
+      updateAge: 86400,
+    });
+    expect(options.jwt).toMatchObject({ maxAge: 400 * 86400 });
     expect(options.pages).toEqual({ signIn: "/login", error: "/login" });
   });
 
