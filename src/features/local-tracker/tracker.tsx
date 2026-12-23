@@ -1286,7 +1286,7 @@ export function CloudTracker({
   const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
-      <Link className="brand" href="/">
+      <Link className="brand" href="/home">
         <BrandName />
       </Link>
       <div className={styles.actions}>
@@ -1496,7 +1496,7 @@ export function CloudTracker({
       <div className={styles.app}>
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
-            <Link className={styles.sidebarBrand} href="/">
+            <Link className={styles.sidebarBrand} href="/home">
               <BrandName />
             </Link>
             {pinHash && (

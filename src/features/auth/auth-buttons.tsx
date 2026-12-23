@@ -14,9 +14,7 @@ export function GoogleSignInButton() {
       disabled={busy}
       onClick={() => {
         setBusy(true);
-        void signIn("google", { callbackUrl: "/habits" }).catch(() =>
-          setBusy(false),
-        );
+        void signIn("google", { callbackUrl: "/" }).catch(() => setBusy(false));
       }}
     >
       <IconBrandGoogle aria-hidden="true" size={20} />

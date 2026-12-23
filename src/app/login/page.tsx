@@ -30,7 +30,7 @@ export default async function LoginPage({
   const { config, session } = await currentSession();
   if (config && (await headers()).get("host") !== new URL(config.origin).host)
     redirect(`${config.origin}/login`);
-  if (session) redirect("/habits");
+  if (session) redirect("/");
   const query = await searchParams;
   const error =
     typeof query.error === "string"
