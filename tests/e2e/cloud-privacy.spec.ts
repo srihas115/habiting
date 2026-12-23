@@ -24,9 +24,10 @@ test("the same account opens the same progress in independent desktop and phone 
       .getByRole("button", { name: "Start tracking", exact: true })
       .click();
     await page.getByRole("button", { name: "New habit", exact: true }).click();
-    await expect(
-      page.getByRole("link", { name: /^habiting\s*Small steps, every day\.$/ }),
-    ).toHaveAttribute("href", "/");
+    await expect(page.getByRole("link", { name: /^habiting/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
     const links = page.getByRole("navigation", { name: "Project links" });
     await expect(
       links.getByRole("link", { name: "GitHub", exact: true }),

@@ -19,6 +19,7 @@ import {
   IconClock,
   IconUser,
   IconHash,
+  IconX,
   type Icon,
 } from "@tabler/icons-react";
 import {
@@ -28,6 +29,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { emojiGroups } from "./emoji-data";
 import { iconKeywords, keywords } from "./keywords";
@@ -177,6 +179,10 @@ export default function IconPicker({
   const filter = useRef<HTMLInputElement>(null);
   const groups = tab === "icons" ? icons : emoji;
   const shown = useMemo(() => filterGroups(groups, query), [groups, query]);
+  const matchCount = useMemo(
+    () => shown.reduce((total, group) => total + group.items.length, 0),
+    [shown],
+  );
   const kind = tab === "icons" ? "icon" : "emoji";
 
   useEffect(() => {
@@ -186,17 +192,35 @@ export default function IconPicker({
     function outside(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) onClose();
     }
-    function escape(event: KeyboardEvent) {
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.stopPropagation();
         onClose();
+        return;
+      }
+      if (event.key === "Tab" && root.current) {
+        const focusable = [
+          ...root.current.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          ),
+        ].filter((el) => el.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
     document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);
 
@@ -239,17 +263,37 @@ export default function IconPicker({
     ["icons", "Icons"],
     ["upload", "Upload"],
   ];
+  function onTabKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? tabs.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+            tabs.length;
+    const nextTab = tabs[nextIndex]![0];
+    switchTab(nextTab);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`${id}-${nextTab}`)?.focus();
+    });
+  }
   return (
     <div
       ref={root}
       className={styles.picker}
       role="dialog"
+      aria-modal="true"
       aria-label="Choose an icon"
       onPaste={tab === "upload" ? paste : undefined}
     >
       <div className={styles.header}>
         <div role="tablist" aria-label="Icon type" className={styles.tabs}>
-          {tabs.map(([key, label]) => (
+          {tabs.map(([key, label], index) => (
             <button
               key={key}
               type="button"
@@ -257,21 +301,33 @@ export default function IconPicker({
               id={`${id}-${key}`}
               aria-selected={tab === key}
               aria-controls={`${id}-panel`}
+              tabIndex={tab === key ? 0 : -1}
               className={styles.tab}
+              onKeyDown={(event) => onTabKeyDown(event, index)}
               onClick={() => switchTab(key)}
             >
               {label}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className={styles.remove}
-          onClick={() => choose("")}
-          disabled={!value}
-        >
-          Remove
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.remove}
+            onClick={() => choose("")}
+            disabled={!value}
+          >
+            Remove
+          </button>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close icon picker"
+            onClick={onClose}
+          >
+            <IconX size={18} stroke={1.75} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div
         id={`${id}-panel`}
@@ -348,6 +404,13 @@ export default function IconPicker({
               </button>
             </div>
             <div ref={scroller} className={styles.scroller}>
+              <p className="sr-only" aria-live="polite">
+                {query.trim()
+                  ? matchCount === 0
+                    ? `No ${kind === "icon" ? "icons" : "emoji"} match ${query.trim()}.`
+                    : `${matchCount} ${kind === "icon" ? "icons" : "emoji"} shown.`
+                  : ""}
+              </p>
               {shown.length ? (
                 shown.map((group) => (
                   <section

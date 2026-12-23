@@ -25,7 +25,8 @@ Follow [the original specification](docs/product/specification.md) and [product 
 - [Authentication](docs/engineering/authentication.md): evidence, caveats and live proof checklist; provider selection is provisional.
 - [Backend setup](docs/operations/backend-setup.md): owner actions versus agent implementation, environment values and readiness checks.
 - [Testing](docs/engineering/testing.md), [security](docs/engineering/security.md), [development and costs](docs/operations/development.md).
-- [Design guide](docs/product/design.md): Linear-inspired minimalism adapted to habiting, semantic themes and Tabler Icons.
+- [Design system](DESIGN.md): Canonical design tokens, typography, spacing, layout, accessibility (WCAG 2.2 AA), and component rules. All UI changes must follow `DESIGN.md`.
+- [Design guide](docs/product/design.md): Historical design direction notes; superseded by [DESIGN.md](DESIGN.md) for implementation rules.
 
 ## Engineering direction
 

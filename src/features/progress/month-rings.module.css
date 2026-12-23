@@ -22,8 +22,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--foreground);
   cursor: pointer;
@@ -101,7 +101,7 @@
   stroke: var(--surface-muted);
 }
 .untracked {
-  stroke: var(--border);
+  stroke: var(--border-strong);
   stroke-dasharray: 1.5 4;
   stroke-linecap: round;
 }
@@ -163,7 +163,7 @@
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .swatchUntracked {
-  border: 2px dotted var(--border);
+  border: 2px dotted var(--border-strong);
 }
 .summary {
   display: grid;
@@ -191,13 +191,27 @@
 }
 @media (max-width: 600px) {
   .calendar {
-    padding: 16px 12px;
+    padding: var(--space-4) var(--space-3);
   }
   .number,
   .future {
     font-size: 13px;
   }
+  .summary,
+  .summaryWide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .summary dd {
     font-size: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .calendar {
+    padding: var(--space-4) 2px;
+  }
+  .head,
+  .legend,
+  .summary {
+    padding-inline: 10px;
   }
 }

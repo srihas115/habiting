@@ -11,12 +11,14 @@ import styles from "./confirm-dialog.module.css";
 export function ConfirmDialog({
   open,
   title,
+  destructive = false,
   onClose,
   children,
   actions,
 }: {
   open: boolean;
   title: string;
+  destructive?: boolean;
   onClose: () => void;
   children: ReactNode;
   actions: ReactNode;
@@ -43,9 +45,11 @@ export function ConfirmDialog({
     >
       {open && (
         <div className={styles.content}>
-          <div className={styles.icon} aria-hidden="true">
-            <IconAlertTriangle size={22} />
-          </div>
+          {destructive && (
+            <div className={styles.icon} aria-hidden="true">
+              <IconAlertTriangle size={22} stroke={1.75} />
+            </div>
+          )}
           <h2 id={titleId}>{title}</h2>
           <div id={bodyId} className={styles.body}>
             {children}

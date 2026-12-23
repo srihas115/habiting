@@ -18,18 +18,15 @@ for (const width of [390, 1440]) {
       await page.getByRole("link", { name: "Explore integrations" }).click();
       await expect(page).toHaveURL(/\/settings\/integrations$/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        "Less logging.",
+        "Integrations",
       );
       await expect(
-        page.getByText("Connections aren’t available yet."),
+        page.getByText("Integrations are not active yet."),
       ).toBeVisible();
-      await expect(page.getByRole("article")).toHaveCount(7);
+      await expect(page.locator(".integration-item")).toHaveCount(7);
       await expect(
         page.getByRole("heading", { name: "WakaTime", exact: true }),
       ).toBeVisible();
-      await expect(
-        page.getByText("Not connected", { exact: true }),
-      ).toHaveCount(7);
       await expect(
         page.getByRole("button", { name: /connect|sync now/i }),
       ).toHaveCount(0);

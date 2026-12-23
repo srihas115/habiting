@@ -39,9 +39,11 @@ export default async function LoginPage({
   return (
     <AuthShell>
       <div>
-        <p className={styles.eyebrow}>Welcome back</p>
-        <h1>A little progress, together.</h1>
-        <p className={styles.muted}>Sign in with your Google account.</p>
+        <p className={styles.eyebrow}>Sign in</p>
+        <h1>Sign in to habiting</h1>
+        <p className={styles.muted}>
+          Use your Google account to open your tracker.
+        </p>
       </div>
       <section className={styles.card}>
         {error && (

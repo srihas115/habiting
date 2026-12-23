@@ -172,9 +172,7 @@ export function MonthRings({
                 return (
                   <td key={date}>
                     {day.future ? (
-                      <span className={styles.future} aria-hidden="true">
-                        {number}
-                      </span>
+                      <span className={styles.future}>{number}</span>
                     ) : (
                       <button
                         className={styles.day}

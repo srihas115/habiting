@@ -2,12 +2,15 @@ import Link from "next/link";
 import {
   IconArrowDown,
   IconArrowUpRight,
+  IconBook,
   IconBrandGithub,
   IconCheck,
   IconCircleCheck,
+  IconClock,
+  IconDroplet,
   IconLeaf,
+  IconRun,
   IconShieldCheck,
-  IconSparkles,
   IconTrendingUp,
 } from "@tabler/icons-react";
 import { ThemeControl } from "@/components/theme-control";
@@ -19,7 +22,7 @@ import { BrandName } from "@/components/brand-name";
 const example: (HabitProgress & {
   name: string;
   detail: string;
-  symbol: string;
+  Icon: typeof IconDroplet;
 })[] = [
   {
     type: "counter",
@@ -27,7 +30,7 @@ const example: (HabitProgress & {
     count: 2,
     target: 3,
     detail: "bottles",
-    symbol: "◒",
+    Icon: IconDroplet,
   },
   {
     type: "counter",
@@ -35,7 +38,7 @@ const example: (HabitProgress & {
     count: 9,
     target: 10,
     detail: "pages",
-    symbol: "▤",
+    Icon: IconBook,
   },
   {
     type: "boolean",
@@ -43,15 +46,15 @@ const example: (HabitProgress & {
     count: 1,
     target: 1,
     detail: "Done for today",
-    symbol: "↗",
+    Icon: IconRun,
   },
   {
     type: "boolean",
-    name: "A mindful moment",
+    name: "Evening wind-down",
     count: 0,
     target: 1,
-    detail: "Room for a little more",
-    symbol: "✳",
+    detail: "Not logged yet",
+    Icon: IconClock,
   },
 ];
 const score = dailyProgress(example).score!;
@@ -68,14 +71,13 @@ export default function Home() {
               <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
             </span>
             <BrandName />
-            <span className="preview-tag">Preview</span>
           </Link>
           <div className="header-actions">
             <Link className="header-link" href="/login">
               Sign in
             </Link>
-            <a className="header-link" href="#the-idea">
-              The idea <IconArrowUpRight size={15} aria-hidden="true" />
+            <a className="header-link header-anchor" href="#the-idea">
+              How it works <IconArrowDown size={15} aria-hidden="true" />
             </a>
             <ThemeControl />
           </div>
@@ -84,7 +86,8 @@ export default function Home() {
           <section className="hero" aria-labelledby="welcome-heading">
             <div className="hero-copy">
               <p className="eyebrow">
-                <span className="status-dot" /> A little better, every day
+                <span className="status-dot" aria-hidden="true" /> Daily habit
+                &amp; quit tracker
               </p>
               <h1 id="welcome-heading">
                 Small steps.
@@ -92,8 +95,8 @@ export default function Home() {
                 <span>Lasting habits.</span>
               </h1>
               <p className="hero-description">
-                A calmer space to build good habits, leave old ones behind, and
-                see how far the little things take you.
+                Track daily habits, log quits without streak guilt, and view
+                your monthly progress.
               </p>
               <div className="hero-actions">
                 <Link className="primary-link" href="/habits">
@@ -104,28 +107,31 @@ export default function Home() {
                     aria-hidden="true"
                   />
                 </Link>
+              </div>
+              <p className="hero-auth-note">
+                Sign in with Google to open your tracker.
+              </p>
+              <div className="hero-secondary-links">
+                <a className="header-link" href="#the-idea">
+                  How it works{" "}
+                  <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
+                </a>
                 <a
-                  className="secondary-link"
+                  className="header-link"
                   href="https://github.com/srihas115/habiting"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <IconBrandGithub size={18} stroke={1.75} aria-hidden="true" />
+                  <IconBrandGithub size={17} stroke={1.75} aria-hidden="true" />
                   View source code
                 </a>
               </div>
-              <a className="header-link" href="#the-idea">
-                Discover habiting{" "}
-                <IconArrowDown size={18} stroke={1.75} aria-hidden="true" />
-              </a>
-              <p className="hero-note">Progress over perfection. Always.</p>
             </div>
-            <div
-              className="day-preview"
-              aria-label="Illustrative daily progress example"
-            >
+            <section className="day-preview" aria-labelledby="preview-heading">
               <div className="preview-heading">
-                <span className="eyebrow">A glimpse of your day</span>
+                <span className="eyebrow" id="preview-heading">
+                  A glimpse of your day
+                </span>
                 <span className="sample-label">Example · not saved</span>
               </div>
               <div className="progress-summary">
@@ -135,7 +141,7 @@ export default function Home() {
                     <span>%</span>
                   </p>
                   <p className="score-caption">
-                    of your daily goals, one step at a time
+                    equal average across 4 habits (25% each)
                   </p>
                 </div>
                 <svg
@@ -170,7 +176,7 @@ export default function Home() {
                     key={habit.name}
                   >
                     <span className="habit-symbol" aria-hidden="true">
-                      {habit.symbol}
+                      <habit.Icon size={18} stroke={1.75} aria-hidden="true" />
                     </span>
                     <div className="habit-label">
                       <span>{habit.name}</span>
@@ -197,10 +203,9 @@ export default function Home() {
                 ))}
               </div>
               <div className="preview-footer">
-                <IconSparkles size={16} stroke={1.75} aria-hidden="true" />
                 <span>One more page is another 2.5%.</span>
               </div>
-            </div>
+            </section>
           </section>
           <section
             className="principles-section"
@@ -208,62 +213,86 @@ export default function Home() {
             aria-labelledby="idea-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Made for real life</p>
-              <h2 id="idea-heading">Better feels different for everyone.</h2>
+              <p className="eyebrow">How it works</p>
+              <h2 id="idea-heading">Built for consistency</h2>
               <p>
-                Start small. Find your rhythm. Begin again whenever you need.
+                Track partial progress, reset quits without losing history, and
+                review your month at a glance.
               </p>
             </div>
             <div className="principles-grid">
               <article>
-                <span className="principle-icon">
-                  <IconCircleCheck size={23} stroke={1.6} aria-hidden="true" />
-                </span>
-                <h3>Build something good.</h3>
-                <p>
-                  A page read. A glass of water. A moment to breathe. Every part
-                  of a goal deserves a little credit.
-                </p>
-                <span className="principle-label">Daily habits</span>
-              </article>
-              <article>
-                <span className="principle-icon quit">
-                  <IconShieldCheck size={23} stroke={1.6} aria-hidden="true" />
-                </span>
-                <h3>Make room for change.</h3>
-                <p>
-                  Leave an old habit behind at your own pace. A fresh start
-                  never erases the progress you’ve made.
-                </p>
                 <span className="principle-label">
-                  Supportive quit tracking
+                  <IconCircleCheck
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  Daily habits
                 </span>
+                <h3>Credit for partial progress</h3>
+                <p>
+                  Log counters or simple checkboxes. Every increment counts
+                  toward your daily completion score.
+                </p>
               </article>
               <article>
-                <span className="principle-icon neutral">
-                  <IconTrendingUp size={23} stroke={1.6} aria-hidden="true" />
+                <span className="principle-label quit">
+                  <IconShieldCheck
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  Quit tracking
                 </span>
-                <h3>See the bigger picture.</h3>
+                <h3>Reset without erasing history</h3>
                 <p>
-                  Some days are fuller than others. Notice the consistency that
-                  grows between the perfect ones.
+                  Track time since your last slip and log a reset anytime
+                  without wiping your past progress.
                 </p>
-                <span className="principle-label">Meaningful progress</span>
+              </article>
+              <article>
+                <span className="principle-label neutral">
+                  <IconTrendingUp
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  Monthly progress
+                </span>
+                <h3>See the full month</h3>
+                <p>
+                  Dual-ring calendar views show daily habit completion alongside
+                  quit milestones at a glance.
+                </p>
               </article>
             </div>
           </section>
-          <aside className="foundation-note" aria-label="Preview availability">
-            <span className="status-dot" />
-            <p>
-              <strong>Your own space for small steps.</strong> Sign in with
-              Google to open your habits. Cloud tracking needs a connected
-              account database; the example above is not your saved activity.
-            </p>
+          <aside
+            className="foundation-note"
+            aria-label="Account and integrations"
+          >
+            <span className="status-dot" aria-hidden="true" />
+            <div className="foundation-note-body">
+              <p>
+                <strong>Your own tracker.</strong> Sign in with Google to save
+                your habits and sync across devices. The example above is sample
+                data.
+              </p>
+              <div className="foundation-note-actions">
+                <Link
+                  className="integration-entry"
+                  href="/settings/integrations"
+                >
+                  Explore integrations{" "}
+                  <IconArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </aside>
-          <Link className="integration-entry" href="/settings/integrations">
-            Explore integrations{" "}
-            <IconArrowUpRight size={16} aria-hidden="true" />
-          </Link>
         </main>
         <footer className="site-footer">
           <span>{brand.name}</span>

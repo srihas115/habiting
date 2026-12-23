@@ -1,6 +1,6 @@
 # habiting agent entry point
 
-Read [CLAUDE.md](CLAUDE.md) for shared project guidance, then inspect [ROADMAP.md](ROADMAP.md) and the working tree for current status. Follow the current user's instructions and recorded phase approvals. Keep shared guidance in CLAUDE.md so different coding agents do not maintain divergent project rules.
+Read [CLAUDE.md](CLAUDE.md) for shared project guidance and [DESIGN.md](DESIGN.md) for the canonical design system (tokens, typography, layout, accessibility, and component rules), then inspect [ROADMAP.md](ROADMAP.md) and the working tree for current status. Follow the current user's instructions and recorded phase approvals. Keep shared guidance in CLAUDE.md so different coding agents do not maintain divergent project rules.
 
 ## Documentation contract
 

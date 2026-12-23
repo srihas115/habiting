@@ -2,11 +2,11 @@
 
 import {
   IconCheck,
-  IconFlag,
   IconMoodPlus,
   IconPencil,
   IconPlus,
   IconRefresh,
+  IconShieldCheck,
   IconTrash,
 } from "@tabler/icons-react";
 import dynamic from "next/dynamic";
@@ -335,11 +335,12 @@ function QuitCard({
   today: string;
   clockOffset: number;
   pending: boolean;
-  onEdit: () => void;
+  onEdit: (trigger: HTMLElement | null) => void;
   onDelete: () => void;
   onStartAgain: () => void;
   perform: Perform;
 }) {
+  const cardRef = useRef<HTMLElement>(null);
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
   const next = nextMilestone(days);
@@ -357,7 +358,7 @@ function QuitCard({
       expectedToday: today,
     });
   return (
-    <article className={styles.card} aria-label={quit.name}>
+    <article ref={cardRef} className={styles.card} aria-label={quit.name}>
       <div className={styles.cardHead}>
         <h2>
           {quit.icon && (
@@ -365,7 +366,7 @@ function QuitCard({
           )}
           {quit.name}
         </h2>
-        <span className={styles.badge}>
+        <span className={styles.mode}>
           {quit.mode === "automatic" ? "Automatic" : "Daily check-in"}
         </span>
         <HabitMenu
@@ -375,7 +376,12 @@ function QuitCard({
             {
               label: "Edit",
               icon: <IconPencil size={18} aria-hidden="true" />,
-              onSelect: onEdit,
+              onSelect: () =>
+                onEdit(
+                  cardRef.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-haspopup="menu"]',
+                  ) ?? null,
+                ),
             },
             {
               label: "Delete",
@@ -478,6 +484,27 @@ export function QuitTab({
   const [editor, setEditor] = useState<"new" | Quit | null>(null);
   const [restart, setRestart] = useState<Quit | null>(null);
   const [remove, setRemove] = useState<Quit | null>(null);
+  const newQuitRef = useRef<HTMLButtonElement>(null);
+  const emptyNewRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const wasEditing = useRef(false);
+
+  useEffect(() => {
+    if (editor) {
+      wasEditing.current = true;
+      return;
+    }
+    if (!wasEditing.current) return;
+    wasEditing.current = false;
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (target && target.isConnected) {
+      target.focus();
+    } else {
+      newQuitRef.current?.focus();
+    }
+  }, [editor]);
+
   const quits = (data.quits ?? []).filter((quit) => !isQuitDeleted(quit));
   return (
     <section
@@ -487,10 +514,14 @@ export function QuitTab({
       className={base.stack}
     >
       <div className={base.titleRow}>
-        <h1>Your quits.</h1>
+        <h1>Quits</h1>
         <button
+          ref={newQuitRef}
           className={base.primary}
-          onClick={() => setEditor("new")}
+          onClick={() => {
+            returnFocusRef.current = newQuitRef.current;
+            setEditor("new");
+          }}
           disabled={pending}
         >
           <IconPlus size={19} aria-hidden="true" />
@@ -531,22 +562,29 @@ export function QuitTab({
           clockOffset={clockOffset}
           pending={pending}
           perform={perform}
-          onEdit={() => setEditor(quit)}
+          onEdit={(trigger) => {
+            returnFocusRef.current = trigger;
+            setEditor(quit);
+          }}
           onDelete={() => setRemove(quit)}
           onStartAgain={() => setRestart(quit)}
         />
       ))}
       {!quits.length && !editor && (
         <div className={base.empty}>
-          <IconFlag size={32} stroke={1.5} aria-hidden="true" />
+          <IconShieldCheck size={32} stroke={1.5} aria-hidden="true" />
           <h2>Something you’d like to stop?</h2>
           <p>
             Track a behavior you want to quit. Your streak, best and milestones
             stay private, and a slip never erases them.
           </p>
           <button
+            ref={emptyNewRef}
             className={base.primary}
-            onClick={() => setEditor("new")}
+            onClick={() => {
+              returnFocusRef.current = emptyNewRef.current;
+              setEditor("new");
+            }}
             disabled={pending}
           >
             <IconPlus size={19} aria-hidden="true" />
