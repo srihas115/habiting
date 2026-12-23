@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import {
   useEffect,
   useId,
@@ -680,6 +681,41 @@ function PinLockSetting({
   );
 }
 
+function AppearanceSetting() {
+  const { theme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    useMemo(() => () => () => {}, []),
+    () => true,
+    () => false,
+  );
+  const current = mounted ? (theme ?? "system") : "system";
+  const options: ["light" | "dark" | "system", string][] = [
+    ["light", "Light"],
+    ["dark", "Dark"],
+    ["system", "System"],
+  ];
+  return (
+    <section className={styles.panel}>
+      <fieldset className={styles.choiceList}>
+        <legend>
+          <h2>Appearance</h2>
+        </legend>
+        {options.map(([key, label]) => (
+          <label key={key}>
+            <input
+              type="radio"
+              name="appearance-theme"
+              checked={current === key}
+              onChange={() => setTheme(key)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </fieldset>
+    </section>
+  );
+}
+
 function DeleteTimingSetting({
   value,
   pending,
@@ -1265,8 +1301,12 @@ export function CloudTracker({
             <IconLock size={18} stroke={1.75} aria-hidden="true" />
           </button>
         )}
-        <ThemeControl />
-        {signOut && <SignOutButton />}
+        {signOut && (
+          <>
+            <ThemeControl />
+            <SignOutButton />
+          </>
+        )}
       </div>
     </header>
   );
@@ -1459,20 +1499,17 @@ export function CloudTracker({
             <Link className={styles.sidebarBrand} href="/">
               <BrandName />
             </Link>
-            <div className={styles.topActions}>
-              {pinHash && (
-                <button
-                  type="button"
-                  className={styles.lockButton}
-                  aria-label="Lock habits"
-                  title="Lock habits"
-                  onClick={() => setUnlockedPinHash(null)}
-                >
-                  <IconLock size={18} stroke={1.75} aria-hidden="true" />
-                </button>
-              )}
-              <ThemeControl />
-            </div>
+            {pinHash && (
+              <button
+                type="button"
+                className={styles.lockButton}
+                aria-label="Lock habits"
+                title="Lock habits"
+                onClick={() => setUnlockedPinHash(null)}
+              >
+                <IconLock size={18} stroke={1.75} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <div
             className={styles.nav}
@@ -2072,6 +2109,7 @@ export function CloudTracker({
                       )
                     }
                   />
+                  <AppearanceSetting />
                   <DeleteTimingSetting
                     key={deleteTiming}
                     value={deleteTiming}
