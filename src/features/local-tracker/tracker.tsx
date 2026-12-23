@@ -1075,6 +1075,9 @@ function Backups({
   return (
     <section className={styles.panel} aria-labelledby="backup-title">
       <h2 id="backup-title">Backup &amp; restore</h2>
+      <p className={styles.hint}>
+        Saves a .json file locally. Google Drive backup sync coming soon.
+      </p>
       <div className={styles.actions}>
         <button
           type="button"
