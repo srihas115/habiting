@@ -5,18 +5,20 @@
   height: fit-content;
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  z-index: var(--z-dialog);
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--foreground);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-lg);
 }
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.55);
+  background: var(--backdrop);
 }
 .dialog[open] {
-  animation: dialogIn 160ms ease-out;
+  animation: dialogIn var(--duration-fast) var(--ease-out);
 }
 .content {
   padding: 24px;
@@ -28,7 +30,7 @@
   height: 40px;
   margin-bottom: 14px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  background: var(--danger-tint);
   color: var(--danger);
 }
 .content h2 {

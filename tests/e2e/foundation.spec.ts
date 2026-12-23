@@ -60,7 +60,7 @@ test("keyboard navigation, reduced motion and section link work", async ({
     page.getByRole("link", { name: "Skip to content" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await page.getByRole("link", { name: "Discover habiting" }).click();
+  await page.getByRole("link", { name: "How it works" }).first().click();
   await expect(page).toHaveURL(/#the-idea$/);
   expect(
     await page.evaluate(

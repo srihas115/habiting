@@ -370,7 +370,7 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
     .click();
 
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Settings." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(
     page.getByRole("radio", { name: /From tomorrow/ }),
   ).toBeChecked();
@@ -650,7 +650,7 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
   // Clicking elsewhere closes it too.
   await trigger.click();
   await expect(menu).toBeVisible();
-  await page.getByRole("heading", { name: "Your habits." }).click();
+  await page.getByRole("heading", { name: "Habits" }).click();
   await expect(menu).toHaveCount(0);
   // Choosing Edit opens the editor.
   await habitAction(page, "Water", "Edit");
