@@ -147,6 +147,22 @@ function MilestoneRing({
   );
 }
 
+const quitPresets: { name: string; icon: string }[] = [
+  { name: "Smoking", icon: "icon:smoking-no" },
+  { name: "Alcohol", icon: "icon:bottle" },
+  { name: "Drugs", icon: "icon:pill" },
+  { name: "Weed", icon: "icon:leaf" },
+  { name: "Porn", icon: "icon:ban" },
+  { name: "Video Games", icon: "icon:device-gamepad-2" },
+  { name: "Watching TV", icon: "icon:device-tv" },
+  { name: "Impulsive Shopping", icon: "icon:shopping-cart" },
+  { name: "Social Media", icon: "icon:device-mobile" },
+  { name: "Over Eating", icon: "icon:tools-kitchen-2" },
+  { name: "Junk", icon: "icon:pizza" },
+  { name: "Coffee", icon: "icon:coffee" },
+  { name: "Procrastination", icon: "icon:hourglass" },
+];
+
 function QuitForm({
   formId,
   initial,
@@ -239,6 +255,50 @@ function QuitForm({
           />
         )}
       </div>
+      {!initial && (
+        <>
+          <p className={styles.presetLabel}>Choose a preset or add your own</p>
+          <div className={styles.presetGrid}>
+            <button
+              type="button"
+              className={
+                name === "" && icon === ""
+                  ? `${styles.presetCard} ${styles.presetActive}`
+                  : styles.presetCard
+              }
+              onClick={() => {
+                setName("");
+                setIcon("");
+              }}
+            >
+              <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
+              <span>Custom</span>
+            </button>
+            {quitPresets.map((preset) => {
+              const selected =
+                name.trim().toLowerCase() === preset.name.toLowerCase();
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className={
+                    selected
+                      ? `${styles.presetCard} ${styles.presetActive}`
+                      : styles.presetCard
+                  }
+                  onClick={() => {
+                    setName(preset.name);
+                    setIcon(preset.icon);
+                  }}
+                >
+                  <HabitIcon value={preset.icon} size={18} />
+                  <span>{preset.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       <label htmlFor="quit-name">What are you quitting?</label>
       <input
         id="quit-name"

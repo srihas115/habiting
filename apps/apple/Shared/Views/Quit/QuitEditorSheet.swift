@@ -1,5 +1,27 @@
 import SwiftUI
 
+private struct QuitPreset: Identifiable {
+    let name: String
+    let icon: String
+    var id: String { name }
+}
+
+private let quitPresets: [QuitPreset] = [
+    QuitPreset(name: "Smoking", icon: "icon:smoking-no"),
+    QuitPreset(name: "Alcohol", icon: "icon:bottle"),
+    QuitPreset(name: "Drugs", icon: "icon:pill"),
+    QuitPreset(name: "Weed", icon: "icon:leaf"),
+    QuitPreset(name: "Porn", icon: "icon:ban"),
+    QuitPreset(name: "Video Games", icon: "icon:device-gamepad-2"),
+    QuitPreset(name: "Watching TV", icon: "icon:device-tv"),
+    QuitPreset(name: "Impulsive Shopping", icon: "icon:shopping-cart"),
+    QuitPreset(name: "Social Media", icon: "icon:device-mobile"),
+    QuitPreset(name: "Over Eating", icon: "icon:tools-kitchen-2"),
+    QuitPreset(name: "Junk", icon: "icon:pizza"),
+    QuitPreset(name: "Coffee", icon: "icon:coffee"),
+    QuitPreset(name: "Procrastination", icon: "icon:hourglass"),
+]
+
 struct QuitEditorSheet: View {
     @EnvironmentObject private var store: TrackerStore
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +39,54 @@ struct QuitEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if existing == nil {
+                    Section("Choose a preset or add your own") {
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                            Button {
+                                name = ""
+                                icon = ""
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "timer")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(HabitingTheme.quitProgress)
+                                    Text("Custom")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 10)
+                                .background(name.isEmpty && icon.isEmpty ? HabitingTheme.quitTint : HabitingTheme.surfaceMuted)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+
+                            ForEach(quitPresets) { preset in
+                                let selected = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == preset.name.lowercased()
+                                Button {
+                                    name = preset.name
+                                    icon = preset.icon
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        HabitIconView(icon: preset.icon, accent: HabitingTheme.quitProgress, size: 15)
+                                        Text(preset.name)
+                                            .font(.system(size: 13, weight: .medium))
+                                            .lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 10)
+                                    .background(selected ? HabitingTheme.quitTint : HabitingTheme.surfaceMuted)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
                 Section("Details") {
                     TextField("What are you quitting?", text: $name)
                     TextField("Emoji icon (optional)", text: $icon)

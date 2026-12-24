@@ -522,6 +522,46 @@ private fun QuitFormDialog(
         title = { Text(title, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (allowModeSelection) {
+                    Text(
+                        text = "Choose a preset or add your own",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.foregroundMuted,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val presets = listOf(
+                            "Smoking" to "icon:smoking-no",
+                            "Alcohol" to "icon:bottle",
+                            "Drugs" to "icon:pill",
+                            "Weed" to "icon:leaf",
+                            "Porn" to "icon:ban",
+                            "Video Games" to "icon:device-gamepad-2",
+                            "Watching TV" to "icon:device-tv",
+                            "Impulsive Shopping" to "icon:shopping-cart",
+                            "Social Media" to "icon:device-mobile",
+                            "Over Eating" to "icon:tools-kitchen-2",
+                            "Junk" to "icon:pizza",
+                            "Coffee" to "icon:coffee",
+                            "Procrastination" to "icon:hourglass",
+                        )
+                        presets.forEach { (presetName, presetIcon) ->
+                            val selected = name.trim().equals(presetName, ignoreCase = true)
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    name = presetName
+                                    icon = presetIcon
+                                },
+                                label = { Text(presetName, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

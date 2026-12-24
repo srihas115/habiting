@@ -145,6 +145,9 @@ import {
   IconTrendingUp,
   IconChartLine,
   IconAnchor,
+  IconBan,
+  IconDeviceTv,
+  IconToolsKitchen2,
   type Icon,
 } from "@tabler/icons-react";
 import { ICON_PREFIX, isImageIcon } from "./values";
@@ -191,6 +194,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   candy: IconCandy,
   "ice-cream": IconIceCream,
   pizza: IconPizza,
+  "tools-kitchen-2": IconToolsKitchen2,
   bottle: IconBottle,
   beer: IconBeer,
   "glass-off": IconGlassOff,
@@ -215,6 +219,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   photo: IconPhoto,
   movie: IconMovie,
   "device-gamepad-2": IconDeviceGamepad2,
+  "device-tv": IconDeviceTv,
   tent: IconTent,
   campfire: IconCampfire,
   leaf: IconLeaf,
@@ -297,6 +302,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   "trending-up": IconTrendingUp,
   "chart-line": IconChartLine,
   anchor: IconAnchor,
+  ban: IconBan,
 };
 
 /** Draws a stored habit icon: emoji, curated Tabler icon or uploaded image. Decorative; the habit name labels it. */

@@ -9,16 +9,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Fastfood
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SmokeFree
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WineBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,6 +134,18 @@ private fun mapTablerNameToVector(name: String, fallback: ImageVector): ImageVec
         "coffee", "cup" -> Icons.Outlined.LocalCafe
         "bolt", "flame" -> Icons.Outlined.Bolt
         "shield" -> Icons.Outlined.Shield
+        "smoking-no" -> Icons.Outlined.SmokeFree
+        "bottle", "glass-off", "beer" -> Icons.Outlined.WineBar
+        "pill" -> Icons.Outlined.Medication
+        "leaf" -> Icons.Outlined.Eco
+        "ban" -> Icons.Outlined.Block
+        "device-gamepad-2" -> Icons.Outlined.SportsEsports
+        "device-tv" -> Icons.Outlined.Tv
+        "shopping-cart" -> Icons.Outlined.ShoppingCart
+        "device-mobile" -> Icons.Outlined.PhoneAndroid
+        "tools-kitchen-2" -> Icons.Outlined.Restaurant
+        "pizza" -> Icons.Outlined.Fastfood
+        "hourglass" -> Icons.Outlined.HourglassEmpty
         else -> fallback
     }
 }

@@ -18,11 +18,11 @@ export const iconGroups = [
   ],
   [
     "Food",
-    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy ice-cream pizza bottle beer glass-off",
+    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy ice-cream pizza bottle beer glass-off tools-kitchen-2",
   ],
   [
     "Activities",
-    "run walk swimming bike barbell ball-basketball ball-football ball-tennis trophy medal target music guitar-pick microphone headphones palette brush camera photo movie device-gamepad-2 tent campfire",
+    "run walk swimming bike barbell ball-basketball ball-football ball-tennis trophy medal target music guitar-pick microphone headphones palette brush camera photo movie device-gamepad-2 device-tv tent campfire",
   ],
   [
     "Nature",
@@ -39,7 +39,7 @@ export const iconGroups = [
   ["Money", "coin cash pig-money wallet shopping-cart gift"],
   [
     "Time & symbols",
-    "clock alarm calendar calendar-check hourglass repeat infinity check circle-check checklist flag star sparkles bolt rocket shield trending-up chart-line anchor",
+    "clock alarm calendar calendar-check hourglass repeat infinity check circle-check checklist flag star sparkles bolt rocket shield trending-up chart-line anchor ban",
   ],
 ] as const;
 
