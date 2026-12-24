@@ -184,6 +184,7 @@ function QuitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [isCustom, setIsCustom] = useState(true);
   const [picking, setPicking] = useState(false);
   const [mode, setMode] = useState<QuitMode>(initial?.mode ?? "automatic");
   const [earlier, setEarlier] = useState(false);
@@ -262,11 +263,12 @@ function QuitForm({
             <button
               type="button"
               className={
-                name === "" && icon === ""
+                isCustom
                   ? `${styles.presetCard} ${styles.presetActive}`
                   : styles.presetCard
               }
               onClick={() => {
+                setIsCustom(true);
                 setName("");
                 setIcon("");
               }}
@@ -276,6 +278,7 @@ function QuitForm({
             </button>
             {quitPresets.map((preset) => {
               const selected =
+                !isCustom &&
                 name.trim().toLowerCase() === preset.name.toLowerCase();
               return (
                 <button
@@ -287,6 +290,7 @@ function QuitForm({
                       : styles.presetCard
                   }
                   onClick={() => {
+                    setIsCustom(false);
                     setName(preset.name);
                     setIcon(preset.icon);
                   }}
@@ -299,16 +303,20 @@ function QuitForm({
           </div>
         </>
       )}
-      <label htmlFor="quit-name">What are you quitting?</label>
-      <input
-        id="quit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        placeholder="e.g. Mindless scrolling"
-        required
-        autoFocus
-      />
+      {(initial || isCustom) && (
+        <>
+          <label htmlFor="quit-name">What are you quitting?</label>
+          <input
+            id="quit-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={120}
+            placeholder="e.g. Mindless scrolling"
+            required
+            autoFocus
+          />
+        </>
+      )}
       {initial ? (
         <p className={base.hint}>
           {initial.mode === "automatic"

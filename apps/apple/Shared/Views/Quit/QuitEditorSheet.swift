@@ -30,6 +30,7 @@ struct QuitEditorSheet: View {
 
     @State private var name: String = ""
     @State private var icon: String = ""
+    @State private var isCustom: Bool = true
     @State private var mode: QuitMode = .automatic
     @State private var useCustomStart = false
     @State private var customStartDate = Date()
@@ -43,6 +44,7 @@ struct QuitEditorSheet: View {
                     Section("Choose a preset or add your own") {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                             Button {
+                                isCustom = true
                                 name = ""
                                 icon = ""
                             } label: {
@@ -57,14 +59,15 @@ struct QuitEditorSheet: View {
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 10)
-                                .background(name.isEmpty && icon.isEmpty ? HabitingTheme.quitTint : HabitingTheme.surfaceMuted)
+                                .background(isCustom ? HabitingTheme.quitTint : HabitingTheme.surfaceMuted)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             }
                             .buttonStyle(.plain)
 
                             ForEach(quitPresets) { preset in
-                                let selected = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == preset.name.lowercased()
+                                let selected = !isCustom && name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == preset.name.lowercased()
                                 Button {
+                                    isCustom = false
                                     name = preset.name
                                     icon = preset.icon
                                 } label: {
@@ -88,7 +91,9 @@ struct QuitEditorSheet: View {
                 }
 
                 Section("Details") {
-                    TextField("What are you quitting?", text: $name)
+                    if existing != nil || isCustom {
+                        TextField("What are you quitting?", text: $name)
+                    }
                     TextField("Emoji icon (optional)", text: $icon)
                         .onChange(of: icon) { _, newValue in
                             if newValue.count > 8 {

@@ -515,6 +515,7 @@ private fun QuitFormDialog(
     val colors = LocalHabitingColors.current
     var name by remember { mutableStateOf(initialInput?.name ?: "") }
     var icon by remember { mutableStateOf(initialInput?.icon ?: "🚫") }
+    var isCustom by remember(allowModeSelection) { mutableStateOf(true) }
     var mode by remember { mutableStateOf(initialMode) }
 
     AlertDialog(
@@ -533,6 +534,15 @@ private fun QuitFormDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        FilterChip(
+                            selected = isCustom,
+                            onClick = {
+                                isCustom = true
+                                name = ""
+                                icon = ""
+                            },
+                            label = { Text("Custom", fontSize = 12.sp) },
+                        )
                         val presets = listOf(
                             "Smoking" to "icon:smoking-no",
                             "Alcohol" to "icon:bottle",
@@ -549,10 +559,11 @@ private fun QuitFormDialog(
                             "Procrastination" to "icon:hourglass",
                         )
                         presets.forEach { (presetName, presetIcon) ->
-                            val selected = name.trim().equals(presetName, ignoreCase = true)
+                            val selected = !isCustom && name.trim().equals(presetName, ignoreCase = true)
                             FilterChip(
                                 selected = selected,
                                 onClick = {
+                                    isCustom = false
                                     name = presetName
                                     icon = presetIcon
                                 },
@@ -562,13 +573,15 @@ private fun QuitFormDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("What are you quitting?") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (!allowModeSelection || isCustom) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("What are you quitting?") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 Text(
                     text = "Icon",
