@@ -81,9 +81,6 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 Sign in
               </Link>
             )}
-            <a className="header-link header-anchor" href="#the-idea">
-              How it works <IconArrowDown size={15} aria-hidden="true" />
-            </a>
             <ThemeControl />
           </div>
         </header>
