@@ -6,6 +6,13 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- **Native iOS, macOS, and Android apps + mobile sync bridge (`dev` only, not yet in `main`)**:
+  - Added `/api/mobile/auth` (`src/app/api/mobile/auth/route.ts`) and `/api/mobile/tracker` (`src/app/api/mobile/tracker/route.ts`) with HMAC-SHA256 bearer tokens (`src/server/auth/mobile-token.ts`) so native apps authenticate via Google in the system browser (`habiting://auth`) and sync directly with `dev`'s `habiting_sync` database.
+  - Added native SwiftUI multiplatform **iOS** (`Habiting`) and **macOS** (`HabitingMac`) targets under `apps/apple/Habiting.xcodeproj` (both verified with `xcodebuild`).
+  - Added native Kotlin + Jetpack Compose **Android** app under `apps/android/` (Gradle build pending Android SDK).
+  - See [docs/operations/native-apps-handoff.md](docs/operations/native-apps-handoff.md) for architecture and remaining verification notes.
+- **Optional 4-digit PIN lock** (`src/features/local-tracker/pin.ts`, `preferences.pinHash`): Salted SHA-256 PIN setup/change/remove in Settings, quick lock button, and an `Enter PIN` lock screen hiding all habit/quit/progress/settings content until unlocked.
+- **Habit & Quit sorting** (`src/features/local-tracker/sort.ts`, `sort-control.tsx`): Sort by custom order, start time, goal progress, or name (ascending/descending), plus a Settings toggle to move completed habits to the bottom.
 - **Quit tab** (MVP-11). Track behaviors you want to stop, each counted automatically or by daily check-in:
   - Automatic quits count up from when you started (which can be earlier than now) and show a live timer.
   - Daily check-in quits count consecutive days you confirm. You can confirm today or yesterday. A missed day breaks the run but never counts as a slip.
