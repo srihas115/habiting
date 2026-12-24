@@ -10,6 +10,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Added Lie, Gambling and Sugar to the Quit presets on web, Apple and Android, with matching icons. Existing presets and Custom remain available.
 - Authenticated MCP tools for daily summaries, up to 60 days of habit/quit progress, habit logging/creation, quit creation and daily quit check-ins. Current MCP metadata/discovery and legacy initialization share the existing account-scoped cloud commands and retry receipts. Added cloud Settings connection controls, an optional dependency-free stdio bridge, tests and [client/ChatGPT setup instructions](docs/operations/mcp-setup.md). Live ChatGPT linking, scoped credentials and individual token revocation remain pending.
 
 - **Native iOS, macOS, and Android apps + mobile sync bridge (included in the owner-authorized main consolidation)**:

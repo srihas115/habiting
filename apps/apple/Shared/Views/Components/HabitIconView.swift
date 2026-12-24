@@ -82,6 +82,8 @@ struct HabitIconView: View {
         case "device-mobile-off": return "iphone.slash"
         case "tools-kitchen-2": return "fork.knife"
         case "pizza": return "takeoutbag.and.cup.and.straw"
+        case "messages": return "bubble.left.and.bubble.right"
+        case "ice-cream": return "birthday.cake"
         case "leaf": return "leaf"
         case "glass-off": return "wineglass"
         case "coin", "cash", "pig-money", "wallet": return "dollarsign.circle"

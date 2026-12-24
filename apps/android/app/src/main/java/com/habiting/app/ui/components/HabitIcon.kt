@@ -12,12 +12,15 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Fastfood
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Icecream
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MenuBook
@@ -146,6 +149,9 @@ private fun mapTablerNameToVector(name: String, fallback: ImageVector): ImageVec
         "tools-kitchen-2" -> Icons.Outlined.Restaurant
         "pizza" -> Icons.Outlined.Fastfood
         "hourglass" -> Icons.Outlined.HourglassEmpty
+        "messages" -> Icons.Outlined.ChatBubbleOutline
+        "coin" -> Icons.Outlined.Casino
+        "ice-cream" -> Icons.Outlined.Icecream
         else -> fallback
     }
 }
