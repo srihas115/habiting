@@ -194,6 +194,7 @@ export default function IconPicker({
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
         event.stopPropagation();
         onClose();
         return;

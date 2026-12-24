@@ -88,3 +88,7 @@ Webhook events enqueue the same reconciliation jobs. Confirm provider-specific c
 Anki needs an opt-in local bridge forwarding numeric review evidence to authenticated habiting endpoints. AnkiConnect on the user's machine is unreachable from hosted Next.js localhost. Do not open port 8765 to the internet, proxy arbitrary LAN addresses, or ask for session cookies. Define pairing/authentication and exact origins before implementation. The AnkiConnect API key, if configured, stays local.
 
 Scalability stays within a modular monolith and durable DB queues initially. Add workers based on measured load. Integrations must not gate privacy/manual tracking/export behind Premium or change provider data use to support targeted ads. Public rollout/monetization requires provider agreement review; no paid services or public activation are included here.
+
+## AI clients through MCP
+
+The owner separately requested AI access on 2026-12-23. `/api/mcp` exposes manual tracker progress and six existing-command tools; it does not activate the third-party provider adapters described above. It reads cloud data using verified account identity and existing RLS; browser-only records remain unavailable. Bearer-capable clients and a dependency-free stdio bridge are implemented. ChatGPT needs private tunnel setup or a separately implemented OAuth authorization server. See [MCP setup and access limits](../operations/mcp-setup.md); no AI provider key, model calls or new OAuth grants are used.

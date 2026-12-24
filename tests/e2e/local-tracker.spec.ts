@@ -43,8 +43,8 @@ test("tracks counts, corrections and reloads through the cloud transport", async
     if (!["GET", "HEAD"].includes(request.method()))
       mutations.push(request.url());
   });
-  await page.goto("/");
-  await page.getByRole("link", { name: "Start tracking today" }).click();
+  await page.goto("/home");
+  await page.getByRole("link", { name: "Open your habits" }).click();
   await page
     .getByLabel("Your timezone", { exact: true })
     .selectOption("America/Chicago");
@@ -658,5 +658,12 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
   await expect(page.getByLabel("Habit name", { exact: true })).toHaveValue(
     "Water",
   );
+  await page
+    .getByRole("dialog", { name: "Edit habit", exact: true })
+    .evaluate(async (dialog) => {
+      await Promise.all(
+        dialog.getAnimations().map((animation) => animation.finished),
+      );
+    });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

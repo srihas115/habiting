@@ -18,6 +18,7 @@ Start with the root [README](../README.md) for setup, [ROADMAP](../ROADMAP.md) f
 
 ## Operations
 
+- [AI / MCP setup](operations/mcp-setup.md): tool capabilities, bearer and stdio clients, ChatGPT tunnel prerequisites and verification limits.
 - [Google login setup](operations/authentication-setup.md): Auth.js configuration, cookies and live acceptance.
 - [Cloud sync setup](operations/cloud-sync-setup.md): prepared account-document slice, reviewed staging target, restricted connection, migration approval and live acceptance.
 - [Backend setup](operations/backend-setup.md): owner setup and agent responsibilities.

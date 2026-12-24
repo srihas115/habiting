@@ -12,6 +12,8 @@ export default defineConfig([
     "playwright-report/**",
     "test-results/**",
     "next-env.d.ts",
+    "apps/android/.gradle/**",
+    "apps/android/**/build/**",
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,

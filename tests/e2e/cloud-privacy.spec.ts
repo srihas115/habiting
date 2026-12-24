@@ -26,7 +26,7 @@ test("the same account opens the same progress in independent desktop and phone 
     await page.getByRole("button", { name: "New habit", exact: true }).click();
     await expect(page.getByRole("link", { name: /^habiting/ })).toHaveAttribute(
       "href",
-      "/",
+      "/home",
     );
     const links = page.getByRole("navigation", { name: "Project links" });
     await expect(

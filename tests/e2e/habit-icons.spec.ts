@@ -34,10 +34,9 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
   ];
   expect(iconBox.y + iconBox.height).toBeLessThan(nameBox.y);
   await name.fill("Pray");
-  await expect(page.locator("#habit-type option")).toHaveText([
-    "Checkbox",
-    "Counter",
-  ]);
+  await page.getByLabel("Tracking", { exact: true }).click();
+  await expect(page.getByRole("option")).toHaveText(["Checkbox", "Counter"]);
+  await page.getByRole("option", { name: "Checkbox", exact: true }).click();
 
   // Emoji: filter by name and pick.
   await trigger.click();

@@ -6,6 +6,10 @@ habiting is a private habit tracker in development: proportional daily habit pro
 
 **Status: Google sign-in, account-locked tracking and sign-out are merged into dev through [PR #6](https://github.com/srihas115/habiting/pull/6), with a READY/protected Preview.** Cloud code is merged but database activation is still pending; tracking currently stays account-separated in the browser. The retained browser-local version remains available at its earlier deployment URLs; the current source requires Google sign-in for `/habits`. See [cloud setup and exact limits](docs/operations/cloud-sync-setup.md). Track daily checkboxes and counters, preserve dated history and import a local backup explicitly. Local verification passes 101 unit tests, 609 SQL assertions, 7 actual PostgreSQL integration tests and 48 browser cases (one unconfigured-auth case skipped), plus app checks. Cloud browser transport is mocked; hosted sync remains unverified. [ROADMAP.md](ROADMAP.md) records the exact scope and deployment status.
 
+## AI / MCP
+
+The source includes an authenticated `/api/mcp` endpoint for reviewing daily progress and quit streaks, logging habits and recording daily quit check-ins. Open **Settings → AI & MCP** in cloud mode for the URL and 30-day token. Bearer-capable clients can connect directly; the included Node stdio bridge supports local clients. ChatGPT requires a private tunnel or a separate OAuth integration; a URL/token alone does not connect its custom MCP UI. Follow [AI setup and exact access limits](docs/operations/mcp-setup.md). No new packages, external AI service or model API calls are required by the server.
+
 ## Track on dev
 
 Open [dev habits](https://habiting-git-dev-srihas115-projects.vercel.app/habits) and sign in with Google. **Sign out** is in the tracker header and account page. Until cloud storage is connected, records stay in this browser for that Google account; another account has its own history. Existing dev guest records are imported only after explicit confirmation. Keep a private backup before changing site origins or devices.

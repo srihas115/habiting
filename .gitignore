@@ -12,3 +12,6 @@ supabase/.branches/
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+apps/android/.gradle/
+apps/android/**/build/
+.habiting-local/
