@@ -13,6 +13,8 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Fastfood
@@ -156,6 +158,9 @@ private fun mapTablerNameToVector(name: String, fallback: ImageVector): ImageVec
         "brand-instagram" -> Icons.Outlined.CameraAlt
         "brand-tiktok" -> Icons.Outlined.MusicNote
         "hourglass" -> Icons.Outlined.HourglassEmpty
+        "messages" -> Icons.Outlined.ChatBubbleOutline
+        "coin" -> Icons.Outlined.Casino
+        "ice-cream" -> Icons.Outlined.Icecream
         else -> fallback
     }
 }

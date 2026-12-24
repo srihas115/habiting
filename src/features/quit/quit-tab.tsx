@@ -163,6 +163,8 @@ const quitPresets: { name: string; icon: string }[] = [
   { name: "Sugar", icon: "icon:candy" },
   { name: "Coffee", icon: "icon:coffee" },
   { name: "Procrastination", icon: "icon:hourglass" },
+  { name: "Lie", icon: "icon:messages" },
+  { name: "Gambling", icon: "icon:coin" },
 ];
 
 function QuitForm({

@@ -558,6 +558,8 @@ private fun QuitFormDialog(
                             "Sugar" to "icon:candy",
                             "Coffee" to "icon:coffee",
                             "Procrastination" to "icon:hourglass",
+                            "Lie" to "icon:messages",
+                            "Gambling" to "icon:coin",
                         )
                         presets.forEach { (presetName, presetIcon) ->
                             val selected = !isCustom && name.trim().equals(presetName, ignoreCase = true)

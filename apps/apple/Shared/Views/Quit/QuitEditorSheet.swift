@@ -21,6 +21,8 @@ private let quitPresets: [QuitPreset] = [
     QuitPreset(name: "Sugar", icon: "icon:candy"),
     QuitPreset(name: "Coffee", icon: "icon:coffee"),
     QuitPreset(name: "Procrastination", icon: "icon:hourglass"),
+    QuitPreset(name: "Lie", icon: "icon:messages"),
+    QuitPreset(name: "Gambling", icon: "icon:coin"),
 ]
 
 struct QuitEditorSheet: View {
