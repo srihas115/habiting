@@ -1061,7 +1061,7 @@
 .loading {
   display: grid;
   place-items: center;
-  min-height: 45vh;
+  min-height: 80dvh;
 }
 .spinner {
   display: block;
