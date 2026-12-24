@@ -8,7 +8,7 @@ habiting is a private habit tracker in development: proportional daily habit pro
 
 ## Habit activity history
 
-In the web Habits list, expand a habit’s **Activity** chart button to see a GitHub-style grid of its past 365 days. Green intensity follows the fraction of that date’s original target; untracked dates have dashed outlines. Use **Inspect a day** or the previous/next buttons for exact counts, then **Open this day** to correct existing history. This source feature is local until separately merged/deployed.
+In the web Habits list, expand a habit’s **Activity** chart button to see a GitHub-style grid of its past 365 days. Green intensity follows the fraction of that date’s original target; untracked dates have dashed outlines. Use **Inspect a day** or the previous/next buttons for exact counts, then **Open this day** to correct existing history.
 
 ## AI / MCP
 
