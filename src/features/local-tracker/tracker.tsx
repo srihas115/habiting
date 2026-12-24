@@ -928,6 +928,57 @@ function TrackingSelect({
   );
 }
 
+const habitPresets: {
+  name: string;
+  icon: string;
+  trackingType: "boolean" | "counter";
+  target: number;
+  unit: string;
+}[] = [
+  {
+    name: "Reading",
+    icon: "icon:book",
+    trackingType: "counter",
+    target: 10,
+    unit: "pages",
+  },
+  {
+    name: "Gym",
+    icon: "icon:barbell",
+    trackingType: "boolean",
+    target: 1,
+    unit: "",
+  },
+  {
+    name: "Drink water",
+    icon: "icon:droplet",
+    trackingType: "counter",
+    target: 8,
+    unit: "glasses",
+  },
+  {
+    name: "Walk",
+    icon: "icon:walk",
+    trackingType: "counter",
+    target: 30,
+    unit: "minutes",
+  },
+  {
+    name: "Meditate",
+    icon: "icon:yoga",
+    trackingType: "counter",
+    target: 10,
+    unit: "minutes",
+  },
+  {
+    name: "Journal",
+    icon: "icon:pencil",
+    trackingType: "boolean",
+    target: 1,
+    unit: "",
+  },
+];
+
 function HabitForm({
   formId,
   initial,
@@ -941,6 +992,7 @@ function HabitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [isCustom, setIsCustom] = useState(true);
   const [picking, setPicking] = useState(false);
   const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
@@ -1005,15 +1057,72 @@ function HabitForm({
           />
         )}
       </div>
-      <label htmlFor="habit-name">Habit name</label>
-      <input
-        id="habit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        required
-        autoFocus
-      />
+      {!initial && (
+        <>
+          <p className={styles.presetLabel}>Choose a preset or add your own</p>
+          <div className={styles.presetGrid}>
+            <button
+              type="button"
+              className={
+                isCustom
+                  ? `${styles.presetCard} ${styles.presetActive}`
+                  : styles.presetCard
+              }
+              onClick={() => {
+                setIsCustom(true);
+                setName("");
+                setIcon("");
+                setType("boolean");
+                setTarget("1");
+                setUnit("");
+              }}
+            >
+              <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
+              <span>Custom</span>
+            </button>
+            {habitPresets.map((preset) => {
+              const selected =
+                !isCustom &&
+                name.trim().toLowerCase() === preset.name.toLowerCase();
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className={
+                    selected
+                      ? `${styles.presetCard} ${styles.presetActive}`
+                      : styles.presetCard
+                  }
+                  onClick={() => {
+                    setIsCustom(false);
+                    setName(preset.name);
+                    setIcon(preset.icon);
+                    setType(preset.trackingType);
+                    setTarget(String(preset.target));
+                    setUnit(preset.unit);
+                  }}
+                >
+                  <HabitIcon value={preset.icon} size={18} />
+                  <span>{preset.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {(initial || isCustom) && (
+        <>
+          <label htmlFor="habit-name">Habit name</label>
+          <input
+            id="habit-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={120}
+            required
+            autoFocus
+          />
+        </>
+      )}
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>

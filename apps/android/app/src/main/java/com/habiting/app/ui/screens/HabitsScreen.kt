@@ -612,6 +612,7 @@ private fun HabitFormDialog(
     val colors = LocalHabitingColors.current
     var name by remember { mutableStateOf(initialInput?.name ?: "") }
     var icon by remember { mutableStateOf(initialInput?.icon ?: "💧") }
+    var isCustom by remember(initialInput) { mutableStateOf(true) }
     var trackingType by remember { mutableStateOf(initialInput?.trackingType ?: TrackingType.BOOLEAN) }
     var targetText by remember { mutableStateOf((initialInput?.target ?: 8).toString()) }
     var unit by remember { mutableStateOf(initialInput?.unit ?: "") }
@@ -626,13 +627,64 @@ private fun HabitFormDialog(
         title = { Text(title, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Habit name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (initialInput == null) {
+                    Text(
+                        text = "Choose a preset or add your own",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.foregroundMuted,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = isCustom,
+                            onClick = {
+                                isCustom = true
+                                name = ""
+                                icon = ""
+                                trackingType = TrackingType.BOOLEAN
+                                targetText = "1"
+                                unit = ""
+                            },
+                            label = { Text("Custom", fontSize = 12.sp) },
+                        )
+                        val presets = listOf(
+                            Triple("Reading", "icon:book", Triple(TrackingType.COUNTER, "10", "pages")),
+                            Triple("Gym", "icon:barbell", Triple(TrackingType.BOOLEAN, "1", "")),
+                            Triple("Drink water", "icon:droplet", Triple(TrackingType.COUNTER, "8", "glasses")),
+                            Triple("Walk", "icon:walk", Triple(TrackingType.COUNTER, "30", "minutes")),
+                            Triple("Meditate", "icon:yoga", Triple(TrackingType.COUNTER, "10", "minutes")),
+                            Triple("Journal", "icon:pencil", Triple(TrackingType.BOOLEAN, "1", "")),
+                        )
+                        presets.forEach { (presetName, presetIcon, config) ->
+                            val selected = !isCustom && name.trim().equals(presetName, ignoreCase = true)
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    isCustom = false
+                                    name = presetName
+                                    icon = presetIcon
+                                    trackingType = config.first
+                                    targetText = config.second
+                                    unit = config.third
+                                },
+                                label = { Text(presetName, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                }
+
+                if (initialInput != null || isCustom) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Habit name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 Text(
                     text = "Icon",

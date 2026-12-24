@@ -1,5 +1,23 @@
 import SwiftUI
 
+private struct HabitPreset: Identifiable {
+    let name: String
+    let icon: String
+    let trackingType: TrackingType
+    let target: Int
+    let unit: String
+    var id: String { name }
+}
+
+private let habitPresets: [HabitPreset] = [
+    HabitPreset(name: "Reading", icon: "icon:book", trackingType: .counter, target: 10, unit: "pages"),
+    HabitPreset(name: "Gym", icon: "icon:barbell", trackingType: .boolean, target: 1, unit: ""),
+    HabitPreset(name: "Drink water", icon: "icon:droplet", trackingType: .counter, target: 8, unit: "glasses"),
+    HabitPreset(name: "Walk", icon: "icon:walk", trackingType: .counter, target: 30, unit: "minutes"),
+    HabitPreset(name: "Meditate", icon: "icon:yoga", trackingType: .counter, target: 10, unit: "minutes"),
+    HabitPreset(name: "Journal", icon: "icon:pencil", trackingType: .boolean, target: 1, unit: ""),
+]
+
 struct HabitEditorSheet: View {
     @EnvironmentObject private var store: TrackerStore
     @Environment(\.dismiss) private var dismiss
@@ -8,6 +26,7 @@ struct HabitEditorSheet: View {
 
     @State private var name: String = ""
     @State private var icon: String = ""
+    @State private var isCustom: Bool = true
     @State private var trackingType: TrackingType = .boolean
     @State private var target: Int = 1
     @State private var unit: String = ""
@@ -22,8 +41,66 @@ struct HabitEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if existing == nil {
+                    Section("Choose a preset or add your own") {
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                            Button {
+                                isCustom = true
+                                name = ""
+                                icon = ""
+                                trackingType = .boolean
+                                target = 1
+                                unit = ""
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "plus.circle")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(HabitingTheme.primary)
+                                    Text("Custom")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 10)
+                                .background(isCustom ? HabitingTheme.habitTint : HabitingTheme.surfaceMuted)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+
+                            ForEach(habitPresets) { preset in
+                                let selected = !isCustom && name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == preset.name.lowercased()
+                                Button {
+                                    isCustom = false
+                                    name = preset.name
+                                    icon = preset.icon
+                                    trackingType = preset.trackingType
+                                    target = preset.target
+                                    unit = preset.unit
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        HabitIconView(icon: preset.icon, accent: HabitingTheme.primary, size: 15)
+                                        Text(preset.name)
+                                            .font(.system(size: 13, weight: .medium))
+                                            .lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 10)
+                                    .background(selected ? HabitingTheme.habitTint : HabitingTheme.surfaceMuted)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
                 Section("Details") {
-                    TextField("Habit name", text: $name)
+                    if existing != nil || isCustom {
+                        TextField("Habit name", text: $name)
+                    }
                     TextField("Emoji icon (optional)", text: $icon)
                         .onChange(of: icon) { _, newValue in
                             if newValue.count > 8 {
