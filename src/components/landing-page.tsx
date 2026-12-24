@@ -72,11 +72,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             <BrandName />
           </Link>
           <div className="header-actions">
-            {signedIn ? (
-              <Link className="header-link" href="/">
-                Open tracker
-              </Link>
-            ) : (
+            {!signedIn && (
               <Link className="header-link" href="/login">
                 Sign in
               </Link>
