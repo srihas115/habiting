@@ -673,6 +673,15 @@
   align-items: center;
   gap: 4px;
 }
+.activityToggle {
+  background: transparent;
+  border-color: transparent;
+  color: var(--foreground-muted);
+}
+.activityToggle[aria-expanded="true"] {
+  background: var(--habit-tint);
+  color: var(--habit-progress);
+}
 .count {
   min-width: 28px;
   padding: 0 4px;

@@ -13,6 +13,21 @@
   --primary-hover: #115d3c;
   --on-primary: #fff;
   --habit-progress: #16734b;
+  --habit-activity-1: color-mix(
+    in srgb,
+    var(--habit-progress) 25%,
+    var(--surface)
+  );
+  --habit-activity-2: color-mix(
+    in srgb,
+    var(--habit-progress) 50%,
+    var(--surface)
+  );
+  --habit-activity-3: color-mix(
+    in srgb,
+    var(--habit-progress) 75%,
+    var(--surface)
+  );
   --quit-progress: #7153b7;
   --on-quit: #fff;
   --focus: #16734b;

@@ -72,6 +72,7 @@ import {
 } from "../cloud-tracker/store";
 import { SignOutButton } from "../auth/auth-buttons";
 import { MonthRings } from "../progress/month-rings";
+import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { HabitMenu } from "./habit-menu";
 import { SortControl } from "./sort-control";
@@ -1419,6 +1420,9 @@ export function CloudTracker({
   const [purgeTarget, setPurgeTarget] = useState<string[] | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
+  const [habitHistoryIds, setHabitHistoryIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
   const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
@@ -2089,6 +2093,33 @@ export function CloudTracker({
                                     </button>
                                   </div>
                                 )}
+                                <button
+                                  type="button"
+                                  className={`${styles.iconButton} ${styles.activityToggle}`}
+                                  aria-label={`Activity for ${habit.name}`}
+                                  aria-expanded={habitHistoryIds.has(habit.id)}
+                                  aria-controls={
+                                    habitHistoryIds.has(habit.id)
+                                      ? `habit-history-${habit.id}`
+                                      : undefined
+                                  }
+                                  title="Activity history"
+                                  onClick={() =>
+                                    setHabitHistoryIds((previous) => {
+                                      const next = new Set(previous);
+                                      if (next.has(habit.id))
+                                        next.delete(habit.id);
+                                      else next.add(habit.id);
+                                      return next;
+                                    })
+                                  }
+                                >
+                                  <IconChartBar
+                                    size={20}
+                                    stroke={1.75}
+                                    aria-hidden="true"
+                                  />
+                                </button>
                                 <HabitMenu
                                   name={habit.name}
                                   disabled={pending}
@@ -2191,6 +2222,20 @@ export function CloudTracker({
                                   ]}
                                 />
                               </div>
+                              {habitHistoryIds.has(habit.id) && (
+                                <HabitActivityChart
+                                  id={`habit-history-${habit.id}`}
+                                  habit={habit}
+                                  progress={data.progress}
+                                  today={today}
+                                  selectedDay={day}
+                                  onOpenDay={(date) =>
+                                    setDayChoice(
+                                      date === today ? "today" : date,
+                                    )
+                                  }
+                                />
+                              )}
                             </article>
                           );
                         },

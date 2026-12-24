@@ -55,6 +55,8 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--danger-tint`      | `#fbecee`           | `#381d23`           | Destructive icon well, error tint                                                          |
 | `--backdrop`         | `rgb(0 0 0 / 0.45)` | `rgb(0 0 0 / 0.65)` | Modal dialog backdrop                                                                      |
 
+Habit activity charts also use `--habit-activity-1`, `--habit-activity-2` and `--habit-activity-3`, defined centrally as 25%, 50% and 75% mixes of `--habit-progress` with `--surface`. The fourth shade is `--habit-progress`; zero uses `--surface-muted` and untracked days have a dashed `--border-strong` outline. Compact squares are noninteractive visual marks with hover descriptions; full-size date and step controls provide keyboard/touch inspection.
+
 Themes support **Light**, **Dark**, and **System** (`next-themes` with `attribute="data-theme"`, `defaultTheme="system"`, `storageKey="habiting-theme"`). Both light and dark themes must maintain WCAG 2.2 AA contrast (4.5:1 normal text, 3:1 large text and essential UI boundaries).
 
 ---
