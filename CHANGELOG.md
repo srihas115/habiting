@@ -12,7 +12,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 - Authenticated MCP tools for daily summaries, up to 60 days of habit/quit progress, habit logging/creation, quit creation and daily quit check-ins. Current MCP metadata/discovery and legacy initialization share the existing account-scoped cloud commands and retry receipts. Added cloud Settings connection controls, an optional dependency-free stdio bridge, tests and [client/ChatGPT setup instructions](docs/operations/mcp-setup.md). Live ChatGPT linking, scoped credentials and individual token revocation remain pending.
 
-- **Native iOS, macOS, and Android apps + mobile sync bridge (`dev` only, not yet in `main`)**:
+- **Native iOS, macOS, and Android apps + mobile sync bridge (included in the owner-authorized main consolidation)**:
   - Added `/api/mobile/auth` (`src/app/api/mobile/auth/route.ts`) and `/api/mobile/tracker` (`src/app/api/mobile/tracker/route.ts`) with HMAC-SHA256 bearer tokens (`src/server/auth/mobile-token.ts`) so native apps authenticate via Google in the system browser (`habiting://auth`) and sync directly with `dev`'s `habiting_sync` database.
   - Added native SwiftUI multiplatform **iOS** (`Habiting`) and **macOS** (`HabitingMac`) targets under `apps/apple/Habiting.xcodeproj` (both verified with `xcodebuild`).
   - Added native Kotlin + Jetpack Compose **Android** app under `apps/android/` (Gradle build pending Android SDK).

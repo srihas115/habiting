@@ -1,11 +1,11 @@
 # AI Handoff: habiting Web + Native Apps (2026-12-23)
 
-This document captures the current repository, database, deployment, and native-app state on **`dev`** so another AI assistant or developer can resume seamlessly.
+This document captures the earlier native-app handoff. Update: on 2026-12-23 the owner explicitly requested all dev changes merged into main. Local main was fast-forwarded from `955fe5a` through all prior native/mobile/preset work and MCP commit `79cc4e9`; publication/deployment results are recorded in the deployment guide. Earlier build evidence below is historical, not a new native acceptance run.
 
 ## 1. Branches, Environments, and Databases
 
-- **Active development branch:** `dev` (all new UI, PIN lock, routing, and native-app work lives here; **do not merge or push to `main` unless the owner explicitly asks**).
-- **Production branch:** `main` (at `955fe5a`, deployed to `https://habiting.vercel.app/`).
+- **Active development branch:** `dev`. The owner explicitly authorized dev → main consolidation on 2026-12-23; the source histories now include the same native/mobile/MCP work.
+- **Production branch:** `main`; deployment evidence for the consolidation is in [deployment.md](deployment.md).
 - **Separated Supabase databases:**
   - **`dev` / Vercel Preview (`habiting-staging`, `bnyycjseuckmczeepyus`, `us-east-1`)**: Vercel Preview `HABITING_DATABASE_URL` (`haJ8s44hpGiPTiff`, scoped to `gitBranch: "dev"`).
   - **`main` / Vercel Production (`habiting-prod`, `vbjdumxknjdlqjxparyg`, `us-east-2`)**: Vercel Production `HABITING_DATABASE_URL` (`ElxU5iCGXTQscWW5`, scoped to `production`), with `habiting_runtime` login enabled and all 4 migrations in `supabase/migrations/` applied.
@@ -19,7 +19,7 @@ This document captures the current repository, database, deployment, and native-
 - Modal pop-up dialogs for **New / Edit habit** and **New / Edit quit**, custom in-app **Tracking** dropdown (`Checkbox` / `Counter`), empty daily progress ring when `0%` or no habits, and **Appearance** (`Light` / `Dark` / `System`) moved into **Settings**.
 - Habit/Quit sorting (`custom`, `start`, `progress`, `name`, `asc`/`desc`), custom reorder, and `Move completed habits to the bottom`.
 
-## 3. Native Apps & Mobile Sync Bridge (Merged into `dev`, Not Pushed to `main`)
+## 3. Native Apps & Mobile Sync Bridge (Included in main consolidation)
 
 ### A. Mobile/Desktop API Bridge (`api-bridge`)
 
