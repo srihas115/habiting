@@ -1,0 +1,286 @@
+import Combine
+import Foundation
+
+@MainActor
+final class TrackerStore: ObservableObject {
+    static let defaultBaseURL = "https://habiting-git-dev-srihas115-projects.vercel.app"
+    private static let tokenKey = "auth_token"
+    private static let emailKey = "auth_email"
+    private static let baseURLKey = "habiting_base_url"
+    private static let appearanceKey = "habiting_appearance"
+
+    // Auth & config
+    @Published var token: String?
+    @Published var email: String?
+    @Published var baseURL: String {
+        didSet { UserDefaults.standard.set(baseURL, forKey: Self.baseURLKey) }
+    }
+    @Published var appearance: AppAppearance {
+        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey) }
+    }
+
+    // Tracker state
+    @Published var document: CloudDocument?
+    @Published var data: TrackerData?
+    @Published var revision: Int = 0
+    @Published var selectedDate: String
+    @Published var isLoading = false
+    @Published var isSyncing = false
+    @Published var isSigningIn = false
+    @Published var errorMessage: String?
+
+    // PIN Lock
+    @Published var isUnlocked = false
+
+    private let api = APIClient()
+    private let authService = AuthService()
+
+    var isSignedIn: Bool {
+        guard let token, !token.isEmpty else { return false }
+        return true
+    }
+
+    var timeZoneIdentifier: String {
+        data?.timeZone ?? TimeZone.current.identifier
+    }
+
+    var today: String {
+        LocalDate.at(instant: Date(), timeZoneIdentifier: timeZoneIdentifier)
+    }
+
+    var requiresPinUnlock: Bool {
+        guard isSignedIn, let hash = data?.preferences?.pinHash, !hash.isEmpty else {
+            return false
+        }
+        return !isUnlocked
+    }
+
+    init() {
+        self.token = KeychainStore.load(forKey: Self.tokenKey)
+        self.email = KeychainStore.load(forKey: Self.emailKey)
+        self.baseURL = UserDefaults.standard.string(forKey: Self.baseURLKey) ?? Self.defaultBaseURL
+        let rawAppearance = UserDefaults.standard.string(forKey: Self.appearanceKey) ?? AppAppearance.system.rawValue
+        self.appearance = AppAppearance(rawValue: rawAppearance) ?? .system
+        self.selectedDate = LocalDate.at(instant: Date(), timeZoneIdentifier: TimeZone.current.identifier)
+    }
+
+    // MARK: - Auth
+
+    func signIn() async {
+        isSigningIn = true
+        errorMessage = nil
+        defer { isSigningIn = false }
+
+        do {
+            let result = try await authService.signIn(baseURL: baseURL)
+            saveCredentials(token: result.token, email: result.email)
+            await refresh()
+        } catch AuthError.cancelled {
+            // User dismissed the sheet; no error banner needed.
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func handleIncomingURL(_ url: URL) {
+        guard let result = AuthService.parseCallbackURL(url) else { return }
+        saveCredentials(token: result.token, email: result.email)
+        Task {
+            await refresh()
+        }
+    }
+
+    private func saveCredentials(token: String, email: String) {
+        self.token = token
+        self.email = email
+        KeychainStore.save(token, forKey: Self.tokenKey)
+        KeychainStore.save(email, forKey: Self.emailKey)
+    }
+
+    func signOut() {
+        token = nil
+        email = nil
+        document = nil
+        data = nil
+        revision = 0
+        isUnlocked = false
+        errorMessage = nil
+        KeychainStore.delete(forKey: Self.tokenKey)
+        KeychainStore.delete(forKey: Self.emailKey)
+    }
+
+    // MARK: - Sync
+
+    func refresh() async {
+        guard let token, !token.isEmpty else { return }
+        isLoading = data == nil
+        isSyncing = true
+        errorMessage = nil
+        defer {
+            isLoading = false
+            isSyncing = false
+        }
+
+        do {
+            let doc = try await api.fetchTracker(baseURL: baseURL, token: token)
+            if doc.data == nil {
+                let initMutation = CloudMutation.initialize(
+                    requestId: UUID().uuidString.lowercased(),
+                    timeZone: TimeZone.current.identifier
+                )
+                let initialized = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: initMutation)
+                applyDocument(initialized)
+            } else {
+                applyDocument(doc)
+            }
+        } catch APIError.unauthorized {
+            signOut()
+            errorMessage = "Your session expired. Please sign in again."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func applyDocument(_ doc: CloudDocument) {
+        let hadData = self.data != nil
+        self.document = doc
+        self.data = doc.data
+        self.revision = doc.revision
+        if !hadData, let tz = doc.data?.timeZone {
+            self.selectedDate = LocalDate.at(instant: Date(), timeZoneIdentifier: tz)
+        }
+    }
+
+    @discardableResult
+    func send(_ command: TrackerCommand) async -> Bool {
+        guard let token, !token.isEmpty else { return false }
+        isSyncing = true
+        errorMessage = nil
+        defer { isSyncing = false }
+
+        let mutation = CloudMutation.command(
+            requestId: UUID().uuidString.lowercased(),
+            command: command
+        )
+        do {
+            let doc = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: mutation)
+            applyDocument(doc)
+            return true
+        } catch APIError.unauthorized {
+            signOut()
+            errorMessage = "Your session expired. Please sign in again."
+            return false
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    // MARK: - Habit Actions
+
+    func addHabit(input: HabitInput) async -> Bool {
+        await send(.add(expectedToday: today, input: input))
+    }
+
+    func editHabit(habitId: String, input: HabitInput, startsToday: Bool) async -> Bool {
+        await send(.edit(expectedToday: today, habitId: habitId, input: input, startsToday: startsToday))
+    }
+
+    func setHabitActive(habitId: String, active: Bool, startsToday: Bool = true) async {
+        await send(.active(expectedToday: today, habitId: habitId, active: active, startsToday: startsToday))
+    }
+
+    func toggleBooleanHabit(_ row: HabitDayRow) async {
+        let nextChecked = row.count < 1
+        let version = row.entry?.version ?? 0
+        await send(.check(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            checked: nextChecked,
+            expectedVersion: version
+        ))
+    }
+
+    func deltaHabit(_ row: HabitDayRow, delta: Int) async {
+        await send(.delta(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            delta: delta
+        ))
+    }
+
+    func setHabitSort(_ sort: SortPreference) async {
+        await send(.sort(expectedToday: today, target: .habits, sort: sort))
+    }
+
+    // MARK: - Quit Actions
+
+    func addQuit(input: QuitInput, mode: QuitMode, startedAt: Date?) async -> Bool {
+        let iso: String? = startedAt.map { ISO8601DateFormatter().string(from: $0) }
+        return await send(.quitAdd(expectedToday: today, input: input, mode: mode, startedAt: iso))
+    }
+
+    func editQuit(quitId: String, input: QuitInput) async -> Bool {
+        await send(.quitEdit(expectedToday: today, quitId: quitId, input: input))
+    }
+
+    func resetQuit(quitId: String) async {
+        await send(.quitReset(expectedToday: today, quitId: quitId))
+    }
+
+    func toggleQuitCheckin(quitId: String, date: String, checked: Bool) async {
+        await send(.quitCheckin(expectedToday: today, quitId: quitId, date: date, checked: checked))
+    }
+
+    func deleteQuit(quitId: String) async {
+        await send(.quitDelete(expectedToday: today, quitId: quitId))
+    }
+
+    // MARK: - Settings & Preferences
+
+    func updateTimeZone(_ identifier: String) async {
+        await send(.timezone(expectedToday: today, timeZone: identifier))
+    }
+
+    func setMoveCompletedToBottom(_ enabled: Bool) async {
+        await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: enabled, pinHash: nil))
+    }
+
+    func setPin(pin: String) async -> Bool {
+        guard let hash = PinHasher.createHash(pin: pin) else { return false }
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: .some(hash)))
+        if ok { isUnlocked = true }
+        return ok
+    }
+
+    func clearPin() async -> Bool {
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: .some(nil)))
+        if ok { isUnlocked = true }
+        return ok
+    }
+
+    func verifyPin(_ pin: String) -> Bool {
+        guard let hash = data?.preferences?.pinHash else {
+            isUnlocked = true
+            return true
+        }
+        let valid = PinHasher.verify(pin: pin, stored: hash)
+        if valid {
+            isUnlocked = true
+        }
+        return valid
+    }
+
+    func exportBackupJSON() -> String? {
+        guard let data else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let encoded = try? encoder.encode(data),
+              let string = String(data: encoded, encoding: .utf8) else {
+            return nil
+        }
+        return string + "\n"
+    }
+}
