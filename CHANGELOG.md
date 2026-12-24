@@ -10,6 +10,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Per-habit GitHub-style activity history on the web: expand the chart icon on a habit row for the past 365 days, proportional green shading, dated counts/targets and summary totals. Full-size date controls inspect days and open historical corrections. Untracked days stay distinct from tracked zeroes. Quit tracking and stored data are unchanged.
+
 - Added Lie, Gambling and Sugar to the Quit presets on web, Apple and Android, with matching icons. Existing presets and Custom remain available.
 - Authenticated MCP tools for daily summaries, up to 60 days of habit/quit progress, habit logging/creation, quit creation and daily quit check-ins. Current MCP metadata/discovery and legacy initialization share the existing account-scoped cloud commands and retry receipts. Added cloud Settings connection controls, an optional dependency-free stdio bridge, tests and [client/ChatGPT setup instructions](docs/operations/mcp-setup.md). Live ChatGPT linking, scoped credentials and individual token revocation remain pending.
 
