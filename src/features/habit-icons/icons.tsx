@@ -160,9 +160,9 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { ICON_PREFIX, isImageIcon } from "./values";
-import { restaurantIcons } from "./restaurants";
+import { brandIcons } from "./brands";
 
-/** Curated vectors; bundled restaurant PNGs complete the allowlist in values.ts. */
+/** Curated vectors; bundled brand PNGs complete the allowlist in values.ts. */
 export const tablerIcons: Readonly<Record<string, Icon>> = {
   "mood-smile": IconMoodSmile,
   "mood-happy": IconMoodHappy,
@@ -370,21 +370,25 @@ export function HabitIcon({
   if (value.startsWith(ICON_PREFIX)) {
     const name = value.slice(ICON_PREFIX.length);
     const Component = tablerIcons[name];
-    const restaurant = Object.hasOwn(restaurantIcons, name)
-      ? restaurantIcons[name]
+    const brand = Object.hasOwn(brandIcons, name)
+      ? brandIcons[name]
       : undefined;
-    if (!Component && restaurant)
+    if (!Component && brand)
       return (
         // A bundled, allowlisted brand mark; no third-party request or image proxy.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           className={className}
-          src={restaurant.src}
+          src={brand.src}
           width={size}
           height={size}
           alt=""
           aria-hidden="true"
-          style={{ objectFit: "contain" }}
+          style={{
+            objectFit: "contain",
+            backgroundColor: "var(--brand-surface)",
+            borderRadius: Math.round(size / 8),
+          }}
         />
       );
     return Component ? (

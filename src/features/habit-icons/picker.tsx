@@ -3,6 +3,7 @@
 import {
   IconArrowsShuffle,
   IconBallFootball,
+  IconBarbell,
   IconBook,
   IconBuildingSkyscraper,
   IconToolsKitchen2,
@@ -37,12 +38,12 @@ import {
 import { emojiGroups } from "./emoji-data";
 import { iconKeywords, keywords } from "./keywords";
 import { HabitIcon } from "./icons";
-import { restaurantIcons } from "./restaurants";
+import { brandIcons } from "./brands";
 import { ICON_PREFIX, IMAGE_ICON_LIMIT, iconGroups } from "./values";
 import styles from "./picker.module.css";
 
 type Item = { value: string; name: string; keywords: string };
-type Group = { name: string; Icon: Icon; items: Item[] };
+type Group = { name: string; Icon: Icon; items: Item[]; labelled?: boolean };
 type Tab = "emoji" | "icons" | "upload";
 
 const emojiTabIcons: Record<string, Icon> = {
@@ -61,6 +62,7 @@ const iconTabIcons: Record<string, Icon> = {
   Health: IconHeartbeat,
   Food: IconPizza,
   Restaurants: IconToolsKitchen2,
+  Gyms: IconBarbell,
   Activities: IconBallFootball,
   Nature: IconPaw,
   "Learning & work": IconBook,
@@ -83,13 +85,14 @@ const emoji: Group[] = emojiGroups.map(([name, lines]) => ({
 }));
 const icons: Group[] = iconGroups.map(([name, names]) => ({
   name,
+  labelled: name === "Restaurants" || name === "Gyms",
   Icon: iconTabIcons[name] ?? IconBuildingSkyscraper,
   items: names.split(" ").map((icon) => ({
     value: ICON_PREFIX + icon,
     name:
-      restaurantIcons[icon]?.name ??
+      brandIcons[icon]?.name ??
       (icon === "building-store" ? "Restaurant" : icon.replaceAll("-", " ")),
-    keywords: `${restaurantIcons[icon]?.keywords ?? ""} ${restaurantIcons[icon]?.domain ?? ""} ${iconKeywords[icon] ?? ""}`,
+    keywords: `${brandIcons[icon]?.keywords ?? ""} ${brandIcons[icon]?.domain ?? ""} ${iconKeywords[icon] ?? ""}`,
   })),
 }));
 
@@ -466,9 +469,7 @@ export default function IconPicker({
                     <h3 className={styles.groupName}>{group.name}</h3>
                     <div
                       className={
-                        group.name === "Restaurants"
-                          ? styles.restaurantGrid
-                          : styles.grid
+                        group.labelled ? styles.brandGrid : styles.grid
                       }
                     >
                       {group.items.map((item) => (
@@ -476,8 +477,8 @@ export default function IconPicker({
                           key={item.value}
                           type="button"
                           className={
-                            group.name === "Restaurants"
-                              ? `${styles.item} ${styles.restaurantItem}`
+                            group.labelled
+                              ? `${styles.item} ${styles.brandItem}`
                               : styles.item
                           }
                           aria-label={item.name}
@@ -486,9 +487,7 @@ export default function IconPicker({
                           onClick={() => choose(item.value)}
                         >
                           <HabitIcon value={item.value} size={22} />
-                          {group.name === "Restaurants" && (
-                            <span>{item.name}</span>
-                          )}
+                          {group.labelled && <span>{item.name}</span>}
                         </button>
                       ))}
                     </div>

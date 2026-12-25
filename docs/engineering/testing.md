@@ -1,5 +1,11 @@
 # Testing strategy and manual checklists
 
+## Shared gym logos (2026-12-25)
+
+Added 30 bundled gym/studio marks, including Planet Fitness, to the same web habit/quit icon catalog as restaurants. The existing asset unit test now validates all 96 PNG files and checks brand IDs for duplicates and allowlist/rendering coverage. Local formatting, ESLint, strict TypeScript, all 182 unit tests and the webpack production build pass. The default Turbopack build was not retried after the prior documented stall.
+
+`PLAYWRIGHT_CHANNEL=chrome npm run test:e2e -- tests/e2e/habit-icons.spec.ts tests/e2e/restaurant-icons.spec.ts tests/e2e/gym-icons.spec.ts` passes all eight cases. Gym tests load all 30 local images, compare both editor lists, search Planet Fitness and a bodybuilding alias, and preserve Planet Fitness habit and Gold's Gym quit selections across reloads. Mobile dark and desktop light picker bounds and axe checks pass; screenshots were reviewed. Bundled brand marks use the centrally defined light `--brand-surface` backdrop so dark logos remain visible in dark mode. Existing restaurant checks cover both themes at both widths. Cloud transport is mocked, and native apps, real devices, hosted deployment and the full browser suite were not verified. The two previously documented broader quit-test failures remain outside this change.
+
 ## Shared restaurant icons (2026-12-25)
 
 The shared web habit/quit picker now offers 68 restaurant brands and a generic Restaurant icon. Local formatting, ESLint, strict TypeScript, all 182 unit tests and `npm run build -- --webpack` pass. The default Turbopack build stalled during compilation and was stopped; it is not claimed as passing. No new package, remote database operation or native build was required.

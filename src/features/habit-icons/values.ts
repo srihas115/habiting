@@ -1,4 +1,5 @@
 import { restaurantIcons } from "./restaurants";
+import { gymIcons } from "./gyms";
 
 /**
  * A habit icon is stored as one string, in one of three forms:
@@ -23,6 +24,7 @@ export const iconGroups = [
     "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt chef-hat tools-kitchen-2",
   ],
   ["Restaurants", `building-store ${Object.keys(restaurantIcons).join(" ")}`],
+  ["Gyms", Object.keys(gymIcons).join(" ")],
   [
     "Activities",
     "run walk swimming bike barbell ball-basketball ball-football ball-tennis trophy medal target music guitar-pick microphone headphones palette brush camera photo movie device-gamepad-2 device-tv tent campfire",

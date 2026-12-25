@@ -126,11 +126,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
-.restaurantGrid {
+.brandGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 }
-.restaurantItem {
+.brandItem {
   align-content: start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-1);

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { emojiGroups } from "./emoji-data";
 import { tablerIcons } from "./icons";
 import { iconKeywords, keywords } from "./keywords";
-import { restaurantIcons, restaurants } from "./restaurants";
+import { restaurants } from "./restaurants";
+import { gyms } from "./gyms";
+import { brandIcons } from "./brands";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -26,20 +28,19 @@ describe("habit icon values", () => {
 
   it("can render every curated icon name, and has no unlisted icons", () => {
     expect(
-      new Set([...Object.keys(tablerIcons), ...Object.keys(restaurantIcons)]),
+      new Set([...Object.keys(tablerIcons), ...Object.keys(brandIcons)]),
     ).toEqual(iconNames);
     for (const name of iconNames)
       expect(isHabitIcon(`icon:${name}`), name).toBe(true);
   });
 
-  it("bundles a valid local PNG for every restaurant without an existing vector", () => {
-    expect(new Set(restaurants.map(([id]) => id)).size).toBe(
-      restaurants.length,
-    );
-    for (const [name, restaurant] of Object.entries(restaurantIcons)) {
+  it("bundles a valid local PNG for every brand without an existing vector", () => {
+    const brands = [...restaurants, ...gyms];
+    expect(new Set(brands.map(([id]) => id)).size).toBe(brands.length);
+    for (const [name, brand] of Object.entries(brandIcons)) {
       if (tablerIcons[name]) continue;
       const bytes = readFileSync(
-        new URL(`../../../public${restaurant.src}`, import.meta.url),
+        new URL(`../../../public${brand.src}`, import.meta.url),
       );
       expect(bytes.subarray(0, 8).toString("hex"), name).toBe(
         "89504e470d0a1a0a",
@@ -47,7 +48,7 @@ describe("habit icon values", () => {
       const markup = renderToStaticMarkup(
         createElement(HabitIcon, { value: `icon:${name}` }),
       );
-      expect(markup).toContain(`src="${restaurant.src}"`);
+      expect(markup).toContain(`src="${brand.src}"`);
       expect(markup).not.toContain("https://");
     }
   });
@@ -60,6 +61,7 @@ describe("habit icon values", () => {
       "icon:",
       "icon:not-a-real-icon",
       "icon:brand-not-a-restaurant",
+      "icon:brand-not-a-gym",
       "icon:brand-../../kfc",
       "icon:../../x",
       "data:image/svg+xml;base64,PHN2Zz4=",
