@@ -36,6 +36,7 @@ export const quitSchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
   icon: z.string().refine(isHabitIcon).optional(),
   hidden: z.boolean().optional(),
+  folderId: z.uuid().optional(),
   mode: z.enum(quitModes),
   createdAt: z.iso.datetime(),
   /** When the first run began (may be backdated for automatic quits). */

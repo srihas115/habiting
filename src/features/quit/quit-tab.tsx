@@ -6,6 +6,8 @@ import {
   IconChartBar,
   IconCheck,
   IconEyeOff,
+  IconFolder,
+  IconHistory,
   IconMoodPlus,
   IconPencil,
   IconPlus,
@@ -24,6 +26,13 @@ import {
 import { instantAt } from "../../domain/dates";
 import { HabitIcon } from "../habit-icons/icons";
 import { ConfirmDialog } from "../local-tracker/confirm-dialog";
+import {
+  filterByFolder,
+  FolderBar,
+  ManageFoldersDialog,
+  MoveToFolderDialog,
+  type FolderFilter,
+} from "../local-tracker/folders";
 import { HabitMenu } from "../local-tracker/habit-menu";
 import { SortControl } from "../local-tracker/sort-control";
 import {
@@ -38,6 +47,12 @@ import {
   type TrackerData,
 } from "../local-tracker/model";
 import base from "../local-tracker/tracker.module.css";
+
+const QuitActivityChart = dynamic(() =>
+  import("../progress/quit-activity-chart").then(
+    (mod) => mod.QuitActivityChart,
+  ),
+);
 import {
   bestDays,
   currentDays,
@@ -188,7 +203,6 @@ function QuitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
-  const [isCustom, setIsCustom] = useState(true);
   const [picking, setPicking] = useState(false);
   const [mode, setMode] = useState<QuitMode>(initial?.mode ?? "automatic");
   const [earlier, setEarlier] = useState(false);
@@ -202,6 +216,9 @@ function QuitForm({
     }).format(new Date()),
   );
   const [error, setError] = useState("");
+  const selectedPreset =
+    quitPresets.find((preset) => name === preset.name && icon === preset.icon)
+      ?.name ?? "";
   const iconButton = useRef<HTMLButtonElement>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -261,66 +278,39 @@ function QuitForm({
         )}
       </div>
       {!initial && (
-        <>
-          <p className={styles.presetLabel}>Choose a preset or add your own</p>
-          <div className={styles.presetGrid}>
-            <button
-              type="button"
-              className={
-                isCustom
-                  ? `${styles.presetCard} ${styles.presetActive}`
-                  : styles.presetCard
-              }
-              onClick={() => {
-                setIsCustom(true);
-                setName("");
-                setIcon("");
-              }}
-            >
-              <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
-              <span>Custom</span>
-            </button>
-            {quitPresets.map((preset) => {
-              const selected =
-                !isCustom &&
-                name.trim().toLowerCase() === preset.name.toLowerCase();
-              return (
-                <button
-                  key={preset.name}
-                  type="button"
-                  className={
-                    selected
-                      ? `${styles.presetCard} ${styles.presetActive}`
-                      : styles.presetCard
-                  }
-                  onClick={() => {
-                    setIsCustom(false);
-                    setName(preset.name);
-                    setIcon(preset.icon);
-                  }}
-                >
-                  <HabitIcon value={preset.icon} size={18} />
-                  <span>{preset.name}</span>
-                </button>
+        <div>
+          <label htmlFor="quit-preset">Preset</label>
+          <select
+            id="quit-preset"
+            value={selectedPreset}
+            onChange={(event) => {
+              const preset = quitPresets.find(
+                (item) => item.name === event.target.value,
               );
-            })}
-          </div>
-        </>
+              if (!preset) return;
+              setName(preset.name);
+              setIcon(preset.icon);
+            }}
+          >
+            <option value="">Custom</option>
+            {quitPresets.map((preset) => (
+              <option key={preset.name} value={preset.name}>
+                {preset.name}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
-      {(initial || isCustom) && (
-        <>
-          <label htmlFor="quit-name">What are you quitting?</label>
-          <input
-            id="quit-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={120}
-            placeholder="e.g. Mindless scrolling"
-            required
-            autoFocus
-          />
-        </>
-      )}
+      <label htmlFor="quit-name">What are you quitting?</label>
+      <input
+        id="quit-name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={120}
+        placeholder="e.g. Mindless scrolling"
+        required
+        autoFocus
+      />
       {initial ? (
         <p className={base.hint}>
           {initial.mode === "automatic"
@@ -417,6 +407,8 @@ function QuitCard({
   clockOffset,
   pending,
   onEdit,
+  onHistory,
+  onMoveToFolder,
   onDelete,
   onHide,
   onStartAgain,
@@ -430,6 +422,8 @@ function QuitCard({
   clockOffset: number;
   pending: boolean;
   onEdit: (trigger: HTMLElement | null) => void;
+  onHistory: (trigger: HTMLElement | null) => void;
+  onMoveToFolder: () => void;
   onDelete: () => void;
   onHide: () => void;
   onStartAgain: () => void;
@@ -509,6 +503,21 @@ function QuitCard({
                 ),
             },
             {
+              label: "Edit history…",
+              icon: <IconHistory size={18} aria-hidden="true" />,
+              onSelect: () =>
+                onHistory(
+                  cardRef.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-haspopup="menu"]',
+                  ) ?? null,
+                ),
+            },
+            {
+              label: "Move to folder…",
+              icon: <IconFolder size={18} aria-hidden="true" />,
+              onSelect: onMoveToFolder,
+            },
+            {
               label: "Hidden Habits",
               icon: <IconEyeOff size={18} aria-hidden="true" />,
               onSelect: onHide,
@@ -546,14 +555,27 @@ function QuitCard({
         />
       </div>
       {showStats && (
-        <p className={styles.stats}>
-          Best {plural(best, "day")} ·{" "}
-          {next ? `Next milestone ${plural(next, "day")}` : "Every milestone"} ·{" "}
-          {plural(earned, "milestone")} earned
-          <br />
-          {plural(totals.successful, "successful day")} ·{" "}
-          {plural(totals.slips, "slip day")}
-        </p>
+        <div className={styles.stats}>
+          <p style={{ margin: 0 }}>
+            Best {plural(best, "day")} ·{" "}
+            {next ? `Next milestone ${plural(next, "day")}` : "Every milestone"}{" "}
+            · {plural(earned, "milestone")} earned
+            <br />
+            {plural(totals.successful, "successful day")} ·{" "}
+            {plural(totals.slips, "slip day")}
+          </p>
+          <button
+            type="button"
+            className={base.button}
+            style={{ marginTop: "0.5rem" }}
+            disabled={pending}
+            onClick={(event) => onHistory(event.currentTarget)}
+          >
+            <IconHistory size={16} aria-hidden="true" />
+            Edit history…
+          </button>
+          <QuitActivityChart quit={quit} today={today} />
+        </div>
       )}
       <div className={base.actions}>
         {quit.mode === "checkin" &&
@@ -618,6 +640,10 @@ export function QuitTab({
   notify: Notify;
 }) {
   const [editor, setEditor] = useState<"new" | Quit | null>(null);
+  const [historyQuitId, setHistoryQuitId] = useState<string | null>(null);
+  const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
+  const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
+  const [movingQuitId, setMovingQuitId] = useState<string | null>(null);
   const [restart, setRestart] = useState<Quit | null>(null);
   const [remove, setRemove] = useState<Quit | null>(null);
   const newQuitRef = useRef<HTMLButtonElement>(null);
@@ -641,14 +667,19 @@ export function QuitTab({
     }
   }, [editor]);
 
+  const historyQuit = historyQuitId
+    ? ((data.quits ?? []).find((quit) => quit.id === historyQuitId) ?? null)
+    : null;
+  const folders = data.folders ?? [];
   const quitSort = data.preferences?.quitSort ?? defaultSortPreference;
-  const quits = sortQuits(
+  const allQuits = sortQuits(
     (data.quits ?? []).filter((quit) => !isQuitDeleted(quit) && !quit.hidden),
     quitSort,
     today,
     clockOffset,
   );
-  const orderedIds = quits.map((quit) => quit.id);
+  const quits = filterByFolder(allQuits, folderFilter, folders);
+  const orderedIds = allQuits.map((quit) => quit.id);
   return (
     <section
       role="tabpanel"
@@ -659,6 +690,15 @@ export function QuitTab({
       <div className={base.titleRow}>
         <h1>Quits</h1>
         <div className={base.titleActions}>
+          <button
+            type="button"
+            className={base.button}
+            onClick={() => setManageFoldersOpen(true)}
+            disabled={pending}
+          >
+            <IconFolder size={17} aria-hidden="true" />
+            Folders
+          </button>
           <SortControl
             value={quitSort}
             onChange={(sort) =>
@@ -686,6 +726,13 @@ export function QuitTab({
           </button>
         </div>
       </div>
+      <FolderBar
+        folders={folders}
+        selected={folderFilter}
+        showUnfiled={allQuits.some((quit) => !quit.folderId)}
+        onSelect={setFolderFilter}
+        onManage={() => setManageFoldersOpen(true)}
+      />
       <ConfirmDialog
         open={Boolean(editor)}
         wide
@@ -747,7 +794,9 @@ export function QuitTab({
           pending={pending}
           perform={perform}
           onMove={
-            quitSort.by === "custom" && quits.length > 1
+            folderFilter === "all" &&
+            quitSort.by === "custom" &&
+            allQuits.length > 1
               ? (direction) =>
                   void perform({
                     type: "reorder",
@@ -763,6 +812,11 @@ export function QuitTab({
             returnFocusRef.current = trigger;
             setEditor(quit);
           }}
+          onHistory={(trigger) => {
+            returnFocusRef.current = trigger;
+            setHistoryQuitId(quit.id);
+          }}
+          onMoveToFolder={() => setMovingQuitId(quit.id)}
           onDelete={() => setRemove(quit)}
           onHide={() =>
             void perform({
@@ -775,7 +829,10 @@ export function QuitTab({
           onStartAgain={() => setRestart(quit)}
         />
       ))}
-      {!quits.length && !editor && (
+      {!quits.length && !editor && allQuits.length > 0 && (
+        <p className={base.hint}>No quits in this folder.</p>
+      )}
+      {!allQuits.length && !editor && (
         <div className={base.empty}>
           <IconShieldCheck size={32} stroke={1.5} aria-hidden="true" />
           <h2>Something you’d like to stop?</h2>
@@ -797,6 +854,123 @@ export function QuitTab({
           </button>
         </div>
       )}
+      <ManageFoldersDialog
+        open={manageFoldersOpen}
+        folders={folders}
+        today={today}
+        pending={pending}
+        perform={perform}
+        onClose={() => setManageFoldersOpen(false)}
+      />
+      {(() => {
+        const movingQuit = movingQuitId
+          ? ((data.quits ?? []).find((q) => q.id === movingQuitId) ?? null)
+          : null;
+        return (
+          <MoveToFolderDialog
+            open={!!movingQuit}
+            itemName={movingQuit?.name ?? ""}
+            currentFolderId={movingQuit?.folderId}
+            folders={folders}
+            today={today}
+            pending={pending}
+            perform={perform}
+            onSelectFolder={(folderId) =>
+              movingQuit
+                ? perform({
+                    type: "quitFolder",
+                    quitId: movingQuit.id,
+                    folderId,
+                    expectedToday: today,
+                  })
+                : Promise.resolve(false)
+            }
+            onClose={() => setMovingQuitId(null)}
+          />
+        );
+      })()}
+      <ConfirmDialog
+        open={!!historyQuit}
+        title={historyQuit ? `History — ${historyQuit.name}` : "History"}
+        onClose={() => {
+          setHistoryQuitId(null);
+          returnFocusRef.current?.focus();
+          returnFocusRef.current = null;
+        }}
+        actions={
+          <button
+            type="button"
+            className={base.button}
+            onClick={() => {
+              setHistoryQuitId(null);
+              returnFocusRef.current?.focus();
+              returnFocusRef.current = null;
+            }}
+          >
+            Done
+          </button>
+        }
+      >
+        {historyQuit && (
+          <div className={base.stack}>
+            <p className={base.hint}>
+              Started{" "}
+              {new Intl.DateTimeFormat("en", {
+                dateStyle: "medium",
+                timeZone: data.timeZone,
+              }).format(new Date(historyQuit.start.at))}
+            </p>
+            {historyQuit.resets.length === 0 ? (
+              <p className={base.hint}>No relapses logged.</p>
+            ) : (
+              [...historyQuit.resets].reverse().map((reset) => {
+                const label = new Intl.DateTimeFormat("en", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: data.timeZone,
+                }).format(new Date(reset.at));
+                return (
+                  <div
+                    key={`${reset.at}:${reset.date}`}
+                    className={base.archivedRow}
+                  >
+                    <div>
+                      <strong>Relapse</strong>
+                      <p className={base.hint}>{label}</p>
+                    </div>
+                    <div className={base.actions}>
+                      <button
+                        type="button"
+                        className={base.dangerOutline}
+                        disabled={pending}
+                        aria-label={`Delete relapse on ${reset.date}`}
+                        onClick={() =>
+                          void perform({
+                            type: "quitDeleteReset",
+                            quitId: historyQuit.id,
+                            at: reset.at,
+                            date: reset.date,
+                            expectedToday: today,
+                          }).then((done) => {
+                            if (done)
+                              notify({
+                                text: "Relapse deleted.",
+                                icon: "trash",
+                              });
+                          })
+                        }
+                      >
+                        <IconTrash size={16} aria-hidden="true" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </ConfirmDialog>
       <ConfirmDialog
         open={!!restart}
         title="Start again?"

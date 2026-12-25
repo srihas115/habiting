@@ -22,6 +22,7 @@ import {
   IconCircleCheck,
   IconDownload,
   IconEyeOff,
+  IconFolder,
   IconLock,
   IconMinus,
   IconMoodPlus,
@@ -85,6 +86,12 @@ import { MonthRings } from "../progress/month-rings";
 import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { CHANGELOG_ENTRIES } from "./changelog-data";
+import {
+  FolderBar,
+  ManageFoldersDialog,
+  MoveToFolderDialog,
+  type FolderFilter,
+} from "./folders";
 import { HabitMenu } from "./habit-menu";
 import { SortControl } from "./sort-control";
 import { defaultSortPreference, moveId, sortHabits } from "./sort";
@@ -1486,7 +1493,6 @@ function HabitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
-  const [isCustom, setIsCustom] = useState(true);
   const [picking, setPicking] = useState(false);
   const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
@@ -1496,6 +1502,15 @@ function HabitForm({
   const [target, setTarget] = useState(String(initial?.target ?? 1));
   const [unit, setUnit] = useState(initial?.unit ?? "");
   const [error, setError] = useState("");
+  const selectedPreset =
+    habitPresets.find(
+      (preset) =>
+        name === preset.name &&
+        icon === preset.icon &&
+        type === preset.trackingType &&
+        (type === "boolean" ||
+          (target === String(preset.target) && unit === preset.unit)),
+    )?.name ?? "";
   const goalChanged =
     !!initial &&
     (initial.trackingType !== type ||
@@ -1552,71 +1567,41 @@ function HabitForm({
         )}
       </div>
       {!initial && (
-        <>
-          <p className={styles.presetLabel}>Choose a preset or add your own</p>
-          <div className={styles.presetGrid}>
-            <button
-              type="button"
-              className={
-                isCustom
-                  ? `${styles.presetCard} ${styles.presetActive}`
-                  : styles.presetCard
-              }
-              onClick={() => {
-                setIsCustom(true);
-                setName("");
-                setIcon("");
-                setType("boolean");
-                setTarget("1");
-                setUnit("");
-              }}
-            >
-              <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
-              <span>Custom</span>
-            </button>
-            {habitPresets.map((preset) => {
-              const selected =
-                !isCustom &&
-                name.trim().toLowerCase() === preset.name.toLowerCase();
-              return (
-                <button
-                  key={preset.name}
-                  type="button"
-                  className={
-                    selected
-                      ? `${styles.presetCard} ${styles.presetActive}`
-                      : styles.presetCard
-                  }
-                  onClick={() => {
-                    setIsCustom(false);
-                    setName(preset.name);
-                    setIcon(preset.icon);
-                    setType(preset.trackingType);
-                    setTarget(String(preset.target));
-                    setUnit(preset.unit);
-                  }}
-                >
-                  <HabitIcon value={preset.icon} size={18} />
-                  <span>{preset.name}</span>
-                </button>
+        <div>
+          <label htmlFor="habit-preset">Preset</label>
+          <select
+            id="habit-preset"
+            value={selectedPreset}
+            onChange={(event) => {
+              const preset = habitPresets.find(
+                (item) => item.name === event.target.value,
               );
-            })}
-          </div>
-        </>
+              if (!preset) return;
+              setName(preset.name);
+              setIcon(preset.icon);
+              setType(preset.trackingType);
+              setTarget(String(preset.target));
+              setUnit(preset.unit);
+            }}
+          >
+            <option value="">Custom</option>
+            {habitPresets.map((preset) => (
+              <option key={preset.name} value={preset.name}>
+                {preset.name}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
-      {(initial || isCustom) && (
-        <>
-          <label htmlFor="habit-name">Habit name</label>
-          <input
-            id="habit-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={120}
-            required
-            autoFocus
-          />
-        </>
-      )}
+      <label htmlFor="habit-name">Habit name</label>
+      <input
+        id="habit-name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={120}
+        required
+        autoFocus
+      />
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>
@@ -1840,6 +1825,10 @@ export function CloudTracker({
   const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
     null,
   );
+  const [habitFolderFilter, setHabitFolderFilter] =
+    useState<FolderFilter>("all");
+  const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
+  const [movingHabitId, setMovingHabitId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -2180,6 +2169,15 @@ export function CloudTracker({
                 <div className={styles.titleRow}>
                   <h1>Habits</h1>
                   <div className={styles.titleActions}>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      onClick={() => setManageFoldersOpen(true)}
+                      disabled={pending}
+                    >
+                      <IconFolder size={17} aria-hidden="true" />
+                      Folders
+                    </button>
                     <SortControl
                       value={
                         data.preferences?.habitSort ?? defaultSortPreference
@@ -2207,6 +2205,13 @@ export function CloudTracker({
                     </button>
                   </div>
                 </div>
+                <FolderBar
+                  folders={data.folders ?? []}
+                  selected={habitFolderFilter}
+                  showUnfiled={view!.rows.some((r) => !r.habit.folderId)}
+                  onSelect={setHabitFolderFilter}
+                  onManage={() => setManageFoldersOpen(true)}
+                />
                 <div className={styles.dateBar}>
                   <div className={styles.dateControls}>
                     <button
@@ -2389,7 +2394,28 @@ export function CloudTracker({
                         data.preferences?.moveCompletedToBottom ?? false,
                       );
                       const orderedIds = sortedRows.map((row) => row.habit.id);
-                      return sortedRows.map(
+                      const folders = data.folders ?? [];
+                      const validFolderIds = new Set(folders.map((f) => f.id));
+                      const visibleRows =
+                        habitFolderFilter === "all"
+                          ? sortedRows
+                          : habitFolderFilter === "unfiled"
+                            ? sortedRows.filter(
+                                (r) =>
+                                  !r.habit.folderId ||
+                                  !validFolderIds.has(r.habit.folderId),
+                              )
+                            : sortedRows.filter(
+                                (r) => r.habit.folderId === habitFolderFilter,
+                              );
+                      if (visibleRows.length === 0) {
+                        return (
+                          <p className={styles.hint}>
+                            No habits in this folder.
+                          </p>
+                        );
+                      }
+                      return visibleRows.map(
                         (
                           { habit, settings, entry, count, fraction },
                           rowIndex,
@@ -2541,7 +2567,8 @@ export function CloudTracker({
                                   name={habit.name}
                                   disabled={pending}
                                   items={[
-                                    ...(habitSort.by === "custom" &&
+                                    ...(habitFolderFilter === "all" &&
+                                    habitSort.by === "custom" &&
                                     sortedRows.length > 1
                                       ? [
                                           {
@@ -2603,6 +2630,17 @@ export function CloudTracker({
                                         />
                                       ),
                                       onSelect: () => openEditor(habit),
+                                    },
+                                    {
+                                      label: "Move to folder…",
+                                      icon: (
+                                        <IconFolder
+                                          size={18}
+                                          aria-hidden="true"
+                                        />
+                                      ),
+                                      onSelect: () =>
+                                        setMovingHabitId(habit.id),
                                     },
                                     {
                                       label: "Hidden Habits",
@@ -3068,6 +3106,43 @@ export function CloudTracker({
               Earlier days are kept, and you can restore it in Settings.
             </p>
           </ConfirmDialog>
+        );
+      })()}
+      <ManageFoldersDialog
+        open={manageFoldersOpen}
+        folders={data.folders ?? []}
+        today={today}
+        pending={pending}
+        perform={(command) => run(() => perform(command))}
+        onClose={() => setManageFoldersOpen(false)}
+      />
+      {(() => {
+        const movingHabit = movingHabitId
+          ? (data.habits.find((h) => h.id === movingHabitId) ?? null)
+          : null;
+        return (
+          <MoveToFolderDialog
+            open={!!movingHabit}
+            itemName={movingHabit?.name ?? ""}
+            currentFolderId={movingHabit?.folderId}
+            folders={data.folders ?? []}
+            today={today}
+            pending={pending}
+            perform={(command) => run(() => perform(command))}
+            onSelectFolder={(folderId) =>
+              movingHabit
+                ? run(() =>
+                    perform({
+                      type: "habitFolder",
+                      habitId: movingHabit.id,
+                      folderId,
+                      expectedToday: today,
+                    }),
+                  )
+                : Promise.resolve(false)
+            }
+            onClose={() => setMovingHabitId(null)}
+          />
         );
       })()}
       {(() => {

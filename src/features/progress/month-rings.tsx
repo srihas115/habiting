@@ -1,7 +1,12 @@
 "use client";
 
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import {
+  IconCake,
+  IconChevronLeft,
+  IconChevronRight,
+} from "@tabler/icons-react";
 import { useState } from "react";
+import { localDateAt } from "../../domain/dates";
 import type { TrackerData } from "../local-tracker/model";
 import {
   firstMonth,
@@ -37,8 +42,14 @@ const longDay = (date: string) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
 
-function describeDay(day: CalendarDay, today: string, quits: boolean) {
-  const name = `${day.date === today ? "Today, " : ""}${longDay(day.date)}`;
+function describeDay(
+  day: CalendarDay,
+  today: string,
+  quits: boolean,
+  isBirthday: boolean,
+) {
+  const prefix = isBirthday ? "Account birthday, " : "";
+  const name = `${prefix}${day.date === today ? "Today, " : ""}${longDay(day.date)}`;
   const habits =
     day.score === null
       ? "no habits tracked"
@@ -74,11 +85,25 @@ function Arc({
 }
 
 /** Outer green ring: habits score. Inner purple ring: quits on track. */
-function Ring({ day, quits }: { day: CalendarDay; quits: boolean }) {
+function Ring({
+  day,
+  quits,
+  isBirthday,
+}: {
+  day: CalendarDay;
+  quits: boolean;
+  isBirthday: boolean;
+}) {
   return (
     <svg className={styles.ring} viewBox="0 0 44 44" aria-hidden="true">
       <circle
-        className={day.score === null ? styles.untracked : styles.track}
+        className={
+          isBirthday
+            ? styles.birthdayTrack
+            : day.score === null
+              ? styles.untracked
+              : styles.track
+        }
         cx="22"
         cy="22"
         r="19.5"
@@ -121,6 +146,7 @@ export function MonthRings({
 }) {
   const current = monthOf(today);
   const earliest = firstMonth(data, since, today);
+  const startDate = since ? localDateAt(new Date(since), data.timeZone) : null;
   const [month, setMonth] = useState(current);
   const shown = month > current ? current : month < earliest ? earliest : month;
   const days = monthDays(data, shown, today);
@@ -169,18 +195,28 @@ export function MonthRings({
                 const day = date ? byDate.get(date) : undefined;
                 if (!date || !day) return <td key={column} />;
                 const number = String(Number(date.slice(8)));
+                const beforeAccount = startDate !== null && date < startDate;
+                const isBirthday = startDate !== null && date === startDate;
                 return (
                   <td key={date}>
-                    {day.future ? (
+                    {day.future || beforeAccount ? (
                       <span className={styles.future}>{number}</span>
                     ) : (
                       <button
-                        className={styles.day}
-                        aria-label={describeDay(day, today, quits)}
+                        className={`${styles.day} ${isBirthday ? styles.birthday : ""}`}
+                        aria-label={describeDay(day, today, quits, isBirthday)}
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => onOpenDay(date)}
                       >
-                        <Ring day={day} quits={quits} />
+                        <Ring day={day} quits={quits} isBirthday={isBirthday} />
+                        {isBirthday && (
+                          <span
+                            className={styles.birthdayBadge}
+                            aria-hidden="true"
+                          >
+                            <IconCake size={11} stroke={2} />
+                          </span>
+                        )}
                         <span className={styles.number}>{number}</span>
                       </button>
                     )}

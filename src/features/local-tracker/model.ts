@@ -51,11 +51,18 @@ const settingsSchema = z
     unit: z.string().max(40),
   })
   .refine((value) => value.trackingType !== "boolean" || value.target === 1);
+const folderSchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(60),
+  createdAt: z.iso.datetime(),
+});
+export type Folder = z.infer<typeof folderSchema>;
 const habitSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(120),
   icon: iconSchema.optional(),
   hidden: z.boolean().optional(),
+  folderId: z.uuid().optional(),
   createdAt: z.iso.datetime(),
   settings: z.array(settingsSchema).min(1).max(1000),
 });
@@ -102,6 +109,8 @@ const trackerSchema = z.strictObject({
   progress: z.array(progressSchema).max(20_000),
   /** Behaviors being quit (MVP-11). Older trackers do not have it. */
   quits: z.array(quitSchema).max(200).optional(),
+  /** Optional user-created folders for organizing habits and quits. */
+  folders: z.array(folderSchema).max(50).optional(),
 });
 export type TrackerData = z.infer<typeof trackerSchema>;
 export type LocalHabit = z.infer<typeof habitSchema>;
@@ -137,6 +146,11 @@ export type TrackerCommand = Dated &
       }
     | { type: "habitHidden"; habitId: string; hidden: boolean }
     | { type: "quitHidden"; quitId: string; hidden: boolean }
+    | { type: "folderAdd"; name: string }
+    | { type: "folderRename"; folderId: string; name: string }
+    | { type: "folderDelete"; folderId: string }
+    | { type: "habitFolder"; habitId: string; folderId: string | null }
+    | { type: "quitFolder"; quitId: string; folderId: string | null }
     | { type: "sort"; target: "habits" | "quits"; sort: SortPreference }
     | { type: "reorder"; target: "habits" | "quits"; ids: string[] }
     /** Permanently removes every habit and its history; settings stay. */
@@ -156,6 +170,8 @@ export type TrackerCommand = Dated &
     | { type: "quitReset"; quitId: string }
     /** Correct an accidental slip logged today. */
     | { type: "quitUndoReset"; quitId: string; at: string }
+    /** Remove any logged relapse/slip from history. */
+    | { type: "quitDeleteReset"; quitId: string; at: string; date: string }
     | { type: "quitCheckin"; quitId: string; date: string; checked: boolean }
     | { type: "quitDelete"; quitId: string }
     | { type: "quitRestore"; quitId: string }
@@ -244,6 +260,12 @@ export function validateTracker(input: unknown): TrackerData {
       }
       versionIds.add(settings.id);
     }
+  }
+  const folderIds = new Set<string>();
+  for (const folder of data.folders ?? []) {
+    if (folderIds.has(folder.id))
+      throw new TrackerError("Duplicate folder in backup.");
+    folderIds.add(folder.id);
   }
   const quitIds = new Set<string>();
   for (const quit of data.quits ?? []) {
@@ -411,6 +433,7 @@ export function applyCommand(
       today,
       data.timeZone,
       context,
+      data.folders ?? [],
     );
     return validateTracker(data);
   }
@@ -458,6 +481,66 @@ export function applyCommand(
     if (!habit) throw new TrackerError("That habit no longer exists.");
     if (command.hidden) habit.hidden = true;
     else delete habit.hidden;
+    return validateTracker(data);
+  }
+  if (command.type === "folderAdd") {
+    const folders = [...(data.folders ?? [])];
+    if (folders.length >= 50)
+      throw new TrackerError("You can create up to 50 folders.");
+    const name = z.string().trim().min(1).max(60).parse(command.name);
+    if (folders.some((f) => f.name.toLowerCase() === name.toLowerCase()))
+      throw new TrackerError("A folder with that name already exists.");
+    folders.push({
+      id: context.id(),
+      name,
+      createdAt: context.now.toISOString(),
+    });
+    data.folders = folders;
+    return validateTracker(data);
+  }
+  if (command.type === "folderRename") {
+    const folders = [...(data.folders ?? [])];
+    const folder = folders.find((f) => f.id === command.folderId);
+    if (!folder) throw new TrackerError("That folder no longer exists.");
+    const name = z.string().trim().min(1).max(60).parse(command.name);
+    if (
+      folders.some(
+        (f) =>
+          f.id !== folder.id && f.name.toLowerCase() === name.toLowerCase(),
+      )
+    )
+      throw new TrackerError("A folder with that name already exists.");
+    folder.name = name;
+    data.folders = folders;
+    return validateTracker(data);
+  }
+  if (command.type === "folderDelete") {
+    const folders = (data.folders ?? []).filter(
+      (f) => f.id !== command.folderId,
+    );
+    if (folders.length === (data.folders ?? []).length)
+      throw new TrackerError("That folder no longer exists.");
+    data.folders = folders;
+    for (const habit of data.habits) {
+      if (habit.folderId === command.folderId) delete habit.folderId;
+    }
+    for (const quit of data.quits ?? []) {
+      if (quit.folderId === command.folderId) delete quit.folderId;
+    }
+    return validateTracker(data);
+  }
+  if (command.type === "habitFolder") {
+    const habit = data.habits.find((item) => item.id === command.habitId);
+    if (!habit) throw new TrackerError("That habit no longer exists.");
+    if (command.folderId === null) {
+      delete habit.folderId;
+    } else {
+      const exists = (data.folders ?? []).some(
+        (f) => f.id === command.folderId,
+      );
+      if (!exists) throw new TrackerError("That folder no longer exists.");
+      habit.folderId = command.folderId;
+    }
     return validateTracker(data);
   }
   if (command.type === "sort") {
@@ -659,6 +742,7 @@ function applyQuitCommand(
   today: string,
   timeZone: string,
   context: Context,
+  folders: readonly Folder[],
 ) {
   const quits = source;
   const order = command;
@@ -722,6 +806,16 @@ function applyQuitCommand(
       quit.resets.pop();
       return quits;
     }
+    case "quitDeleteReset": {
+      const quit = live(order.quitId);
+      const index = quit.resets.findIndex(
+        (reset) => reset.at === order.at && reset.date === order.date,
+      );
+      if (index === -1)
+        throw new TrackerError("That relapse entry no longer exists.");
+      quit.resets.splice(index, 1);
+      return quits;
+    }
     case "quitCheckin": {
       const quit = live(order.quitId);
       if (quit.mode !== "checkin")
@@ -772,6 +866,17 @@ function applyQuitCommand(
       const quit = find(order.quitId);
       if (order.hidden) quit.hidden = true;
       else delete quit.hidden;
+      return quits;
+    }
+    case "quitFolder": {
+      const quit = find(order.quitId);
+      if (order.folderId === null) {
+        delete quit.folderId;
+      } else {
+        const exists = folders.some((f) => f.id === order.folderId);
+        if (!exists) throw new TrackerError("That folder no longer exists.");
+        quit.folderId = order.folderId;
+      }
       return quits;
     }
   }
