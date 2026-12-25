@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Casino
@@ -19,11 +20,14 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Fastfood
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Grain
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Icecream
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.LocalDrink
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.SelfImprovement
@@ -148,6 +152,11 @@ private fun mapTablerNameToVector(name: String, fallback: ImageVector): ImageVec
         "device-mobile" -> Icons.Outlined.PhoneAndroid
         "tools-kitchen-2" -> Icons.Outlined.Restaurant
         "pizza" -> Icons.Outlined.Fastfood
+        "candy", "candy-off", "cake" -> Icons.Outlined.Icecream
+        "salt" -> Icons.Outlined.Grain
+        "milkshake" -> Icons.Outlined.LocalDrink
+        "brand-instagram" -> Icons.Outlined.CameraAlt
+        "brand-tiktok" -> Icons.Outlined.MusicNote
         "hourglass" -> Icons.Outlined.HourglassEmpty
         "messages" -> Icons.Outlined.ChatBubbleOutline
         "coin" -> Icons.Outlined.Casino

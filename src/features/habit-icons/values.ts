@@ -18,7 +18,7 @@ export const iconGroups = [
   ],
   [
     "Food",
-    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy ice-cream pizza bottle beer glass-off tools-kitchen-2",
+    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt tools-kitchen-2",
   ],
   [
     "Activities",
@@ -30,7 +30,7 @@ export const iconGroups = [
   ],
   [
     "Learning & work",
-    "book book-2 notebook pencil writing school certificate language bulb code terminal-2 device-laptop device-mobile device-mobile-off briefcase mail messages phone",
+    "book book-2 notebook pencil writing school certificate language bulb code terminal-2 device-laptop device-mobile device-mobile-off briefcase mail messages phone brand-instagram brand-tiktok",
   ],
   [
     "Home & places",
