@@ -67,4 +67,6 @@ export const iconKeywords: Record<string, string> = {
   milkshake: "soda pop drink beverage",
   "brand-instagram": "instagram social media ig",
   "brand-tiktok": "tiktok social media video",
+  "tools-kitchen-2": "restaurant eat out dining",
+  "chef-hat": "restaurant chef cook dining",
 };

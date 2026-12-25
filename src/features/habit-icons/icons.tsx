@@ -153,6 +153,7 @@ import {
   IconAnchor,
   IconBan,
   IconDeviceTv,
+  IconChefHat,
   IconToolsKitchen2,
   type Icon,
 } from "@tabler/icons-react";
@@ -202,6 +203,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   cake: IconCake,
   "ice-cream": IconIceCream,
   pizza: IconPizza,
+  "chef-hat": IconChefHat,
   "tools-kitchen-2": IconToolsKitchen2,
   bottle: IconBottle,
   beer: IconBeer,
