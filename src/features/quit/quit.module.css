@@ -82,9 +82,9 @@
 }
 .ringWrap {
   position: relative;
-  flex: 0 0 88px;
-  width: 88px;
-  height: 88px;
+  flex: 0 0 116px;
+  width: 116px;
+  height: 116px;
   display: grid;
   place-items: center;
 }
@@ -116,13 +116,13 @@
   line-height: 1.1;
 }
 .ringLabel {
-  font-size: 15px;
+  font-size: 19px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ringSub {
-  margin-top: 2px;
-  font-size: 10px;
+  margin-top: 3px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--foreground-muted);
   white-space: nowrap;

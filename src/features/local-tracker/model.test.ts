@@ -682,6 +682,23 @@ describe("deleting all habits", () => {
     );
     expect(data.preferences?.pinHash).toBeUndefined();
   });
+
+  it("stores confirmQuitReset preference", () => {
+    let data = emptyTracker("America/Chicago", now);
+    expect(data.preferences?.confirmQuitReset).toBeUndefined();
+    data = applyCommand(
+      data,
+      { type: "preferences", confirmQuitReset: false, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences?.confirmQuitReset).toBe(false);
+    data = applyCommand(
+      data,
+      { type: "preferences", confirmQuitReset: true, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences?.confirmQuitReset).toBe(true);
+  });
 });
 
 describe("permanently deleting habits", () => {

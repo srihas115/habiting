@@ -18,7 +18,7 @@ export const iconGroups = [
   ],
   [
     "Food",
-    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt chef-hat tools-kitchen-2",
+    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt chef-hat tools-kitchen-2 brand-mcdonalds brand-taco-bell",
   ],
   [
     "Activities",

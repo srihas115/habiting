@@ -28,6 +28,7 @@ import {
   IconGlassFull,
   IconCup,
   IconCoffee,
+  IconBrandMcdonalds,
   IconApple,
   IconCarrot,
   IconSalad,
@@ -205,6 +206,8 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   pizza: IconPizza,
   "chef-hat": IconChefHat,
   "tools-kitchen-2": IconToolsKitchen2,
+  "brand-mcdonalds": IconBrandMcdonalds,
+  "brand-taco-bell": IconBrandTacoBell,
   bottle: IconBottle,
   beer: IconBeer,
   "glass-off": IconGlassOff,
@@ -318,6 +321,38 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   anchor: IconAnchor,
   ban: IconBan,
 };
+
+function IconBrandTacoBell({
+  size = 24,
+  stroke = 1.75,
+  className,
+  "aria-hidden": ariaHidden,
+}: {
+  size?: number | string;
+  stroke?: number | string;
+  className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
+}) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden={ariaHidden}
+    >
+      {/* Bell silhouette with curved clapper */}
+      <path d="M12 4a1.5 1.5 0 0 1 1.5 1.5c2.8.8 4.5 3.4 4.5 6.8c0 2.5.9 4.1 2 5.2H4c1.1-1.1 2-2.7 2-5.2c0-3.4 1.7-6 4.5-6.8A1.5 1.5 0 0 1 12 4z" />
+      <path d="M9.5 17.5a2.5 2.5 0 0 0 5 0" />
+    </svg>
+  );
+}
 
 /** Draws a stored habit icon: emoji, curated Tabler icon or uploaded image. Decorative; the habit name labels it. */
 export function HabitIcon({
