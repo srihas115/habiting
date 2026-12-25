@@ -353,7 +353,7 @@ export function MonthRings({
                 <button
                   type="button"
                   className={styles.step}
-                  style={{ width: "auto", padding: "0 14px" }}
+                  style={{ width: "auto", padding: "0 16px" }}
                   onClick={() => setPreviewDate(null)}
                 >
                   Close
@@ -364,7 +364,7 @@ export function MonthRings({
                     className={styles.step}
                     style={{
                       width: "auto",
-                      padding: "0 14px",
+                      padding: "0 16px",
                       background: "var(--primary)",
                       color: "var(--on-primary)",
                       borderColor: "var(--primary)",
@@ -382,7 +382,7 @@ export function MonthRings({
                   <button
                     type="button"
                     className={styles.step}
-                    style={{ width: "auto", padding: "0 14px" }}
+                    style={{ width: "auto", padding: "0 16px" }}
                     onClick={() => {
                       setPreviewDate(null);
                       onOpenQuits();
@@ -413,13 +413,13 @@ export function MonthRings({
             {wentWellCount === 0 && didntGoWellCount === 0 ? (
               <p>Nothing was tracked on this day.</p>
             ) : (
-              <div style={{ display: "grid", gap: 14 }}>
+              <div style={{ display: "grid", gap: 16 }}>
                 {wentWellCount > 0 && (
                   <div>
-                    <strong style={{ display: "block", marginBottom: 6 }}>
+                    <strong style={{ display: "block", marginBottom: 8 }}>
                       What went well
                     </strong>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {completedHabits.map(({ habit, count, settings }) => (
                         <li key={habit.id}>
                           {habit.name}
@@ -436,10 +436,10 @@ export function MonthRings({
                 )}
                 {didntGoWellCount > 0 && (
                   <div>
-                    <strong style={{ display: "block", marginBottom: 6 }}>
+                    <strong style={{ display: "block", marginBottom: 8 }}>
                       What didn’t go well
                     </strong>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {incompleteHabits.map(({ habit, count, settings }) => (
                         <li key={habit.id}>
                           {habit.name} ({count}/{settings.target}
@@ -494,7 +494,7 @@ export function MonthRings({
                 <button
                   type="button"
                   className={styles.step}
-                  style={{ width: "auto", padding: "0 14px" }}
+                  style={{ width: "auto", padding: "0 16px" }}
                   onClick={() => setPreviewDate(null)}
                 >
                   Close
@@ -505,7 +505,7 @@ export function MonthRings({
                     className={styles.step}
                     style={{
                       width: "auto",
-                      padding: "0 14px",
+                      padding: "0 16px",
                       background: "var(--primary)",
                       color: "var(--on-primary)",
                       borderColor: "var(--primary)",
@@ -523,7 +523,7 @@ export function MonthRings({
                   <button
                     type="button"
                     className={styles.step}
-                    style={{ width: "auto", padding: "0 14px" }}
+                    style={{ width: "auto", padding: "0 16px" }}
                     onClick={() => {
                       setPreviewDate(null);
                       onOpenQuits();
@@ -538,13 +538,13 @@ export function MonthRings({
             {wentWellCount === 0 && didntGoWellCount === 0 ? (
               <p>Nothing was tracked on this day.</p>
             ) : (
-              <div style={{ display: "grid", gap: 14 }}>
+              <div style={{ display: "grid", gap: 16 }}>
                 {wentWellCount > 0 && (
                   <div>
-                    <strong style={{ display: "block", marginBottom: 6 }}>
+                    <strong style={{ display: "block", marginBottom: 8 }}>
                       What went well
                     </strong>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {completedHabits.map(({ habit, count, settings }) => (
                         <li key={habit.id}>
                           {habit.name}
@@ -561,10 +561,10 @@ export function MonthRings({
                 )}
                 {didntGoWellCount > 0 && (
                   <div>
-                    <strong style={{ display: "block", marginBottom: 6 }}>
+                    <strong style={{ display: "block", marginBottom: 8 }}>
                       What didn’t go well
                     </strong>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {incompleteHabits.map(({ habit, count, settings }) => (
                         <li key={habit.id}>
                           {habit.name} ({count}/{settings.target}

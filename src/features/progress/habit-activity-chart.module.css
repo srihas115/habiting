@@ -1,7 +1,7 @@
 .activity {
   flex-basis: 100%;
   min-width: 0;
-  padding-top: 20px;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 .heading {
@@ -9,8 +9,8 @@
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-bottom: 18px;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 .heading h3 {
   margin: 0;
@@ -25,7 +25,7 @@
 }
 .scroll {
   overflow-x: auto;
-  padding: 2px 2px 10px;
+  padding: var(--space-1) var(--space-1) var(--space-2);
   max-width: 100%;
 }
 .chart {
@@ -86,13 +86,13 @@
 .scale {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .legend {
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 4px;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
   color: var(--foreground-muted);
   font-size: 12px;
 }
@@ -104,13 +104,13 @@
   border: 1px solid var(--border-strong);
 }
 .scale {
-  gap: 3px;
+  gap: var(--space-1);
 }
 .summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 36px;
-  margin: 20px 0;
+  gap: var(--space-4) var(--space-8);
+  margin: var(--space-4) 0;
 }
 .summary dt {
   color: var(--foreground-muted);
@@ -133,7 +133,7 @@
 .date label {
   display: block;
   font-size: 12px;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
   color: var(--foreground-muted);
 }
 .date input,
@@ -156,7 +156,7 @@
   place-items: center;
 }
 .open {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   font-size: 14px;
 }
 .steps button:hover:not(:disabled),
@@ -169,6 +169,6 @@
   cursor: default;
 }
 .detail {
-  margin: 10px 0 12px;
+  margin: var(--space-2) 0 var(--space-3);
   font-variant-numeric: tabular-nums;
 }

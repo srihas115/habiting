@@ -795,7 +795,7 @@ function HiddenHabitsSetting({
       </div>
 
       {showItems && (
-        <div className={styles.stack} style={{ marginTop: "0.75rem" }}>
+        <div className={styles.stack} style={{ marginTop: 12 }}>
           {hiddenHabits.length === 0 && hiddenQuits.length === 0 ? (
             <p className={styles.hint}>No hidden habits or quits.</p>
           ) : (
@@ -985,7 +985,7 @@ function ChangelogSetting() {
         <div className={styles.stack}>
           {loading && <p className={styles.hint}>Loading latest updates…</p>}
           {commits && commits.length > 0 ? (
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <ul style={{ margin: 0, paddingLeft: 16 }}>
               {commits.map((commit) => {
                 const when = commit.date
                   ? new Intl.DateTimeFormat("en", {
@@ -1017,10 +1017,10 @@ function ChangelogSetting() {
                 <p className={styles.hint} style={{ marginBottom: 4 }}>
                   {entry.date}
                 </p>
-                <strong style={{ display: "block", marginBottom: 6 }}>
+                <strong style={{ display: "block", marginBottom: 8 }}>
                   {entry.title}
                 </strong>
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <ul style={{ margin: 0, paddingLeft: 16 }}>
                   {entry.items.map((item) => (
                     <li key={item} style={{ marginBottom: 4 }}>
                       {item}

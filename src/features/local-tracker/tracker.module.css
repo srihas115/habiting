@@ -5,7 +5,7 @@
   width: 224px;
   position: fixed;
   inset: 0 auto 0 0;
-  padding: 28px 16px;
+  padding: var(--space-6) var(--space-4);
   border-right: 1px solid var(--border);
   background: var(--surface);
   display: flex;
@@ -15,14 +15,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 32px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
 }
 .sidebarBrand {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
@@ -80,7 +80,7 @@
 }
 .workspace {
   margin-left: 224px;
-  padding: 0 44px 48px;
+  padding: 0 var(--space-6) var(--space-12);
 }
 .header {
   display: flex;
@@ -98,12 +98,12 @@
 }
 .main {
   max-width: 920px;
-  margin: 36px auto 24px;
+  margin: var(--space-8) auto var(--space-6);
 }
 .localNote {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
   color: var(--foreground-muted);
 }
 .stack {
@@ -119,8 +119,9 @@
 }
 .titleActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .folderBar {
   display: flex;
@@ -131,9 +132,9 @@
 .folderChip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
@@ -154,18 +155,18 @@
 }
 .main h1,
 .setup h1 {
-  margin: 8px 0 12px;
+  margin: var(--space-6) 0 var(--space-2);
   font-size: clamp(28px, 4vw, 38px);
-  line-height: 1.15;
+  line-height: 40px;
   letter-spacing: -1.3px;
   font-weight: 600;
 }
 .main h2,
 .setup h2 {
   font-size: 18px;
-  line-height: 1.4;
+  line-height: 24px;
   font-weight: 600;
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
 }
 .main h3,
 .setup h3 {
@@ -174,7 +175,7 @@
 }
 .main p,
 .setup p {
-  line-height: 1.7;
+  line-height: 24px;
 }
 .eyebrow {
   font-size: 11px;
@@ -190,7 +191,7 @@
 }
 .hint {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 20px;
 }
 .panel {
   background: var(--surface);
@@ -214,8 +215,8 @@
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   font-size: 14px;
   font-weight: 500;
   transition:
@@ -278,7 +279,7 @@
 }
 .dangerOutline {
   min-height: 44px;
-  padding: 10px 16px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--danger);
   border-radius: 8px;
   background: none;
@@ -300,8 +301,8 @@
   display: block;
   width: min(100%, 240px);
   min-height: 44px;
-  margin: 6px 0 12px;
-  padding: 8px 12px;
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -314,9 +315,9 @@
   font-weight: 500;
 }
 .trackingSince {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
   color: var(--foreground-muted);
 }
 .stopwatch {
@@ -334,13 +335,13 @@
 }
 .confirmDelete {
   flex-basis: 100%;
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-muted);
 }
 .confirmDelete p {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--foreground);
   font-size: 14px;
 }
@@ -376,7 +377,7 @@
 }
 .choiceList label > span {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
 }
 .choiceList p {
   margin: 4px 0 0;
@@ -417,11 +418,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 20px;
+  gap: var(--space-1) var(--space-4);
 }
 .form .startChoice legend {
   padding: 0;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   font-size: 14px;
   font-weight: 500;
 }
@@ -485,7 +486,7 @@
 .importLabel + input {
   min-height: 44px;
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   font: inherit;
@@ -509,22 +510,22 @@
 }
 .selectMenu {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--space-2));
   left: 0;
   right: 0;
   z-index: var(--z-popover);
-  padding: 6px;
+  padding: var(--space-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
 }
 .selectOption {
   width: 100%;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -586,18 +587,18 @@
 .dateLabel input {
   width: 160px;
   max-width: 100%;
-  padding: 9px 10px;
+  padding: var(--space-2) var(--space-3);
   font-size: 16px;
 }
 .summary {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 28px;
+  padding: var(--space-6);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
 }
 .score {
   display: block;
@@ -605,7 +606,7 @@
   letter-spacing: -2px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   line-height: 1.1;
 }
 .summary p:last-child {
@@ -644,8 +645,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
-  padding: 18px 24px;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-6);
   background: var(--surface);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
@@ -696,7 +697,7 @@
 .habitActions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-4);
 }
 .counter {
   display: flex;
@@ -766,7 +767,7 @@
 }
 .empty {
   text-align: center;
-  padding: 40px 24px;
+  padding: var(--space-8) var(--space-6);
   border: 1px dashed var(--border);
   border-radius: 12px;
   color: var(--foreground-muted);
@@ -808,8 +809,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 20px;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
 }
 .archivedRow strong {
   overflow-wrap: anywhere;
@@ -831,7 +832,7 @@
 .panel summary {
   cursor: pointer;
   min-height: 44px;
-  padding: 10px 0;
+  padding: var(--space-2) 0;
 }
 .fileButton {
   display: inline-flex;
@@ -860,26 +861,26 @@
   cursor: not-allowed;
 }
 .confirmation {
-  padding: 20px;
-  margin-top: 20px;
+  padding: var(--space-4);
+  margin-top: var(--space-4);
   border: 1px solid var(--warning);
   border-radius: 8px;
 }
 .error {
-  padding: 16px;
+  padding: var(--space-4);
   border: 1px solid var(--danger);
   border-radius: 8px;
   color: var(--danger);
   background: var(--surface);
-  line-height: 1.6;
+  line-height: 24px;
 }
 .setup {
   max-width: 760px;
-  padding: 0 24px 60px;
+  padding: 0 var(--space-6) var(--space-16);
   margin: auto;
 }
 .setup > main {
-  margin-top: 40px;
+  margin-top: var(--space-8);
 }
 .panelHead {
   display: flex;
@@ -904,9 +905,9 @@
 .toast {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   max-width: 460px;
-  padding: 10px 8px 10px 16px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
@@ -977,14 +978,14 @@
   }
   .nav button {
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     justify-content: center;
-    padding: 6px;
+    padding: var(--space-2) var(--space-1);
     font-size: 11px;
   }
   .workspace {
     margin-left: 0;
-    padding: 0 24px calc(110px + env(safe-area-inset-bottom));
+    padding: 0 var(--space-6) calc(96px + env(safe-area-inset-bottom));
   }
   .workspace > .header {
     display: flex;
@@ -993,20 +994,20 @@
 }
 @media (max-width: 600px) {
   .workspace {
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
   }
   .main {
-    margin-top: 20px;
+    margin-top: var(--space-4);
   }
   .stack {
-    gap: 20px;
+    gap: var(--space-4);
   }
   .titleRow {
     align-items: flex-end;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .titleRow .primary {
-    padding-inline: 12px;
+    padding-inline: var(--space-3);
     white-space: nowrap;
   }
   .titleRow h1 {
@@ -1017,10 +1018,10 @@
     letter-spacing: 1px;
   }
   .dateBar {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .dateControls {
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: nowrap;
     justify-content: flex-start;
     width: 100%;
@@ -1037,7 +1038,7 @@
     text-align: left;
   }
   .dateBar > .button {
-    padding-inline: 10px;
+    padding-inline: var(--space-3);
   }
   .dateLabel {
     flex: 0 1 auto;
@@ -1050,26 +1051,26 @@
     width: 164px;
     min-width: 0;
     max-width: 100%;
-    padding: 8px 14px;
+    padding: var(--space-2) var(--space-3);
     text-align: center;
     -webkit-appearance: none;
     appearance: none;
   }
   .summary {
-    padding: 24px 20px;
-    gap: 12px;
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-3);
   }
   .ring {
     width: 84px;
     flex-basis: 84px;
   }
   .habit {
-    padding: 16px;
+    padding: var(--space-4);
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .settingsList > section {
-    padding: 20px 16px;
+    padding: var(--space-4);
   }
   .habitInfo {
     flex-basis: 100%;
@@ -1080,11 +1081,11 @@
   .habitActions {
     width: 100%;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
   .panel {
-    padding: 20px;
+    padding: var(--space-4);
   }
   .formColumns {
     flex-direction: column;
@@ -1094,7 +1095,7 @@
   }
   .historyRow {
     grid-template-columns: 1fr 18px;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .historyRow > span:nth-child(2) {
     grid-row: 2;
@@ -1105,13 +1106,13 @@
     grid-row: 1 / 3;
   }
   .localNote {
-    line-height: 1.6;
+    line-height: 16px;
     font-size: 11px;
-    padding-inline: 10px;
-    margin-bottom: 24px;
+    padding-inline: var(--space-2);
+    margin-bottom: var(--space-6);
   }
   .setup {
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
   }
 }
 .loading {
@@ -1156,27 +1157,27 @@
 }
 .pinGate {
   max-width: 380px;
-  margin: 48px auto 0;
-  padding: 28px 24px;
+  margin: var(--space-12) auto 0;
+  padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
   text-align: center;
 }
 .pinGate h1 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   font-size: 22px;
   letter-spacing: -0.02em;
 }
 .pinGate .hint {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-4);
 }
 .pinIcon {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  margin: 0 auto 14px;
+  margin: 0 auto var(--space-3);
   border-radius: 50%;
   background: var(--surface-muted);
   color: var(--foreground);
