@@ -80,7 +80,7 @@ struct HabitIconView: View {
         case "shopping-cart": return "cart"
         case "device-mobile": return "iphone"
         case "device-mobile-off": return "iphone.slash"
-        case "tools-kitchen-2": return "fork.knife"
+        case "tools-kitchen-2", "chef-hat": return "fork.knife"
         case "pizza", "milkshake": return "takeoutbag.and.cup.and.straw"
         case "messages": return "bubble.left.and.bubble.right"
         case "candy", "candy-off", "cake", "ice-cream": return "birthday.cake"

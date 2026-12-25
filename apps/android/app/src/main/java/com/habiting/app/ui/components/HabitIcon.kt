@@ -150,7 +150,7 @@ private fun mapTablerNameToVector(name: String, fallback: ImageVector): ImageVec
         "device-tv" -> Icons.Outlined.Tv
         "shopping-cart" -> Icons.Outlined.ShoppingCart
         "device-mobile" -> Icons.Outlined.PhoneAndroid
-        "tools-kitchen-2" -> Icons.Outlined.Restaurant
+        "tools-kitchen-2", "chef-hat" -> Icons.Outlined.Restaurant
         "pizza" -> Icons.Outlined.Fastfood
         "candy", "candy-off", "cake" -> Icons.Outlined.Icecream
         "salt" -> Icons.Outlined.Grain
