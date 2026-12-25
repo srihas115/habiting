@@ -408,241 +408,16 @@ function TrackingSince({
 /** Settings: whether Delete and Restore act right away, from tomorrow, or ask each time. */
 type PinDialogMode = "set" | "change" | "remove" | null;
 
-function ForgotPinDialog({
-  open,
-  email,
-  onClose,
-  onResetPin,
-}: {
-  open: boolean;
-  email: string;
-  onClose: () => void;
-  onResetPin: (hash: string | null) => Promise<boolean>;
-}) {
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [nextPin, setNextPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  function close() {
-    setSent(false);
-    setCode("");
-    setNextPin("");
-    setConfirmPin("");
-    setError("");
-    onClose();
-  }
-
-  async function sendCode() {
-    setError("");
-    setBusy(true);
-    try {
-      const response = await fetch("/api/pin-reset", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send" }),
-      });
-      const data = (await response.json()) as { ok?: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        setError(data.error ?? "Could not send verification code.");
-        return;
-      }
-      setSent(true);
-    } catch {
-      setError("Could not send verification code.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyAndApply(removePin: boolean) {
-    setError("");
-    if (!/^\d{6}$/.test(code)) {
-      setError("Enter the 6-digit verification code.");
-      return;
-    }
-    if (!removePin) {
-      if (!PIN_PATTERN.test(nextPin)) {
-        setError("New PIN must be exactly 4 digits.");
-        return;
-      }
-      if (nextPin !== confirmPin) {
-        setError("PINs do not match.");
-        return;
-      }
-    }
-    setBusy(true);
-    try {
-      const response = await fetch("/api/pin-reset", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify", code }),
-      });
-      const data = (await response.json()) as {
-        ok?: boolean;
-        verified?: boolean;
-        error?: string;
-      };
-      if (!response.ok || !data.verified) {
-        setError(data.error ?? "Invalid or expired verification code.");
-        return;
-      }
-      const nextHash = removePin ? null : await createPinHash(nextPin);
-      if (await onResetPin(nextHash)) {
-        close();
-      }
-    } catch {
-      setError("Could not verify code.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <ConfirmDialog
-      open={open}
-      title="Forgot PIN"
-      onClose={close}
-      actions={
-        sent ? (
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={styles.dangerOutline}
-              disabled={busy}
-              onClick={() => void verifyAndApply(true)}
-            >
-              Remove PIN
-            </button>
-            <button
-              type="submit"
-              form="forgot-pin-form"
-              className={styles.primary}
-              disabled={busy}
-            >
-              {busy ? "Resetting…" : "Reset PIN"}
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={busy}
-              onClick={() => void sendCode()}
-            >
-              {busy ? "Sending…" : "Send code"}
-            </button>
-          </>
-        )
-      }
-    >
-      {sent ? (
-        <form
-          id="forgot-pin-form"
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void verifyAndApply(false);
-          }}
-        >
-          <p className={styles.hint}>
-            Enter the 6-digit code sent to <strong>{email}</strong>.
-          </p>
-          <div>
-            <label htmlFor="forgot-pin-code">Verification code</label>
-            <input
-              id="forgot-pin-code"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(event) =>
-                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-              }
-              required
-              autoFocus
-            />
-          </div>
-          <div>
-            <label htmlFor="forgot-pin-next">New 4-digit PIN</label>
-            <input
-              id="forgot-pin-next"
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              autoComplete="off"
-              value={nextPin}
-              onChange={(event) =>
-                setNextPin(event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-            />
-          </div>
-          <div>
-            <label htmlFor="forgot-pin-confirm">Confirm new PIN</label>
-            <input
-              id="forgot-pin-confirm"
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              autoComplete="off"
-              value={confirmPin}
-              onChange={(event) =>
-                setConfirmPin(event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-            />
-          </div>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      ) : (
-        <div className={styles.stack}>
-          <p className={styles.hint}>
-            We’ll email a 6-digit verification code to{" "}
-            <strong>{email || "your signed-in Google account"}</strong> so you
-            can reset or remove your PIN.
-          </p>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
-    </ConfirmDialog>
-  );
-}
-
 function PinGate({
   pinHash,
-  email,
   onUnlock,
-  onResetPin,
 }: {
   pinHash: string;
-  email: string;
   onUnlock: () => void;
-  onResetPin: (hash: string | null) => Promise<boolean>;
 }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
-  const [forgotOpen, setForgotOpen] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -703,39 +478,23 @@ function PinGate({
         >
           {checking ? "Unlocking…" : "Unlock"}
         </button>
-        <button
-          type="button"
-          className={styles.linkButton}
-          onClick={() => setForgotOpen(true)}
-        >
-          Forgot PIN?
-        </button>
       </form>
-      <ForgotPinDialog
-        open={forgotOpen}
-        email={email}
-        onClose={() => setForgotOpen(false)}
-        onResetPin={onResetPin}
-      />
     </section>
   );
 }
 
 function PinLockSetting({
   pinHash,
-  email,
   pending,
   onSetPin,
   onLock,
 }: {
   pinHash?: string;
-  email: string;
   pending: boolean;
   onSetPin: (hash: string | null) => Promise<boolean>;
   onLock: () => void;
 }) {
   const [mode, setMode] = useState<PinDialogMode>(null);
-  const [forgotOpen, setForgotOpen] = useState(false);
   const [currentPin, setCurrentPin] = useState("");
   const [nextPin, setNextPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -795,6 +554,10 @@ function PinLockSetting({
           ? "A 4-digit PIN is required to open your habits and unlock Hidden Habits."
           : "Optional 4-digit PIN to lock your habits and protect Hidden Habits."}
       </p>
+      <p className={styles.error}>
+        Warning: There is no Forgot PIN reset option yet, so please remember
+        your PIN. Reset support is coming soon.
+      </p>
       <div className={styles.actions}>
         {pinHash ? (
           <>
@@ -821,14 +584,6 @@ function PinLockSetting({
               onClick={() => setMode("remove")}
             >
               Remove PIN
-            </button>
-            <button
-              type="button"
-              className={styles.linkButton}
-              disabled={pending}
-              onClick={() => setForgotOpen(true)}
-            >
-              Forgot PIN?
             </button>
           </>
         ) : (
@@ -937,12 +692,6 @@ function PinLockSetting({
           )}
         </form>
       </ConfirmDialog>
-      <ForgotPinDialog
-        open={forgotOpen}
-        email={email}
-        onClose={() => setForgotOpen(false)}
-        onResetPin={onSetPin}
-      />
     </section>
   );
 }
@@ -2205,19 +1954,7 @@ export function CloudTracker({
         <main id="main" className={styles.main}>
           <PinGate
             pinHash={pinHash}
-            email={email}
             onUnlock={() => setUnlockedPinHash(pinHash)}
-            onResetPin={async (hash) => {
-              const done = await run(() =>
-                perform({
-                  type: "preferences",
-                  pinHash: hash,
-                  expectedToday: today,
-                }),
-              );
-              if (done) setUnlockedPinHash(hash);
-              return done;
-            }}
           />
         </main>
       </div>
@@ -3057,7 +2794,6 @@ export function CloudTracker({
                   </section>
                   <PinLockSetting
                     pinHash={pinHash}
-                    email={email}
                     pending={pending}
                     onLock={() => setUnlockedPinHash(null)}
                     onSetPin={async (hash) => {
