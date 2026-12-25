@@ -69,4 +69,7 @@ export const iconKeywords: Record<string, string> = {
   "brand-tiktok": "tiktok social media video",
   "tools-kitchen-2": "restaurant eat out dining",
   "chef-hat": "restaurant chef cook dining",
+  "brand-mcdonalds": "mcdonalds mcdonald's fast food burger arches",
+  "brand-taco-bell": "taco bell fast food mexican",
+  coffee: "coffee caffeine cafe espresso latte starbucks dunkin",
 };
