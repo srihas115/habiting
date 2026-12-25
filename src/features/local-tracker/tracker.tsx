@@ -1044,27 +1044,64 @@ function HiddenHabitsSetting({
   );
 }
 
+type RemoteCommit = {
+  sha: string;
+  message: string;
+  date: string;
+  url: string;
+};
+
 function ChangelogSetting() {
   const [open, setOpen] = useState(false);
+  const [commits, setCommits] = useState<RemoteCommit[] | null>(null);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function openChangelog() {
+    setOpen(true);
+    setLoading(commits === null);
+    try {
+      const response = await fetch("/api/changelog", { cache: "no-store" });
+      if (response.ok) {
+        const data = (await response.json()) as {
+          branch?: string;
+          commits?: RemoteCommit[];
+        };
+        if (data.branch) setBranch(data.branch);
+        if (Array.isArray(data.commits) && data.commits.length > 0) {
+          setCommits(data.commits);
+        } else if (commits === null) {
+          setCommits([]);
+        }
+      } else if (commits === null) {
+        setCommits([]);
+      }
+    } catch {
+      if (commits === null) setCommits([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <section className={styles.panel} aria-labelledby="changelog-title">
       <h2 id="changelog-title">Changelog</h2>
       <p className={styles.hint}>
-        See recent updates and improvements in habiting.
+        See recent updates and improvements synced from GitHub.
       </p>
       <div className={styles.actions}>
         <button
           type="button"
           className={styles.button}
           aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
+          onClick={() => void openChangelog()}
         >
           View changelog
         </button>
       </div>
       <ConfirmDialog
         open={open}
-        title="Changelog"
+        title={branch ? `Changelog (${branch})` : "Changelog"}
         onClose={() => setOpen(false)}
         actions={
           <button
@@ -1077,23 +1114,53 @@ function ChangelogSetting() {
         }
       >
         <div className={styles.stack}>
-          {CHANGELOG_ENTRIES.map((entry) => (
-            <div key={entry.title}>
-              <p className={styles.hint} style={{ marginBottom: 4 }}>
-                {entry.date}
-              </p>
-              <strong style={{ display: "block", marginBottom: 6 }}>
-                {entry.title}
-              </strong>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {entry.items.map((item) => (
-                  <li key={item} style={{ marginBottom: 4 }}>
-                    {item}
+          {loading && <p className={styles.hint}>Loading latest updates…</p>}
+          {commits && commits.length > 0 ? (
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {commits.map((commit) => {
+                const when = commit.date
+                  ? new Intl.DateTimeFormat("en", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    }).format(new Date(commit.date))
+                  : "";
+                return (
+                  <li key={commit.sha} style={{ marginBottom: 8 }}>
+                    <span>{commit.message}</span>
+                    <span className={styles.hint} style={{ display: "block" }}>
+                      {when ? `${when} · ` : ""}
+                      <a
+                        href={commit.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {commit.sha}
+                      </a>
+                    </span>
                   </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+                );
+              })}
+            </ul>
+          ) : (
+            CHANGELOG_ENTRIES.map((entry) => (
+              <div key={entry.title}>
+                <p className={styles.hint} style={{ marginBottom: 4 }}>
+                  {entry.date}
+                </p>
+                <strong style={{ display: "block", marginBottom: 6 }}>
+                  {entry.title}
+                </strong>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {entry.items.map((item) => (
+                    <li key={item} style={{ marginBottom: 4 }}>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
         </div>
       </ConfirmDialog>
     </section>

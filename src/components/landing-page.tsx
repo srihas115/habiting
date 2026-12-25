@@ -3,10 +3,13 @@ import {
   IconArrowDown,
   IconArrowUpRight,
   IconBook,
+  IconBrandAndroid,
+  IconBrandApple,
   IconBrandGithub,
   IconCheck,
   IconCircleCheck,
   IconClock,
+  IconDeviceDesktop,
   IconDroplet,
   IconLeaf,
   IconRun,
@@ -273,6 +276,75 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 Explore integrations{" "}
                 <IconArrowUpRight size={16} aria-hidden="true" />
               </Link>
+            </div>
+          </section>
+          <section
+            className="principles-section"
+            id="apps"
+            aria-labelledby="apps-heading"
+          >
+            <div className="section-heading">
+              <p className="eyebrow">Native apps</p>
+              <div className="integration-heading-row">
+                <h2 id="apps-heading">
+                  Coming soon to Android, iOS, and macOS
+                </h2>
+                <span className="coming-soon-badge">Coming soon!</span>
+              </div>
+              <p>
+                Track your habits and quits seamlessly across phone, tablet, and
+                desktop.
+              </p>
+            </div>
+            <div className="principles-grid">
+              <article>
+                <span className="principle-label">
+                  <IconBrandAndroid
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  Android
+                </span>
+                <h3>Native Android app</h3>
+                <p>
+                  Built with Kotlin and Jetpack Compose for fast daily check-ins
+                  on the go.
+                </p>
+              </article>
+              <article>
+                <span className="principle-label">
+                  <IconBrandApple
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  iOS
+                </span>
+                <h3>Native iPhone &amp; iPad app</h3>
+                <p>
+                  Built with SwiftUI with quick habit logging, quit timers, and
+                  progress rings.
+                </p>
+              </article>
+              <article>
+                <span className="principle-label">
+                  <IconDeviceDesktop
+                    className="principle-inline-icon"
+                    size={18}
+                    stroke={1.75}
+                    aria-hidden="true"
+                  />
+                  macOS
+                </span>
+                <h3>Native Mac app</h3>
+                <p>
+                  A dedicated SwiftUI desktop experience synced with your
+                  habiting account.
+                </p>
+              </article>
             </div>
           </section>
         </main>

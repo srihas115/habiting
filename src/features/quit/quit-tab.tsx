@@ -700,7 +700,16 @@ function QuitCard({
       <div className={styles.cardBody}>
         <div>
           {quit.mode === "automatic" ? (
-            <LiveTimer since={runStart(quit).at} offset={clockOffset} primary />
+            <>
+              <LiveTimer
+                since={runStart(quit).at}
+                offset={clockOffset}
+                primary
+              />
+              <p className={styles.timer}>
+                {days} {days === 1 ? "day" : "days"}
+              </p>
+            </>
           ) : (
             <>
               <p className={styles.days}>

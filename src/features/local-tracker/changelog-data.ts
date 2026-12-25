@@ -23,11 +23,17 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     ],
   },
   {
-    title: "PIN lock, sorting & Quit tracking",
-    date: "Dec 21–22, 2026",
+    title: "PIN lock & sorting",
+    date: "Dec 22, 2026",
     items: [
       "Added an optional 4-digit PIN lock in Settings with a quick lock button.",
       "Added custom ordering, sorting by start/progress/name, and Move completed habits to the bottom.",
+    ],
+  },
+  {
+    title: "Quit tracking & custom icons",
+    date: "Dec 21, 2026",
+    items: [
       "Added the Quit tab with automatic timers, daily check-ins, milestone rings, and monthly Progress rings.",
       "Added custom habit icons (emoji, curated Tabler icons, and image upload) and Delete forever.",
     ],
