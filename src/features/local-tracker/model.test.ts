@@ -910,4 +910,72 @@ describe("quit commands", () => {
     );
     expect(data.preferences?.hiddenPasswordHash).toBeUndefined();
   });
+
+  it("deletes a past relapse from quit history", () => {
+    let data = emptyTracker("America/Chicago", now);
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Vaping" },
+      mode: "automatic",
+    });
+    const quitId = data.quits![0].id;
+    const dayTwo = new Date("2026-12-22T18:00:00Z");
+    const dayThree = new Date("2026-12-24T18:00:00Z");
+
+    data = run(data, { type: "quitReset", quitId }, dayTwo);
+    expect(data.quits![0].resets).toHaveLength(1);
+    const reset = data.quits![0].resets[0];
+
+    // Past relapses cannot be removed with quitUndoReset, but can be deleted with quitDeleteReset.
+    expect(() =>
+      run(data, { type: "quitUndoReset", quitId, at: reset.at }, dayThree),
+    ).toThrow("Only today's latest slip");
+
+    data = run(
+      data,
+      { type: "quitDeleteReset", quitId, at: reset.at, date: reset.date },
+      dayThree,
+    );
+    expect(data.quits![0].resets).toEqual([]);
+
+    expect(() =>
+      run(
+        data,
+        { type: "quitDeleteReset", quitId, at: reset.at, date: reset.date },
+        dayThree,
+      ),
+    ).toThrow("no longer exists");
+  });
+
+  it("creates, renames, assigns, and deletes folders without deleting items", () => {
+    let data = add(emptyTracker("America/Chicago", now));
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Coffee" },
+      mode: "automatic",
+    });
+    const habitId = data.habits[0].id;
+    const quitId = data.quits![0].id;
+
+    data = run(data, { type: "folderAdd", name: "Morning" });
+    expect(data.folders).toHaveLength(1);
+    const folderId = data.folders![0].id;
+
+    expect(() => run(data, { type: "folderAdd", name: "morning" })).toThrow(
+      "already exists",
+    );
+
+    data = run(data, { type: "folderRename", folderId, name: "Health" });
+    expect(data.folders![0].name).toBe("Health");
+
+    data = run(data, { type: "habitFolder", habitId, folderId });
+    data = run(data, { type: "quitFolder", quitId, folderId });
+    expect(data.habits[0].folderId).toBe(folderId);
+    expect(data.quits![0].folderId).toBe(folderId);
+
+    data = run(data, { type: "folderDelete", folderId });
+    expect(data.folders).toEqual([]);
+    expect(data.habits[0].folderId).toBeUndefined();
+    expect(data.quits![0].folderId).toBeUndefined();
+  });
 });

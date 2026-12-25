@@ -50,6 +50,34 @@ export const commandSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     ...dated,
+    type: z.literal("folderAdd"),
+    name: z.string().trim().min(1).max(60),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("folderRename"),
+    folderId: z.uuid(),
+    name: z.string().trim().min(1).max(60),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("folderDelete"),
+    folderId: z.uuid(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("habitFolder"),
+    habitId: z.uuid(),
+    folderId: z.uuid().nullable(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitFolder"),
+    quitId: z.uuid(),
+    folderId: z.uuid().nullable(),
+  }),
+  z.strictObject({
+    ...dated,
     type: z.literal("sort"),
     target: z.enum(["habits", "quits"]),
     sort: sortPreferenceSchema,
@@ -98,6 +126,13 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("quitUndoReset"),
     quitId: z.uuid(),
     at: z.iso.datetime(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitDeleteReset"),
+    quitId: z.uuid(),
+    at: z.iso.datetime(),
+    date: day,
   }),
   z.strictObject({
     ...dated,
