@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { nextLocalDate } from "../../domain/dates";
 import { quitInputSchema, quitModes } from "../quit/model";
-import { pinHashSchema } from "../local-tracker/pin";
+import { hiddenPasswordHashSchema, pinHashSchema } from "../local-tracker/pin";
 import {
   deleteTimings,
   habitInputSchema,
@@ -34,6 +34,19 @@ export const commandSchema = z.discriminatedUnion("type", [
     deleteTiming: z.enum(deleteTimings).optional(),
     moveCompletedToBottom: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
+    hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("habitHidden"),
+    habitId: z.uuid(),
+    hidden: z.boolean(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitHidden"),
+    quitId: z.uuid(),
+    hidden: z.boolean(),
   }),
   z.strictObject({
     ...dated,

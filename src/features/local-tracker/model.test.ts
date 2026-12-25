@@ -15,6 +15,7 @@ import {
   type TrackerData,
 } from "./model";
 import { mutateStored, readStored, STORAGE_KEY } from "./store";
+import { quitDaySummary } from "../quit/model";
 
 let sequence = 0;
 const id = () =>
@@ -842,5 +843,71 @@ describe("quit commands", () => {
     expect(data.quits![0].deleted).toEqual([{ from: day, until: null }]);
     data = run(data, { type: "quitPurge", quitIds: [quitId] }, later);
     expect(data.quits).toEqual([]);
+  });
+
+  it("hides and unhides habits and quits and stores separate hiddenPasswordHash", () => {
+    const sampleHash = `${"c".repeat(16)}:${"d".repeat(64)}`;
+    let data = add(emptyTracker("America/Chicago", now));
+    data = add(data, input("Water", 8));
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Sugar" },
+      mode: "automatic",
+    });
+    const [read, water] = data.habits.map((habit) => habit.id);
+    const quitId = data.quits![0].id;
+
+    data = increment(data, read, 3);
+    expect(dayView(data, day).rows.map((r) => r.habit.id)).toEqual([
+      read,
+      water,
+    ]);
+
+    data = applyCommand(
+      data,
+      { type: "habitHidden", habitId: read, hidden: true, expectedToday: day },
+      { now, id },
+    );
+    expect(data.habits[0].hidden).toBe(true);
+    expect(dayView(data, day).rows.map((r) => r.habit.id)).toEqual([water]);
+    expect(
+      dayView(data, day, { includeHidden: true }).rows.map((r) => r.habit.id),
+    ).toEqual([read, water]);
+
+    data = applyCommand(
+      data,
+      { type: "habitHidden", habitId: read, hidden: false, expectedToday: day },
+      { now, id },
+    );
+    expect(data.habits[0].hidden).toBeUndefined();
+    expect(dayView(data, day).rows.map((r) => r.habit.id)).toEqual([
+      read,
+      water,
+    ]);
+
+    data = run(data, { type: "quitHidden", quitId, hidden: true });
+    expect(data.quits![0].hidden).toBe(true);
+    expect(quitDaySummary(data.quits!, day, day).total).toBe(0);
+
+    data = run(data, { type: "quitHidden", quitId, hidden: false });
+    expect(data.quits![0].hidden).toBeUndefined();
+    expect(quitDaySummary(data.quits!, day, day).total).toBe(1);
+
+    data = applyCommand(
+      data,
+      {
+        type: "preferences",
+        hiddenPasswordHash: sampleHash,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(data.preferences?.hiddenPasswordHash).toBe(sampleHash);
+    data = applyCommand(
+      data,
+      { type: "preferences", hiddenPasswordHash: null, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences?.hiddenPasswordHash).toBeUndefined();
   });
 });

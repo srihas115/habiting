@@ -35,6 +35,7 @@ export const quitSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(120),
   icon: z.string().refine(isHabitIcon).optional(),
+  hidden: z.boolean().optional(),
   mode: z.enum(quitModes),
   createdAt: z.iso.datetime(),
   /** When the first run began (may be backdated for automatic quits). */
@@ -187,6 +188,7 @@ export function quitDaySummary(
   let total = 0;
   let onTrack = 0;
   for (const quit of quits) {
+    if (quit.hidden) continue;
     const state = quitDayState(quit, day, today);
     if (state === "untracked" || state === "pending") continue;
     total++;
