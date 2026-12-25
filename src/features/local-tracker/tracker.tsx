@@ -2764,7 +2764,8 @@ export function CloudTracker({
                 <div>
                   <h1>Progress</h1>
                   <p className={styles.muted}>
-                    Each ring fills with that day’s score. Tap a day to open it.
+                    Each ring fills with that day’s score. Tap a day to preview
+                    it.
                   </p>
                 </div>
                 <MonthRings
@@ -2777,6 +2778,7 @@ export function CloudTracker({
                     setDayChoice(date === today ? "today" : date);
                     selectSection("habits");
                   }}
+                  onOpenQuits={() => selectSection("quit")}
                 />
               </section>
             )}
