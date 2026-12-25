@@ -66,6 +66,14 @@
   letter-spacing: 0;
   color: var(--foreground-muted);
 }
+.stopwatchPrimary {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
 .timer {
   margin: 8px 0 0;
   color: var(--foreground-muted);
@@ -74,9 +82,9 @@
 }
 .ringWrap {
   position: relative;
-  flex: 0 0 76px;
-  width: 76px;
-  height: 76px;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
   display: grid;
   place-items: center;
 }
@@ -99,11 +107,52 @@
   stroke-linecap: round;
   transition: stroke-dasharray var(--duration-normal) var(--ease-out);
 }
-.ringLabel {
+.ringText {
   position: relative;
-  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+.ringLabel {
+  font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.ringSub {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--foreground-muted);
+  white-space: nowrap;
+}
+.milestoneList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.milestoneChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.milestoneChip button {
+  border: 0;
+  background: none;
+  color: var(--foreground-muted);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 1;
 }
 .stats {
   margin: 0;

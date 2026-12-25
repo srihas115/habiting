@@ -56,9 +56,13 @@ const QuitActivityChart = dynamic(() =>
 import {
   bestDays,
   currentDays,
+  DEFAULT_MILESTONE_HOURS,
   earnedMilestones,
+  formatMilestoneLong,
+  formatMilestoneShort,
   isQuitDeleted,
-  nextMilestone,
+  milestoneHoursFor,
+  nextMilestoneHours,
   quitDayState,
   quitInputSchema,
   quitTotals,
@@ -95,7 +99,15 @@ const useReducedMotion = () =>
   );
 
 /** Time since the current run began. Reduced motion drops the ticking seconds. */
-function LiveTimer({ since, offset }: { since: string; offset: number }) {
+function LiveTimer({
+  since,
+  offset,
+  primary,
+}: {
+  since: string;
+  offset: number;
+  primary?: boolean;
+}) {
   const reduced = useReducedMotion();
   const [now, setNow] = useState(() => new Date(Date.now() + offset));
   useEffect(() => {
@@ -106,7 +118,11 @@ function LiveTimer({ since, offset }: { since: string; offset: number }) {
   const elapsed = elapsedBetween(new Date(since), now);
   const text = formatElapsed(reduced ? { ...elapsed, seconds: 0 } : elapsed);
   return (
-    <p className={styles.timer} role="timer" aria-label="Time since start">
+    <p
+      className={primary ? styles.stopwatchPrimary : styles.timer}
+      role="timer"
+      aria-label="Time since start"
+    >
       {reduced ? text.replace(/ 0s$/, "") : text}
     </p>
   );
@@ -116,10 +132,12 @@ function MilestoneRing({
   days,
   since,
   offset = 0,
+  milestones,
 }: {
   days: number;
   since?: string;
   offset?: number;
+  milestones: readonly number[];
 }) {
   const reduced = useReducedMotion();
   const [nowMs, setNowMs] = useState(() => Date.now() + offset);
@@ -130,11 +148,12 @@ function MilestoneRing({
     return () => window.clearInterval(timer);
   }, [since, offset, reduced]);
 
-  const next = nextMilestone(days);
-  const elapsedDays = since
-    ? Math.max(0, (nowMs - Date.parse(since)) / 86_400_000)
-    : days;
-  const fraction = next ? Math.min(1, elapsedDays / next) : 1;
+  const elapsedHours = since
+    ? Math.max(0, (nowMs - Date.parse(since)) / 3_600_000)
+    : days * 24;
+  const nextHours = nextMilestoneHours(elapsedHours, milestones);
+  const fraction = nextHours ? Math.min(1, elapsedHours / nextHours) : 1;
+  const percent = Math.floor(fraction * 100);
   return (
     <div className={styles.ringWrap}>
       <svg className={styles.ring} viewBox="0 0 64 64" aria-hidden="true">
@@ -151,15 +170,65 @@ function MilestoneRing({
           />
         )}
       </svg>
-      <span className={styles.ringLabel} aria-hidden="true">
-        {Math.floor(fraction * 100)}%
-      </span>
+      <div className={styles.ringText} aria-hidden="true">
+        <span className={styles.ringLabel}>{percent}%</span>
+        <span className={styles.ringSub}>
+          {nextHours ? `of ${formatMilestoneShort(nextHours)}` : "complete"}
+        </span>
+      </div>
       <span className="sr-only">
-        {next
-          ? `${days} of ${next} days to the next milestone`
+        {nextHours
+          ? `${percent}% completed out of ${formatMilestoneLong(nextHours)}`
           : "Every milestone reached"}
       </span>
     </div>
+  );
+}
+
+function NextMilestoneCountdown({
+  days,
+  since,
+  offset,
+  milestones,
+}: {
+  days: number;
+  since?: string;
+  offset: number;
+  milestones: readonly number[];
+}) {
+  const reduced = useReducedMotion();
+  const [nowMs, setNowMs] = useState(() => Date.now() + offset);
+  useEffect(() => {
+    if (!since) return;
+    const tick = () => setNowMs(Date.now() + offset);
+    const timer = window.setInterval(tick, reduced ? 60_000 : 1000);
+    return () => window.clearInterval(timer);
+  }, [since, offset, reduced]);
+
+  const elapsedHours = since
+    ? Math.max(0, (nowMs - Date.parse(since)) / 3_600_000)
+    : days * 24;
+  const nextHours = nextMilestoneHours(elapsedHours, milestones);
+  if (!nextHours) return <>Every milestone reached</>;
+  if (!since) {
+    const remainingDays = Math.max(0, Math.ceil(nextHours / 24 - days));
+    return (
+      <>
+        Next milestone {formatMilestoneLong(nextHours)} ({remainingDays}{" "}
+        {remainingDays === 1 ? "day" : "days"} left)
+      </>
+    );
+  }
+  const target = new Date(Date.parse(since) + nextHours * 3_600_000);
+  const remaining = elapsedBetween(new Date(nowMs), target);
+  const text = formatElapsed(
+    reduced ? { ...remaining, seconds: 0 } : remaining,
+  );
+  return (
+    <>
+      Next milestone {formatMilestoneLong(nextHours)} (
+      {reduced ? text.replace(/ 0s$/, "") : text} left)
+    </>
   );
 }
 
@@ -216,6 +285,13 @@ function QuitForm({
     }).format(new Date()),
   );
   const [error, setError] = useState("");
+  const [milestones, setMilestones] = useState<number[]>(
+    () => initial?.milestones ?? [...DEFAULT_MILESTONE_HOURS],
+  );
+  const [customAmount, setCustomAmount] = useState("1");
+  const [customUnit, setCustomUnit] = useState<
+    "hours" | "days" | "weeks" | "months" | "years"
+  >("days");
   const selectedPreset =
     quitPresets.find((preset) => name === preset.name && icon === preset.icon)
       ?.name ?? "";
@@ -223,9 +299,13 @@ function QuitForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
+    const isDefaultMilestones =
+      milestones.length === DEFAULT_MILESTONE_HOURS.length &&
+      milestones.every((value, idx) => value === DEFAULT_MILESTONE_HOURS[idx]);
     const result = quitInputSchema.safeParse({
       name,
       ...(chosen ? { icon: chosen } : {}),
+      ...(isDefaultMilestones ? { milestones: [] } : { milestones }),
     });
     if (!result.success) {
       setError("Give it a name, up to 120 characters.");
@@ -396,6 +476,92 @@ function QuitForm({
           )}
         </>
       )}
+      <div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <label htmlFor="custom-milestone-amount">Milestones</label>
+          <button
+            type="button"
+            className={base.button}
+            onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
+          >
+            Reset default
+          </button>
+        </div>
+        <div className={styles.milestoneList}>
+          {milestones.map((hours) => (
+            <span key={hours} className={styles.milestoneChip}>
+              {formatMilestoneShort(hours)}
+              <button
+                type="button"
+                aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
+                onClick={() =>
+                  setMilestones((prev) => prev.filter((item) => item !== hours))
+                }
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className={base.actions} style={{ marginTop: 8 }}>
+          <input
+            id="custom-milestone-amount"
+            type="number"
+            min={1}
+            max={1000}
+            value={customAmount}
+            onChange={(event) => setCustomAmount(event.target.value)}
+            style={{ width: 80 }}
+          />
+          <select
+            aria-label="Milestone unit"
+            value={customUnit}
+            onChange={(event) =>
+              setCustomUnit(
+                event.target.value as
+                  "hours" | "days" | "weeks" | "months" | "years",
+              )
+            }
+          >
+            <option value="hours">hours</option>
+            <option value="days">days</option>
+            <option value="weeks">weeks</option>
+            <option value="months">months</option>
+            <option value="years">years</option>
+          </select>
+          <button
+            type="button"
+            className={base.button}
+            onClick={() => {
+              const amount = Number(customAmount);
+              if (!Number.isFinite(amount) || amount <= 0) return;
+              const multiplier =
+                customUnit === "hours"
+                  ? 1
+                  : customUnit === "days"
+                    ? 24
+                    : customUnit === "weeks"
+                      ? 24 * 7
+                      : customUnit === "months"
+                        ? 24 * 30
+                        : 24 * 365;
+              const hours = Math.min(876_000, amount * multiplier);
+              setMilestones((prev) =>
+                [...new Set([...prev, hours])].sort((a, b) => a - b),
+              );
+            }}
+          >
+            Add
+          </button>
+        </div>
+      </div>
       {error && <p role="alert">{error}</p>}
     </form>
   );
@@ -436,7 +602,7 @@ function QuitCard({
   const [showStats, setShowStats] = useState(false);
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
-  const next = nextMilestone(days);
+  const milestones = milestoneHoursFor(quit);
   const earned = earnedMilestones(best).length;
   const totals = quitTotals(quit, today);
   const todayState = quitDayState(quit, today, today);
@@ -533,32 +699,40 @@ function QuitCard({
       </div>
       <div className={styles.cardBody}>
         <div>
-          <p className={styles.days}>
-            {days} <span>{days === 1 ? "day" : "days"}</span>
-          </p>
           {quit.mode === "automatic" ? (
-            <LiveTimer since={runStart(quit).at} offset={clockOffset} />
+            <LiveTimer since={runStart(quit).at} offset={clockOffset} primary />
           ) : (
-            <p className={styles.timer}>
-              {todayState === "confirmed"
-                ? "On track today"
-                : todayState === "reset"
-                  ? "Slip logged today"
-                  : "Not checked in yet today"}
-            </p>
+            <>
+              <p className={styles.days}>
+                {days} <span>{days === 1 ? "day" : "days"}</span>
+              </p>
+              <p className={styles.timer}>
+                {todayState === "confirmed"
+                  ? "On track today"
+                  : todayState === "reset"
+                    ? "Slip logged today"
+                    : "Not checked in yet today"}
+              </p>
+            </>
           )}
         </div>
         <MilestoneRing
           days={days}
           since={quit.mode === "automatic" ? runStart(quit).at : undefined}
           offset={clockOffset}
+          milestones={milestones}
         />
       </div>
       {showStats && (
         <div className={styles.stats}>
           <p style={{ margin: 0 }}>
             Best {plural(best, "day")} ·{" "}
-            {next ? `Next milestone ${plural(next, "day")}` : "Every milestone"}{" "}
+            <NextMilestoneCountdown
+              days={days}
+              since={quit.mode === "automatic" ? runStart(quit).at : undefined}
+              offset={clockOffset}
+              milestones={milestones}
+            />{" "}
             · {plural(earned, "milestone")} earned
             <br />
             {plural(totals.successful, "successful day")} ·{" "}

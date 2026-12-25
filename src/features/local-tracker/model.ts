@@ -776,6 +776,11 @@ function applyQuitCommand(
         id: context.id(),
         name: input.name,
         ...(input.icon ? { icon: input.icon } : {}),
+        ...(input.milestones?.length
+          ? {
+              milestones: [...new Set(input.milestones)].sort((a, b) => a - b),
+            }
+          : {}),
         mode: order.mode,
         createdAt: now,
         start: { at: at.toISOString(), date: localDateAt(at, timeZone) },
@@ -791,6 +796,15 @@ function applyQuitCommand(
       quit.name = input.name;
       if (input.icon) quit.icon = input.icon;
       else delete quit.icon;
+      if (input.milestones !== undefined) {
+        if (input.milestones.length > 0) {
+          quit.milestones = [...new Set(input.milestones)].sort(
+            (a, b) => a - b,
+          );
+        } else {
+          delete quit.milestones;
+        }
+      }
       return quits;
     }
     case "quitReset": {

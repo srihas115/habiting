@@ -29,6 +29,7 @@ export type QuitMode = (typeof quitModes)[number];
 export const quitInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
   icon: z.string().refine(isHabitIcon).optional(),
+  milestones: z.array(z.number().positive().max(876_000)).max(50).optional(),
 });
 export type QuitInput = z.infer<typeof quitInputSchema>;
 export const quitSchema = z.strictObject({
@@ -37,6 +38,7 @@ export const quitSchema = z.strictObject({
   icon: z.string().refine(isHabitIcon).optional(),
   hidden: z.boolean().optional(),
   folderId: z.uuid().optional(),
+  milestones: z.array(z.number().positive().max(876_000)).max(50).optional(),
   mode: z.enum(quitModes),
   createdAt: z.iso.datetime(),
   /** When the first run began (may be backdated for automatic quits). */
@@ -53,6 +55,90 @@ export const quitSchema = z.strictObject({
 export type Quit = z.infer<typeof quitSchema>;
 
 export const MILESTONES = [1, 3, 7, 14, 21, 30, 45, 60, 90, 180, 365] as const;
+
+/** Default quit milestone ladder in hours: 1h, 1d, 2d, 3d, 4d, 5d, 1w, 10d, 2w, 3w, 1mo, 2mo, 3mo, 6mo, 1y, 2y, 3y, 4y, 5y, 10y. */
+export const DEFAULT_MILESTONE_HOURS = [
+  1,
+  24,
+  24 * 2,
+  24 * 3,
+  24 * 4,
+  24 * 5,
+  24 * 7,
+  24 * 10,
+  24 * 14,
+  24 * 21,
+  24 * 30,
+  24 * 60,
+  24 * 90,
+  24 * 180,
+  24 * 365,
+  24 * 365 * 2,
+  24 * 365 * 3,
+  24 * 365 * 4,
+  24 * 365 * 5,
+  24 * 365 * 10,
+] as const;
+
+export function milestoneHoursFor(quit: Pick<Quit, "milestones">): number[] {
+  if (quit.milestones && quit.milestones.length > 0) {
+    return [...new Set(quit.milestones)].sort((a, b) => a - b);
+  }
+  return [...DEFAULT_MILESTONE_HOURS];
+}
+
+export function nextMilestoneHours(
+  elapsedHours: number,
+  milestones: readonly number[],
+): number | null {
+  return milestones.find((hours) => hours > elapsedHours) ?? null;
+}
+
+export function formatMilestoneShort(hours: number): string {
+  if (hours < 24) return `${Number(hours.toFixed(1))}h`;
+  const years = hours / (24 * 365);
+  if (years >= 1 && Math.abs(years - Math.round(years)) < 1e-6) {
+    return `${Math.round(years)}y`;
+  }
+  const months = hours / (24 * 30);
+  if (
+    months >= 1 &&
+    months < 12 &&
+    Math.abs(months - Math.round(months)) < 1e-6
+  ) {
+    return `${Math.round(months)}mo`;
+  }
+  const weeks = hours / (24 * 7);
+  if (weeks >= 1 && weeks <= 4 && Math.abs(weeks - Math.round(weeks)) < 1e-6) {
+    return `${Math.round(weeks)}w`;
+  }
+  const days = hours / 24;
+  return `${Number(days.toFixed(1))}d`;
+}
+
+export function formatMilestoneLong(hours: number): string {
+  const pluralize = (n: number, unit: string) =>
+    `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (hours < 24) return pluralize(Number(hours.toFixed(1)), "hour");
+  const years = hours / (24 * 365);
+  if (years >= 1 && Math.abs(years - Math.round(years)) < 1e-6) {
+    return pluralize(Math.round(years), "year");
+  }
+  const months = hours / (24 * 30);
+  if (
+    months >= 1 &&
+    months < 12 &&
+    Math.abs(months - Math.round(months)) < 1e-6
+  ) {
+    return pluralize(Math.round(months), "month");
+  }
+  const weeks = hours / (24 * 7);
+  if (weeks >= 1 && weeks <= 4 && Math.abs(weeks - Math.round(weeks)) < 1e-6) {
+    return pluralize(Math.round(weeks), "week");
+  }
+  const days = hours / 24;
+  return pluralize(Number(days.toFixed(1)), "day");
+}
 
 /** Structural checks beyond the schema; returns false for inconsistent data. */
 export function quitIsConsistent(quit: Quit) {
