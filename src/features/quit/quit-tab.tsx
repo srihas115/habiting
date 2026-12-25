@@ -5,6 +5,7 @@ import {
   IconArrowUp,
   IconChartBar,
   IconCheck,
+  IconEyeOff,
   IconMoodPlus,
   IconPencil,
   IconPlus,
@@ -417,6 +418,7 @@ function QuitCard({
   pending,
   onEdit,
   onDelete,
+  onHide,
   onStartAgain,
   onMove,
   canMoveUp,
@@ -429,6 +431,7 @@ function QuitCard({
   pending: boolean;
   onEdit: (trigger: HTMLElement | null) => void;
   onDelete: () => void;
+  onHide: () => void;
   onStartAgain: () => void;
   onMove?: (direction: "up" | "down") => void;
   canMoveUp?: boolean;
@@ -504,6 +507,11 @@ function QuitCard({
                     'button[aria-haspopup="menu"]',
                   ) ?? null,
                 ),
+            },
+            {
+              label: "Hidden Habits",
+              icon: <IconEyeOff size={18} aria-hidden="true" />,
+              onSelect: onHide,
             },
             {
               label: "Delete",
@@ -635,7 +643,7 @@ export function QuitTab({
 
   const quitSort = data.preferences?.quitSort ?? defaultSortPreference;
   const quits = sortQuits(
-    (data.quits ?? []).filter((quit) => !isQuitDeleted(quit)),
+    (data.quits ?? []).filter((quit) => !isQuitDeleted(quit) && !quit.hidden),
     quitSort,
     today,
     clockOffset,
@@ -756,6 +764,14 @@ export function QuitTab({
             setEditor(quit);
           }}
           onDelete={() => setRemove(quit)}
+          onHide={() =>
+            void perform({
+              type: "quitHidden",
+              quitId: quit.id,
+              hidden: true,
+              expectedToday: today,
+            })
+          }
           onStartAgain={() => setRestart(quit)}
         />
       ))}
@@ -890,7 +906,9 @@ export function DeletedQuits({
   notify: Notify;
 }) {
   const [purge, setPurge] = useState<Quit[] | null>(null);
-  const deleted = (data.quits ?? []).filter(isQuitDeleted);
+  const deleted = (data.quits ?? []).filter(
+    (quit) => isQuitDeleted(quit) && !quit.hidden,
+  );
   if (!deleted.length) return null;
   const one = purge?.length === 1 ? purge[0] : null;
   return (

@@ -126,7 +126,7 @@ export function MonthRings({
   const days = monthDays(data, shown, today);
   const byDate = new Map(days.map((day) => [day.date, day]));
   const summary = monthSummary(days);
-  const quits = (data.quits ?? []).length > 0;
+  const quits = (data.quits ?? []).some((quit) => !quit.hidden);
   const title = monthName(shown);
   return (
     <section className={styles.calendar} aria-labelledby="month-title">

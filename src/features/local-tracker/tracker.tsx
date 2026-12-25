@@ -21,6 +21,7 @@ import {
   IconChevronRight,
   IconCircleCheck,
   IconDownload,
+  IconEyeOff,
   IconLock,
   IconMinus,
   IconMoodPlus,
@@ -40,7 +41,16 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
+import {
+  createHiddenPasswordHash,
+  createPinHash,
+  HIDDEN_PASSWORD_MAX_LENGTH,
+  HIDDEN_PASSWORD_MIN_LENGTH,
+  isValidHiddenPassword,
+  PIN_PATTERN,
+  verifyHiddenPasswordHash,
+  verifyPinHash,
+} from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -80,6 +90,7 @@ import { defaultSortPreference, moveId, sortHabits } from "./sort";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
+import { currentDays } from "../quit/model";
 import { DeletedQuits, QuitTab } from "../quit/quit-tab";
 
 const sections = [
@@ -666,6 +677,349 @@ function PinLockSetting({
                       event.target.value.replace(/\D/g, "").slice(0, 4),
                     )
                   }
+                  required
+                />
+              </div>
+            </>
+          )}
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </ConfirmDialog>
+    </section>
+  );
+}
+
+type HiddenDialogMode = "set" | "change" | "remove" | "unlock" | null;
+
+function HiddenHabitsSetting({
+  data,
+  today,
+  hiddenPasswordHash,
+  unlocked,
+  pending,
+  onSetPassword,
+  onUnlock,
+  onLock,
+  onUnhideHabit,
+  onUnhideQuit,
+}: {
+  data: TrackerData;
+  today: string;
+  hiddenPasswordHash?: string;
+  unlocked: boolean;
+  pending: boolean;
+  onSetPassword: (hash: string | null) => Promise<boolean>;
+  onUnlock: (hash: string) => void;
+  onLock: () => void;
+  onUnhideHabit: (habitId: string) => void;
+  onUnhideQuit: (quitId: string) => void;
+}) {
+  const [mode, setMode] = useState<HiddenDialogMode>(null);
+  const [revealWithoutPassword, setRevealWithoutPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [nextPassword, setNextPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  const hiddenHabits = data.habits.filter((habit) => habit.hidden);
+  const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
+  const showItems = hiddenPasswordHash ? unlocked : revealWithoutPassword;
+
+  function close() {
+    setMode(null);
+    setCurrentPassword("");
+    setNextPassword("");
+    setConfirmPassword("");
+    setError("");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSavingPassword(true);
+    try {
+      if (mode === "unlock") {
+        if (
+          !hiddenPasswordHash ||
+          !(await verifyHiddenPasswordHash(currentPassword, hiddenPasswordHash))
+        ) {
+          setError("Password is incorrect.");
+          return;
+        }
+        onUnlock(hiddenPasswordHash);
+        close();
+        return;
+      }
+      if (mode === "change" || mode === "remove") {
+        if (
+          !hiddenPasswordHash ||
+          !(await verifyHiddenPasswordHash(currentPassword, hiddenPasswordHash))
+        ) {
+          setError("Current password is incorrect.");
+          return;
+        }
+      }
+      if (mode === "remove") {
+        if (await onSetPassword(null)) {
+          setRevealWithoutPassword(false);
+          close();
+        }
+        return;
+      }
+      if (!isValidHiddenPassword(nextPassword)) {
+        setError(
+          `Password must be ${HIDDEN_PASSWORD_MIN_LENGTH} to ${HIDDEN_PASSWORD_MAX_LENGTH} characters.`,
+        );
+        return;
+      }
+      if (nextPassword !== confirmPassword) {
+        setError("Passwords do not match.");
+        return;
+      }
+      const hash = await createHiddenPasswordHash(nextPassword);
+      if (await onSetPassword(hash)) close();
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
+  const title =
+    mode === "unlock"
+      ? "Unlock Hidden Habits"
+      : mode === "change"
+        ? "Change Hidden Habits password"
+        : mode === "remove"
+          ? "Remove Hidden Habits password"
+          : "Set Hidden Habits password";
+
+  return (
+    <section className={styles.panel} aria-labelledby="hidden-habits-title">
+      <div className={styles.panelHead}>
+        <h2 id="hidden-habits-title">Hidden Habits</h2>
+      </div>
+      <p className={styles.hint}>
+        {hiddenPasswordHash
+          ? "Hidden habits and quits are completely hidden from your lists. Enter your separate Hidden Habits password to view or unhide them."
+          : "Hidden habits and quits are completely hidden from your lists. Set a separate password to protect them."}
+      </p>
+      <div className={styles.actions}>
+        {hiddenPasswordHash ? (
+          <>
+            {unlocked ? (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={pending}
+                onClick={onLock}
+              >
+                Lock Hidden Habits
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={pending}
+                onClick={() => setMode("unlock")}
+              >
+                Unlock Hidden Habits
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.button}
+              disabled={pending}
+              onClick={() => setMode("change")}
+            >
+              Change password
+            </button>
+            <button
+              type="button"
+              className={styles.dangerOutline}
+              disabled={pending}
+              onClick={() => setMode("remove")}
+            >
+              Remove password
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={styles.button}
+              disabled={pending}
+              onClick={() => setMode("set")}
+            >
+              Set password
+            </button>
+            {(hiddenHabits.length > 0 || hiddenQuits.length > 0) && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={pending}
+                onClick={() => setRevealWithoutPassword((current) => !current)}
+              >
+                {revealWithoutPassword
+                  ? "Hide hidden list"
+                  : "View hidden items"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {showItems && (
+        <div className={styles.stack} style={{ marginTop: "0.75rem" }}>
+          {hiddenHabits.length === 0 && hiddenQuits.length === 0 ? (
+            <p className={styles.hint}>No hidden habits or quits.</p>
+          ) : (
+            <>
+              {hiddenHabits.map((habit) => (
+                <div key={habit.id} className={styles.archivedRow}>
+                  <div>
+                    <strong>
+                      {habit.icon && (
+                        <HabitIcon
+                          value={habit.icon}
+                          className={styles.habitIcon}
+                        />
+                      )}
+                      {habit.name}
+                    </strong>
+                    <p className={styles.hint}>Hidden habit</p>
+                  </div>
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={pending}
+                      aria-label={`Unhide ${habit.name}`}
+                      onClick={() => onUnhideHabit(habit.id)}
+                    >
+                      Unhide
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {hiddenQuits.map((quit) => {
+                const days = currentDays(quit, today);
+                return (
+                  <div key={quit.id} className={styles.archivedRow}>
+                    <div>
+                      <strong>
+                        {quit.icon && (
+                          <HabitIcon
+                            value={quit.icon}
+                            className={styles.habitIcon}
+                          />
+                        )}
+                        {quit.name}
+                      </strong>
+                      <p className={styles.hint}>
+                        Hidden quit · {days} {days === 1 ? "day" : "days"}
+                      </p>
+                    </div>
+                    <div className={styles.actions}>
+                      <button
+                        type="button"
+                        className={styles.button}
+                        disabled={pending}
+                        aria-label={`Unhide ${quit.name}`}
+                        onClick={() => onUnhideQuit(quit.id)}
+                      >
+                        Unhide
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={mode !== null}
+        title={title}
+        destructive={mode === "remove"}
+        onClose={close}
+        actions={
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="hidden-password-form"
+              className={
+                mode === "remove" ? styles.dangerButton : styles.primary
+              }
+              disabled={pending || savingPassword}
+            >
+              {mode === "unlock"
+                ? "Unlock"
+                : mode === "remove"
+                  ? "Remove password"
+                  : "Save password"}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="hidden-password-form"
+          className={styles.form}
+          onSubmit={submit}
+        >
+          {(mode === "unlock" || mode === "change" || mode === "remove") && (
+            <div>
+              <label htmlFor="hidden-pw-current">
+                {mode === "unlock"
+                  ? "Hidden Habits password"
+                  : "Current password"}
+              </label>
+              <input
+                id="hidden-pw-current"
+                type="password"
+                autoComplete="off"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                required
+                autoFocus
+              />
+            </div>
+          )}
+          {(mode === "set" || mode === "change") && (
+            <>
+              <div>
+                <label htmlFor="hidden-pw-next">
+                  {mode === "change" ? "New password" : "Password"}
+                </label>
+                <input
+                  id="hidden-pw-next"
+                  type="password"
+                  minLength={HIDDEN_PASSWORD_MIN_LENGTH}
+                  maxLength={HIDDEN_PASSWORD_MAX_LENGTH}
+                  autoComplete="off"
+                  value={nextPassword}
+                  onChange={(event) => setNextPassword(event.target.value)}
+                  required
+                  autoFocus={mode === "set"}
+                />
+              </div>
+              <div>
+                <label htmlFor="hidden-pw-confirm">Confirm password</label>
+                <input
+                  id="hidden-pw-confirm"
+                  type="password"
+                  minLength={HIDDEN_PASSWORD_MIN_LENGTH}
+                  maxLength={HIDDEN_PASSWORD_MAX_LENGTH}
+                  autoComplete="off"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   required
                 />
               </div>
@@ -1426,6 +1780,9 @@ export function CloudTracker({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
   const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
+  const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
+    null,
+  );
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1479,6 +1836,9 @@ export function CloudTracker({
   // tracker itself it lives in Settings.
   const pinHash = data?.preferences?.pinHash;
   const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
+  const hiddenPasswordHash = data?.preferences?.hiddenPasswordHash;
+  const isHiddenUnlocked =
+    Boolean(hiddenPasswordHash) && unlockedHiddenHash === hiddenPasswordHash;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
@@ -1605,7 +1965,7 @@ export function CloudTracker({
     );
 
   const deleted = data.habits.filter(
-    (habit) => settingsOn(habit, today)?.active === false,
+    (habit) => settingsOn(habit, today)?.active === false && !habit.hidden,
   );
   if (isPinLocked && pinHash) {
     return (
@@ -2188,6 +2548,24 @@ export function CloudTracker({
                                       onSelect: () => openEditor(habit),
                                     },
                                     {
+                                      label: "Hidden Habits",
+                                      icon: (
+                                        <IconEyeOff
+                                          size={18}
+                                          aria-hidden="true"
+                                        />
+                                      ),
+                                      onSelect: () =>
+                                        void run(() =>
+                                          perform({
+                                            type: "habitHidden",
+                                            habitId: habit.id,
+                                            hidden: true,
+                                            expectedToday: today,
+                                          }),
+                                        ),
+                                    },
+                                    {
                                       label: tomorrow.active
                                         ? "Delete"
                                         : "Cancel delete",
@@ -2398,6 +2776,46 @@ export function CloudTracker({
                       if (done) setUnlockedPinHash(hash);
                       return done;
                     }}
+                  />
+                  <HiddenHabitsSetting
+                    data={data}
+                    today={today}
+                    hiddenPasswordHash={hiddenPasswordHash}
+                    unlocked={isHiddenUnlocked}
+                    pending={pending}
+                    onUnlock={(hash) => setUnlockedHiddenHash(hash)}
+                    onLock={() => setUnlockedHiddenHash(null)}
+                    onSetPassword={async (hash) => {
+                      const done = await run(() =>
+                        perform({
+                          type: "preferences",
+                          hiddenPasswordHash: hash,
+                          expectedToday: today,
+                        }),
+                      );
+                      if (done) setUnlockedHiddenHash(hash);
+                      return done;
+                    }}
+                    onUnhideHabit={(habitId) =>
+                      void run(() =>
+                        perform({
+                          type: "habitHidden",
+                          habitId,
+                          hidden: false,
+                          expectedToday: today,
+                        }),
+                      )
+                    }
+                    onUnhideQuit={(quitId) =>
+                      void run(() =>
+                        perform({
+                          type: "quitHidden",
+                          quitId,
+                          hidden: false,
+                          expectedToday: today,
+                        }),
+                      )
+                    }
                   />
                   {cloud && <McpSettings />}
                   <section

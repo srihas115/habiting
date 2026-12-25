@@ -2,7 +2,7 @@ import { z } from "zod";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import { dailyProgress, progressFraction } from "../../domain/scoring";
 import { isHabitIcon } from "../habit-icons/values";
-import { pinHashSchema } from "./pin";
+import { hiddenPasswordHashSchema, pinHashSchema } from "./pin";
 import {
   isQuitDeleted,
   quitInputSchema,
@@ -55,6 +55,7 @@ const habitSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(120),
   icon: iconSchema.optional(),
+  hidden: z.boolean().optional(),
   createdAt: z.iso.datetime(),
   settings: z.array(settingsSchema).min(1).max(1000),
 });
@@ -88,6 +89,7 @@ const preferencesSchema = z.strictObject({
   quitSort: sortPreferenceSchema.optional(),
   moveCompletedToBottom: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
+  hiddenPasswordHash: hiddenPasswordHashSchema.optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -131,7 +133,10 @@ export type TrackerCommand = Dated &
         deleteTiming?: DeleteTiming;
         moveCompletedToBottom?: boolean;
         pinHash?: string | null;
+        hiddenPasswordHash?: string | null;
       }
+    | { type: "habitHidden"; habitId: string; hidden: boolean }
+    | { type: "quitHidden"; quitId: string; hidden: boolean }
     | { type: "sort"; target: "habits" | "quits"; sort: SortPreference }
     | { type: "reorder"; target: "habits" | "quits"; ids: string[] }
     /** Permanently removes every habit and its history; settings stay. */
@@ -169,8 +174,13 @@ export function settingsOn(habit: LocalHabit, day: string) {
     (item) => item.from <= day && (!item.until || day < item.until),
   );
 }
-export function dayView(data: TrackerData, day: string) {
+export function dayView(
+  data: TrackerData,
+  day: string,
+  options?: { includeHidden?: boolean },
+) {
   const rows = data.habits.flatMap((habit) => {
+    if (!options?.includeHidden && habit.hidden) return [];
     const settings = settingsOn(habit, day);
     if (!settings?.active) return [];
     const entry = data.progress.find(
@@ -430,11 +440,24 @@ export function applyCommand(
       ...(typeof command.pinHash === "string"
         ? { pinHash: command.pinHash }
         : {}),
+      ...(typeof command.hiddenPasswordHash === "string"
+        ? { hiddenPasswordHash: command.hiddenPasswordHash }
+        : {}),
     };
     if (command.pinHash === null) {
       delete nextPreferences.pinHash;
     }
+    if (command.hiddenPasswordHash === null) {
+      delete nextPreferences.hiddenPasswordHash;
+    }
     data.preferences = preferencesSchema.parse(nextPreferences);
+    return validateTracker(data);
+  }
+  if (command.type === "habitHidden") {
+    const habit = data.habits.find((item) => item.id === command.habitId);
+    if (!habit) throw new TrackerError("That habit no longer exists.");
+    if (command.hidden) habit.hidden = true;
+    else delete habit.hidden;
     return validateTracker(data);
   }
   if (command.type === "sort") {
@@ -744,6 +767,12 @@ function applyQuitCommand(
             "Delete this quit first; only deleted quits can be removed forever.",
           );
       return quits.filter((quit) => !ids.has(quit.id));
+    }
+    case "quitHidden": {
+      const quit = find(order.quitId);
+      if (order.hidden) quit.hidden = true;
+      else delete quit.hidden;
+      return quits;
     }
   }
 }
