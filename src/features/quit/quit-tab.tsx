@@ -752,7 +752,7 @@ function QuitCard({
           <button
             type="button"
             className={base.button}
-            style={{ marginTop: "0.5rem" }}
+            style={{ marginTop: 8 }}
             disabled={pending}
             onClick={(event) => onHistory(event.currentTarget)}
           >

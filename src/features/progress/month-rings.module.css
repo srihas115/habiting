@@ -160,7 +160,7 @@
 .legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .swatchValue,
 .swatchQuit,
@@ -186,9 +186,9 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 20px 0 0;
-  padding-top: 20px;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 .summaryWide {
@@ -225,11 +225,11 @@
 }
 @media (max-width: 370px) {
   .calendar {
-    padding: var(--space-4) 2px;
+    padding: var(--space-4) var(--space-1);
   }
   .head,
   .legend,
   .summary {
-    padding-inline: 10px;
+    padding-inline: var(--space-2);
   }
 }
