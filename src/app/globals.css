@@ -319,6 +319,10 @@ summary:focus-visible {
   color: var(--warning);
   border: 1px solid currentColor;
   white-space: nowrap;
+  cursor: pointer;
+}
+.brand-preview:hover {
+  opacity: 0.85;
 }
 .brand-byline {
   font-size: 11px;
