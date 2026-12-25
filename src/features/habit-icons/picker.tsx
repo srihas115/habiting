@@ -3,8 +3,10 @@
 import {
   IconArrowsShuffle,
   IconBallFootball,
+  IconBarbell,
   IconBook,
   IconBuildingSkyscraper,
+  IconToolsKitchen2,
   IconBulb,
   IconFlag,
   IconHeartbeat,
@@ -35,12 +37,13 @@ import {
 } from "react";
 import { emojiGroups } from "./emoji-data";
 import { iconKeywords, keywords } from "./keywords";
-import { HabitIcon, tablerIcons } from "./icons";
+import { HabitIcon } from "./icons";
+import { brandIcons } from "./brands";
 import { ICON_PREFIX, IMAGE_ICON_LIMIT, iconGroups } from "./values";
 import styles from "./picker.module.css";
 
 type Item = { value: string; name: string; keywords: string };
-type Group = { name: string; Icon: Icon; items: Item[] };
+type Group = { name: string; Icon: Icon; items: Item[]; labelled?: boolean };
 type Tab = "emoji" | "icons" | "upload";
 
 const emojiTabIcons: Record<string, Icon> = {
@@ -58,6 +61,8 @@ const iconTabIcons: Record<string, Icon> = {
   People: IconMoodSmile,
   Health: IconHeartbeat,
   Food: IconPizza,
+  Restaurants: IconToolsKitchen2,
+  Gyms: IconBarbell,
   Activities: IconBallFootball,
   Nature: IconPaw,
   "Learning & work": IconBook,
@@ -80,15 +85,15 @@ const emoji: Group[] = emojiGroups.map(([name, lines]) => ({
 }));
 const icons: Group[] = iconGroups.map(([name, names]) => ({
   name,
+  labelled: name === "Restaurants" || name === "Gyms",
   Icon: iconTabIcons[name] ?? IconBuildingSkyscraper,
-  items: names
-    .split(" ")
-    .map((icon) => ({
-      value: ICON_PREFIX + icon,
-      name: icon.replaceAll("-", " "),
-      keywords: iconKeywords[icon] ?? "",
-    }))
-    .filter((item) => tablerIcons[item.value.slice(ICON_PREFIX.length)]),
+  items: names.split(" ").map((icon) => ({
+    value: ICON_PREFIX + icon,
+    name:
+      brandIcons[icon]?.name ??
+      (icon === "building-store" ? "Restaurant" : icon.replaceAll("-", " ")),
+    keywords: `${brandIcons[icon]?.keywords ?? ""} ${brandIcons[icon]?.domain ?? ""} ${iconKeywords[icon] ?? ""}`,
+  })),
 }));
 
 function filterGroups(groups: Group[], query: string) {
@@ -462,18 +467,27 @@ export default function IconPicker({
                     aria-label={group.name}
                   >
                     <h3 className={styles.groupName}>{group.name}</h3>
-                    <div className={styles.grid}>
+                    <div
+                      className={
+                        group.labelled ? styles.brandGrid : styles.grid
+                      }
+                    >
                       {group.items.map((item) => (
                         <button
                           key={item.value}
                           type="button"
-                          className={styles.item}
+                          className={
+                            group.labelled
+                              ? `${styles.item} ${styles.brandItem}`
+                              : styles.item
+                          }
                           aria-label={item.name}
                           aria-pressed={item.value === value}
                           title={item.name}
                           onClick={() => choose(item.value)}
                         >
                           <HabitIcon value={item.value} size={22} />
+                          {group.labelled && <span>{item.name}</span>}
                         </button>
                       ))}
                     </div>

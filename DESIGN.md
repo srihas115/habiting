@@ -34,6 +34,7 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--background`       | `#f7f8fa`           | `#101113`           | Page canvas                                                                                |
 | `--surface`          | `#ffffff`           | `#191b1f`           | Elevated panels, sidebar, inputs                                                           |
 | `--surface-muted`    | `#eef0f3`           | `#23262c`           | Hover fills, tracks, subtle wells                                                          |
+| `--brand-surface`    | `#ffffff`           | `#ffffff`           | Bundled brand-image backdrop; keeps original dark marks visible in both themes             |
 | `--foreground`       | `#191b22`           | `#f2f3f5`           | Primary text and headings                                                                  |
 | `--foreground-muted` | `#606774`           | `#a8afbc`           | Secondary labels, captions, hints                                                          |
 | `--border`           | `#dee2e8`           | `#343840`           | Hairline dividers, card borders                                                            |

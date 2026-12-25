@@ -118,6 +118,7 @@ import {
   IconTrash,
   IconRecycle,
   IconBuilding,
+  IconBuildingStore,
   IconBuildingChurch,
   IconBuildingMosque,
   IconCandle,
@@ -159,8 +160,9 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { ICON_PREFIX, isImageIcon } from "./values";
+import { brandIcons } from "./brands";
 
-/** Tabler components for the curated names in values.ts (kept in step by a unit test). */
+/** Curated vectors; bundled brand PNGs complete the allowlist in values.ts. */
 export const tablerIcons: Readonly<Record<string, Icon>> = {
   "mood-smile": IconMoodSmile,
   "mood-happy": IconMoodHappy,
@@ -285,6 +287,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   trash: IconTrash,
   recycle: IconRecycle,
   building: IconBuilding,
+  "building-store": IconBuildingStore,
   "building-church": IconBuildingChurch,
   "building-mosque": IconBuildingMosque,
   candle: IconCandle,
@@ -354,7 +357,7 @@ function IconBrandTacoBell({
   );
 }
 
-/** Draws a stored habit icon: emoji, curated Tabler icon or uploaded image. Decorative; the habit name labels it. */
+/** Draws a shared habit/quit icon. Decorative; the item's name labels it. */
 export function HabitIcon({
   value,
   size = 20,
@@ -365,7 +368,29 @@ export function HabitIcon({
   className?: string;
 }) {
   if (value.startsWith(ICON_PREFIX)) {
-    const Component = tablerIcons[value.slice(ICON_PREFIX.length)];
+    const name = value.slice(ICON_PREFIX.length);
+    const Component = tablerIcons[name];
+    const brand = Object.hasOwn(brandIcons, name)
+      ? brandIcons[name]
+      : undefined;
+    if (!Component && brand)
+      return (
+        // A bundled, allowlisted brand mark; no third-party request or image proxy.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className={className}
+          src={brand.src}
+          width={size}
+          height={size}
+          alt=""
+          aria-hidden="true"
+          style={{
+            objectFit: "contain",
+            backgroundColor: "var(--brand-surface)",
+            borderRadius: Math.round(size / 8),
+          }}
+        />
+      );
     return Component ? (
       <Component
         className={className}

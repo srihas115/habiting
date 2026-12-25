@@ -1,12 +1,15 @@
+import { restaurantIcons } from "./restaurants";
+import { gymIcons } from "./gyms";
+
 /**
  * A habit icon is stored as one string, in one of three forms:
  * - an emoji ("📚"),
- * - a curated Tabler icon ("icon:book"),
+ * - a curated icon ("icon:book" or "icon:brand-kfc"),
  * - a small uploaded image as a data URL ("data:image/webp;base64,…").
  * These checks are pure so the server, backups and the browser share them.
  */
 
-/** Curated Tabler icons offered in the picker, by group. Names are Tabler's kebab-case names. */
+/** Curated icons offered in the shared habit/quit picker, by group. */
 export const iconGroups = [
   [
     "People",
@@ -18,8 +21,10 @@ export const iconGroups = [
   ],
   [
     "Food",
-    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt chef-hat tools-kitchen-2 brand-mcdonalds brand-taco-bell",
+    "glass-full cup coffee apple carrot salad meat fish egg bread cookie candy candy-off cake ice-cream pizza bottle beer glass-off milkshake salt chef-hat tools-kitchen-2",
   ],
+  ["Restaurants", `building-store ${Object.keys(restaurantIcons).join(" ")}`],
+  ["Gyms", Object.keys(gymIcons).join(" ")],
   [
     "Activities",
     "run walk swimming bike barbell ball-basketball ball-football ball-tennis trophy medal target music guitar-pick microphone headphones palette brush camera photo movie device-gamepad-2 device-tv tent campfire",
