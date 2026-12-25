@@ -65,12 +65,12 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
 
-  await card
-    .getByRole("button", { name: "i relapsed... lets try again!" })
-    .click();
+  await card.getByRole("button", { name: "Start again…" }).click();
   const dialog = page.getByRole("dialog", { name: "Start again?" });
   await expect(dialog).toContainText("your best (11 days)");
-  await dialog.getByRole("button", { name: "Start again" }).click();
+  await dialog
+    .getByRole("button", { name: "i relapsed... lets try again!" })
+    .click();
   await expect(
     page.getByRole("status").filter({ hasText: "new streak" }),
   ).toContainText("A new streak has started.");

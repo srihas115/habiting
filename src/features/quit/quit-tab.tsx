@@ -578,6 +578,7 @@ function QuitCard({
   onDelete,
   onHide,
   onStartAgain,
+  confirmRestart,
   onMove,
   canMoveUp,
   canMoveDown,
@@ -593,6 +594,7 @@ function QuitCard({
   onDelete: () => void;
   onHide: () => void;
   onStartAgain: () => void;
+  confirmRestart: boolean;
   onMove?: (direction: "up" | "down") => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
@@ -794,12 +796,12 @@ function QuitCard({
         )}
         <button
           className={base.button}
-          aria-haspopup="dialog"
+          aria-haspopup={confirmRestart ? "dialog" : undefined}
           disabled={pending}
           onClick={onStartAgain}
         >
-          <IconRefresh size={18} aria-hidden="true" />i relapsed... lets try
-          again!
+          <IconRefresh size={18} aria-hidden="true" />
+          Start again…
         </button>
       </div>
     </article>
@@ -1009,7 +1011,24 @@ export function QuitTab({
               expectedToday: today,
             })
           }
-          onStartAgain={() => setRestart(quit)}
+          onStartAgain={() => {
+            if (data.preferences?.confirmQuitReset ?? true) {
+              setRestart(quit);
+            } else {
+              void perform({
+                type: "quitReset",
+                quitId: quit.id,
+                expectedToday: today,
+              }).then((done) => {
+                if (!done) return;
+                notify({
+                  text: "A new streak has started.",
+                  icon: "restart",
+                });
+              });
+            }
+          }}
+          confirmRestart={data.preferences?.confirmQuitReset ?? true}
         />
       ))}
       {!quits.length && !editor && allQuits.length > 0 && (
@@ -1183,7 +1202,7 @@ export function QuitTab({
                   });
                 }}
               >
-                Start again
+                i relapsed... lets try again!
               </button>
             </>
           )

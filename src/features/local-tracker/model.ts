@@ -95,6 +95,7 @@ const preferencesSchema = z.strictObject({
   habitSort: sortPreferenceSchema.optional(),
   quitSort: sortPreferenceSchema.optional(),
   moveCompletedToBottom: z.boolean().optional(),
+  confirmQuitReset: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
   hiddenPasswordHash: hiddenPasswordHashSchema.optional(),
 });
@@ -141,6 +142,7 @@ export type TrackerCommand = Dated &
         type: "preferences";
         deleteTiming?: DeleteTiming;
         moveCompletedToBottom?: boolean;
+        confirmQuitReset?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
       }
@@ -459,6 +461,9 @@ export function applyCommand(
         : {}),
       ...(command.moveCompletedToBottom !== undefined
         ? { moveCompletedToBottom: command.moveCompletedToBottom }
+        : {}),
+      ...(command.confirmQuitReset !== undefined
+        ? { confirmQuitReset: command.confirmQuitReset }
         : {}),
       ...(typeof command.pinHash === "string"
         ? { pinHash: command.pinHash }

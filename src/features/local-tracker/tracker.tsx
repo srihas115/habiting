@@ -2710,6 +2710,28 @@ export function CloudTracker({
                       </label>
                     </div>
                   </section>
+                  <section className={styles.panel}>
+                    <div className={styles.choiceList}>
+                      <h2>Quit</h2>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={data.preferences?.confirmQuitReset ?? true}
+                          disabled={pending}
+                          onChange={(event) =>
+                            void run(() =>
+                              perform({
+                                type: "preferences",
+                                confirmQuitReset: event.target.checked,
+                                expectedToday: today,
+                              }),
+                            )
+                          }
+                        />
+                        <span>Ask before resetting a quit streak</span>
+                      </label>
+                    </div>
+                  </section>
                   <PinLockSetting
                     pinHash={pinHash}
                     pending={pending}

@@ -33,6 +33,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("preferences"),
     deleteTiming: z.enum(deleteTimings).optional(),
     moveCompletedToBottom: z.boolean().optional(),
+    confirmQuitReset: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
   }),
