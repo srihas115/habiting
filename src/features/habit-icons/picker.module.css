@@ -1,14 +1,12 @@
 .picker {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: var(--z-popover);
+  position: fixed;
+  z-index: var(--z-dialog);
   width: min(380px, calc(100vw - 32px));
-  max-width: 100%;
+  max-height: calc(100dvh - 32px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 .header {

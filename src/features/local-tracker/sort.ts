@@ -88,26 +88,33 @@ export function sortQuits(
   today: string,
   clockOffset = 0,
 ): Quit[] {
-  if (sort.by === "custom") return applyOrder(quits, sort.order);
-  const nowMs = Date.now() + clockOffset;
-  const indexed = quits.map((quit, index) => ({ quit, index }));
-  indexed.sort((a, b) => {
-    let diff: number;
-    if (sort.by === "start") {
-      diff = a.quit.start.at.localeCompare(b.quit.start.at);
-    } else if (sort.by === "progress") {
-      const pa = quitGoalProgress(a.quit, today, nowMs);
-      const pb = quitGoalProgress(b.quit, today, nowMs);
-      diff = pa.fraction - pb.fraction || pa.days - pb.days;
-    } else {
-      diff = a.quit.name.localeCompare(b.quit.name, undefined, {
-        sensitivity: "base",
-      });
-    }
-    if (diff !== 0) return sort.order === "desc" ? -diff : diff;
-    return a.index - b.index;
-  });
-  return indexed.map((entry) => entry.quit);
+  let sorted: Quit[];
+  if (sort.by === "custom") {
+    sorted = applyOrder(quits, sort.order);
+  } else {
+    const nowMs = Date.now() + clockOffset;
+    const indexed = quits.map((quit, index) => ({ quit, index }));
+    indexed.sort((a, b) => {
+      let diff: number;
+      if (sort.by === "start") {
+        diff = a.quit.start.at.localeCompare(b.quit.start.at);
+      } else if (sort.by === "progress") {
+        const pa = quitGoalProgress(a.quit, today, nowMs);
+        const pb = quitGoalProgress(b.quit, today, nowMs);
+        diff = pa.fraction - pb.fraction || pa.days - pb.days;
+      } else {
+        diff = a.quit.name.localeCompare(b.quit.name, undefined, {
+          sensitivity: "base",
+        });
+      }
+      if (diff !== 0) return sort.order === "desc" ? -diff : diff;
+      return a.index - b.index;
+    });
+    sorted = indexed.map((entry) => entry.quit);
+  }
+  const manual = sorted.filter((quit) => quit.mode === "checkin");
+  const automatic = sorted.filter((quit) => quit.mode === "automatic");
+  return [...manual, ...automatic];
 }
 
 export function moveId(

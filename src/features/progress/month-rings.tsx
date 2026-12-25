@@ -7,7 +7,9 @@ import {
 } from "@tabler/icons-react";
 import { useState } from "react";
 import { localDateAt } from "../../domain/dates";
-import type { TrackerData } from "../local-tracker/model";
+import { ConfirmDialog } from "../local-tracker/confirm-dialog";
+import { dayView, type TrackerData } from "../local-tracker/model";
+import { quitDayState } from "../quit/model";
 import {
   firstMonth,
   monthDays,
@@ -42,13 +44,43 @@ const longDay = (date: string) =>
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
 
+const isLeapYear = (year: number) =>
+  (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+/** Returns 0 for account creation day, 1+ for each yearly anniversary, or null. */
+export function accountBirthdayYear(
+  date: string,
+  startDate: string | null,
+): number | null {
+  if (!startDate || date < startDate) return null;
+  if (date === startDate) return 0;
+  const years = Number(date.slice(0, 4)) - Number(startDate.slice(0, 4));
+  if (years < 1) return null;
+  const startMonthDay = startDate.slice(5);
+  const dateMonthDay = date.slice(5);
+  if (dateMonthDay === startMonthDay) return years;
+  if (
+    startMonthDay === "02-29" &&
+    !isLeapYear(Number(date.slice(0, 4))) &&
+    dateMonthDay === "02-28"
+  ) {
+    return years;
+  }
+  return null;
+}
+
 function describeDay(
   day: CalendarDay,
   today: string,
   quits: boolean,
-  isBirthday: boolean,
+  birthdayYear: number | null,
 ) {
-  const prefix = isBirthday ? "Account birthday, " : "";
+  const prefix =
+    birthdayYear === 0
+      ? "Account birthday, "
+      : birthdayYear && birthdayYear >= 1
+        ? `Happy ${birthdayYear}-year account birthday! `
+        : "";
   const name = `${prefix}${day.date === today ? "Today, " : ""}${longDay(day.date)}`;
   const habits =
     day.score === null
@@ -137,17 +169,24 @@ export function MonthRings({
   today,
   since,
   onOpenDay,
+  onOpenQuits,
 }: {
   data: TrackerData;
   today: string;
   /** Local date tracking started, if known. */
   since: string | null;
   onOpenDay: (date: string) => void;
+  onOpenQuits?: () => void;
 }) {
   const current = monthOf(today);
   const earliest = firstMonth(data, since, today);
-  const startDate = since ? localDateAt(new Date(since), data.timeZone) : null;
+  const startDate = since
+    ? since.includes("T")
+      ? localDateAt(new Date(since), data.timeZone)
+      : since
+    : null;
   const [month, setMonth] = useState(current);
+  const [previewDate, setPreviewDate] = useState<string | null>(null);
   const shown = month > current ? current : month < earliest ? earliest : month;
   const days = monthDays(data, shown, today);
   const byDate = new Map(days.map((day) => [day.date, day]));
@@ -196,7 +235,8 @@ export function MonthRings({
                 if (!date || !day) return <td key={column} />;
                 const number = String(Number(date.slice(8)));
                 const beforeAccount = startDate !== null && date < startDate;
-                const isBirthday = startDate !== null && date === startDate;
+                const birthdayYear = accountBirthdayYear(date, startDate);
+                const isBirthday = birthdayYear !== null;
                 return (
                   <td key={date}>
                     {day.future || beforeAccount ? (
@@ -204,9 +244,14 @@ export function MonthRings({
                     ) : (
                       <button
                         className={`${styles.day} ${isBirthday ? styles.birthday : ""}`}
-                        aria-label={describeDay(day, today, quits, isBirthday)}
+                        aria-label={describeDay(
+                          day,
+                          today,
+                          quits,
+                          birthdayYear,
+                        )}
                         aria-current={date === today ? "date" : undefined}
-                        onClick={() => onOpenDay(date)}
+                        onClick={() => setPreviewDate(date)}
                       >
                         <Ring day={day} quits={quits} isBirthday={isBirthday} />
                         {isBirthday && (
@@ -273,6 +318,273 @@ export function MonthRings({
           </div>
         )}
       </dl>
+      {(() => {
+        if (!previewDate) return null;
+        const view = dayView(data, previewDate);
+        const visibleQuits = (data.quits ?? []).filter((q) => !q.hidden);
+        const quitStates = visibleQuits
+          .map((quit) => ({
+            quit,
+            state: quitDayState(quit, previewDate, today),
+          }))
+          .filter(({ state }) => state !== "untracked");
+        const completedHabits = view.rows.filter((row) => row.fraction === 1);
+        const incompleteHabits = view.rows.filter((row) => row.fraction < 1);
+        const onTrackQuits = quitStates.filter(
+          ({ state }) => state === "confirmed" || state === "presumed",
+        );
+        const relapsedQuits = quitStates.filter(
+          ({ state }) => state === "reset",
+        );
+        const missedQuits = quitStates.filter(
+          ({ state }) => state === "missed",
+        );
+        const wentWellCount = completedHabits.length + onTrackQuits.length;
+        const didntGoWellCount =
+          incompleteHabits.length + relapsedQuits.length + missedQuits.length;
+        const previewBirthday = accountBirthdayYear(previewDate, startDate);
+        return (
+          <ConfirmDialog
+            open={true}
+            title={longDay(previewDate)}
+            onClose={() => setPreviewDate(null)}
+            actions={
+              <>
+                <button
+                  type="button"
+                  className={styles.step}
+                  style={{ width: "auto", padding: "0 14px" }}
+                  onClick={() => setPreviewDate(null)}
+                >
+                  Close
+                </button>
+                {view.rows.length > 0 && (
+                  <button
+                    type="button"
+                    className={styles.step}
+                    style={{
+                      width: "auto",
+                      padding: "0 14px",
+                      background: "var(--primary)",
+                      color: "var(--on-primary)",
+                      borderColor: "var(--primary)",
+                    }}
+                    onClick={() => {
+                      const target = previewDate;
+                      setPreviewDate(null);
+                      onOpenDay(target);
+                    }}
+                  >
+                    Open habits
+                  </button>
+                )}
+                {relapsedQuits.length > 0 && onOpenQuits && (
+                  <button
+                    type="button"
+                    className={styles.step}
+                    style={{ width: "auto", padding: "0 14px" }}
+                    onClick={() => {
+                      setPreviewDate(null);
+                      onOpenQuits();
+                    }}
+                  >
+                    View relapsed quits
+                  </button>
+                )}
+              </>
+            }
+          >
+            {previewBirthday !== null && (
+              <p
+                style={{
+                  marginBottom: 12,
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  background: "color-mix(in srgb, #ec4899 14%, transparent)",
+                  color: "var(--foreground)",
+                  fontWeight: 500,
+                }}
+              >
+                {previewBirthday === 0
+                  ? "Account birthday — the day you started!"
+                  : `Happy ${previewBirthday}-year account birthday!`}
+              </p>
+            )}
+            {wentWellCount === 0 && didntGoWellCount === 0 ? (
+              <p>Nothing was tracked on this day.</p>
+            ) : (
+              <div style={{ display: "grid", gap: 14 }}>
+                {wentWellCount > 0 && (
+                  <div>
+                    <strong style={{ display: "block", marginBottom: 6 }}>
+                      What went well
+                    </strong>
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {completedHabits.map(({ habit, count, settings }) => (
+                        <li key={habit.id}>
+                          {habit.name}
+                          {settings.trackingType === "counter"
+                            ? ` (${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""})`
+                            : ""}
+                        </li>
+                      ))}
+                      {onTrackQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — on track</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {didntGoWellCount > 0 && (
+                  <div>
+                    <strong style={{ display: "block", marginBottom: 6 }}>
+                      What didn’t go well
+                    </strong>
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {incompleteHabits.map(({ habit, count, settings }) => (
+                        <li key={habit.id}>
+                          {habit.name} ({count}/{settings.target}
+                          {settings.unit ? ` ${settings.unit}` : ""})
+                        </li>
+                      ))}
+                      {relapsedQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — relapsed</li>
+                      ))}
+                      {missedQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — missed check-in</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
+      {(() => {
+        if (!previewDate) return null;
+        const view = dayView(data, previewDate);
+        const visibleQuits = (data.quits ?? []).filter((q) => !q.hidden);
+        const quitStates = visibleQuits
+          .map((quit) => ({
+            quit,
+            state: quitDayState(quit, previewDate, today),
+          }))
+          .filter(({ state }) => state !== "untracked");
+        const completedHabits = view.rows.filter((row) => row.fraction === 1);
+        const incompleteHabits = view.rows.filter((row) => row.fraction < 1);
+        const onTrackQuits = quitStates.filter(
+          ({ state }) => state === "confirmed" || state === "presumed",
+        );
+        const relapsedQuits = quitStates.filter(
+          ({ state }) => state === "reset",
+        );
+        const missedQuits = quitStates.filter(
+          ({ state }) => state === "missed",
+        );
+        const wentWellCount = completedHabits.length + onTrackQuits.length;
+        const didntGoWellCount =
+          incompleteHabits.length + relapsedQuits.length + missedQuits.length;
+        return (
+          <ConfirmDialog
+            open={true}
+            title={longDay(previewDate)}
+            onClose={() => setPreviewDate(null)}
+            actions={
+              <>
+                <button
+                  type="button"
+                  className={styles.step}
+                  style={{ width: "auto", padding: "0 14px" }}
+                  onClick={() => setPreviewDate(null)}
+                >
+                  Close
+                </button>
+                {view.rows.length > 0 && (
+                  <button
+                    type="button"
+                    className={styles.step}
+                    style={{
+                      width: "auto",
+                      padding: "0 14px",
+                      background: "var(--primary)",
+                      color: "var(--on-primary)",
+                      borderColor: "var(--primary)",
+                    }}
+                    onClick={() => {
+                      const target = previewDate;
+                      setPreviewDate(null);
+                      onOpenDay(target);
+                    }}
+                  >
+                    Open habits
+                  </button>
+                )}
+                {relapsedQuits.length > 0 && onOpenQuits && (
+                  <button
+                    type="button"
+                    className={styles.step}
+                    style={{ width: "auto", padding: "0 14px" }}
+                    onClick={() => {
+                      setPreviewDate(null);
+                      onOpenQuits();
+                    }}
+                  >
+                    View relapsed quits
+                  </button>
+                )}
+              </>
+            }
+          >
+            {wentWellCount === 0 && didntGoWellCount === 0 ? (
+              <p>Nothing was tracked on this day.</p>
+            ) : (
+              <div style={{ display: "grid", gap: 14 }}>
+                {wentWellCount > 0 && (
+                  <div>
+                    <strong style={{ display: "block", marginBottom: 6 }}>
+                      What went well
+                    </strong>
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {completedHabits.map(({ habit, count, settings }) => (
+                        <li key={habit.id}>
+                          {habit.name}
+                          {settings.trackingType === "counter"
+                            ? ` (${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""})`
+                            : ""}
+                        </li>
+                      ))}
+                      {onTrackQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — on track</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {didntGoWellCount > 0 && (
+                  <div>
+                    <strong style={{ display: "block", marginBottom: 6 }}>
+                      What didn’t go well
+                    </strong>
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {incompleteHabits.map(({ habit, count, settings }) => (
+                        <li key={habit.id}>
+                          {habit.name} ({count}/{settings.target}
+                          {settings.unit ? ` ${settings.unit}` : ""})
+                        </li>
+                      ))}
+                      {relapsedQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — relapsed</li>
+                      ))}
+                      {missedQuits.map(({ quit }) => (
+                        <li key={quit.id}>{quit.name} — missed check-in</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </ConfirmDialog>
+        );
+      })()}
     </section>
   );
 }

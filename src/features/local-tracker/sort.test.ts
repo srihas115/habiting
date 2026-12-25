@@ -110,6 +110,19 @@ describe("habit and quit sorting", () => {
     expect(
       sortQuits(quits, { by: "name", order: "asc" }, today).map((q) => q.name),
     ).toEqual(["Coffee", "Sugar"]);
+
+    const mixed = [
+      { ...quits[0], name: "AlphaAuto", mode: "automatic" as const },
+      { ...quits[1], name: "ZetaManual", mode: "checkin" as const },
+    ];
+    expect(
+      sortQuits(mixed, { by: "name", order: "asc" }, today).map((q) => q.name),
+    ).toEqual(["ZetaManual", "AlphaAuto"]);
+    expect(
+      sortQuits(mixed, { by: "custom", order: "asc" }, today).map(
+        (q) => q.name,
+      ),
+    ).toEqual(["ZetaManual", "AlphaAuto"]);
   });
 
   it("persists sort and reorder commands in tracker data", () => {
