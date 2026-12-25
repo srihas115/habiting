@@ -23,8 +23,10 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import {
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -174,9 +176,48 @@ export default function IconPicker({
   const [upload, setUpload] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const filter = useRef<HTMLInputElement>(null);
+
+  const updatePosition = useCallback(() => {
+    const anchor = root.current?.parentElement;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const pickerWidth = Math.min(380, window.innerWidth - 32);
+    const pickerHeight = root.current?.offsetHeight || 380;
+    const margin = 16;
+    const left = Math.max(
+      margin,
+      Math.min(rect.left, window.innerWidth - pickerWidth - margin),
+    );
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+    const top =
+      spaceBelow >= pickerHeight || spaceBelow >= spaceAbove
+        ? Math.min(rect.bottom + 8, window.innerHeight - pickerHeight - margin)
+        : Math.max(margin, rect.top - pickerHeight - 8);
+    setCoords({ top: Math.max(margin, top), left });
+  }, []);
+
+  useLayoutEffect(() => {
+    updatePosition();
+  }, [updatePosition, tab]);
+
+  useEffect(() => {
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, { capture: true });
+    };
+  }, [updatePosition]);
   const groups = tab === "icons" ? icons : emoji;
   const shown = useMemo(() => filterGroups(groups, query), [groups, query]);
   const matchCount = useMemo(
@@ -287,6 +328,7 @@ export default function IconPicker({
     <div
       ref={root}
       className={styles.picker}
+      style={coords ? { top: coords.top, left: coords.left } : { opacity: 0 }}
       role="dialog"
       aria-modal="true"
       aria-label="Choose an icon"

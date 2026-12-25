@@ -789,8 +789,8 @@ function QuitCard({
           disabled={pending}
           onClick={onStartAgain}
         >
-          <IconRefresh size={18} aria-hidden="true" />
-          Start again…
+          <IconRefresh size={18} aria-hidden="true" />i relapsed... lets try
+          again!
         </button>
       </div>
     </article>
