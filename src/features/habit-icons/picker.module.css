@@ -11,6 +11,7 @@
 }
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1);
@@ -21,9 +22,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  margin-left: auto;
 }
 .tabs {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -123,6 +126,20 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
+.restaurantGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.restaurantItem {
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .item {
   min-width: 44px;
   min-height: 44px;
@@ -143,14 +160,14 @@
 }
 .categories {
   display: flex;
-  justify-content: space-between;
+  overflow-x: auto;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   border-top: 1px solid var(--border);
 }
 .category {
-  flex: 1;
-  min-width: 32px;
+  flex: 0 0 44px;
+  min-width: 44px;
   min-height: 44px;
   display: grid;
   place-items: center;

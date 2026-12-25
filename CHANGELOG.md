@@ -10,6 +10,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Added
 
+- Habits and quits share a Restaurants icon category with 68 major chains (including McDonald's and Taco Bell), a generic Restaurant icon, searchable brand names and food/coffee terms, and visible restaurant labels. Brand images are bundled locally, with no third-party requests when choosing or displaying an icon.
+
 - Per-habit GitHub-style activity history on the web: expand the chart icon on a habit row for the past 365 days, proportional green shading, dated counts/targets and summary totals. Full-size date controls inspect days and open historical corrections. Untracked days stay distinct from tracked zeroes. Quit tracking and stored data are unchanged.
 
 - Added Lie, Gambling and Sugar to the Quit presets on web, Apple and Android, with matching icons. Existing presets and Custom remain available.

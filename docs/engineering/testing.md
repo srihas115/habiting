@@ -1,5 +1,13 @@
 # Testing strategy and manual checklists
 
+## Shared restaurant icons (2026-12-25)
+
+The shared web habit/quit picker now offers 68 restaurant brands and a generic Restaurant icon. Local formatting, ESLint, strict TypeScript, all 182 unit tests and `npm run build -- --webpack` pass. The default Turbopack build stalled during compilation and was stopped; it is not claimed as passing. No new package, remote database operation or native build was required.
+
+With installed Chrome, `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e -- tests/e2e/habit-icons.spec.ts tests/e2e/restaurant-icons.spec.ts` passes all six cases. The new cases compare every emoji and icon choice between both editors, load all 66 bundled PNGs, search restaurant emoji/brand aliases/coffee, save the generic icon and brand IDs, and check reload persistence. At 320px and 1440px in light and dark themes, picker bounds and 44px category targets pass, axe finds no violations, and screenshots were visually reviewed. At 320px the header actions wrap and category shortcuts scroll horizontally. Browser cloud transport is mocked; this does not prove hosted persistence or real-device/native behavior.
+
+An additional run including `tests/e2e/quit.spec.ts` passed nine of eleven cases. Two existing expectations fail in unchanged quit/calendar code: the automatic-quit test expects the old “11 of 14 days to the next milestone” text rather than the current percentage/week label; the Progress test expects selectable dates before the newly created account's start date. Those tests and their product behavior were not modified for the icon addition. The complete browser suite and hosted deployment were not verified in this change.
+
 Latest hosted evidence (2026-12-20, `99e2bff`): **64 unit tests, 609 SQL assertions and 15 browser tests**, plus format/lint/typecheck/production build, all pass in [CI run 50651294765](https://github.com/srihas115/habiting/actions/runs/50651294765). Vercel feature Preview is READY and unauthenticated requests redirect to sign-in. Earlier local execution limits below are historical and remain local constraints. Current phases: [ROADMAP.md](../../ROADMAP.md).
 
 Historical foundation evidence (2026-12-19): approved Phase 0 foundation implemented. Local production build, strict typecheck and lint pass; **31 Vitest tests and 11 Playwright tests pass**. Browser checks used installed Chrome on macOS against the real local production server, at 320/390/768/1440px in light and dark system modes. Each responsive case runs axe; no violations remain. Theme selection/reload/system-change behavior, reduced motion, keyboard skip navigation, section navigation, and 404 recovery also pass. Desktop light and mobile dark screenshots were visually inspected.
