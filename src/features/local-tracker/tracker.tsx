@@ -42,16 +42,7 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import {
-  createHiddenPasswordHash,
-  createPinHash,
-  HIDDEN_PASSWORD_MAX_LENGTH,
-  HIDDEN_PASSWORD_MIN_LENGTH,
-  isValidHiddenPassword,
-  PIN_PATTERN,
-  verifyHiddenPasswordHash,
-  verifyPinHash,
-} from "./pin";
+import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -417,16 +408,241 @@ function TrackingSince({
 /** Settings: whether Delete and Restore act right away, from tomorrow, or ask each time. */
 type PinDialogMode = "set" | "change" | "remove" | null;
 
+function ForgotPinDialog({
+  open,
+  email,
+  onClose,
+  onResetPin,
+}: {
+  open: boolean;
+  email: string;
+  onClose: () => void;
+  onResetPin: (hash: string | null) => Promise<boolean>;
+}) {
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [nextPin, setNextPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function close() {
+    setSent(false);
+    setCode("");
+    setNextPin("");
+    setConfirmPin("");
+    setError("");
+    onClose();
+  }
+
+  async function sendCode() {
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/pin-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send" }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? "Could not send verification code.");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("Could not send verification code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyAndApply(removePin: boolean) {
+    setError("");
+    if (!/^\d{6}$/.test(code)) {
+      setError("Enter the 6-digit verification code.");
+      return;
+    }
+    if (!removePin) {
+      if (!PIN_PATTERN.test(nextPin)) {
+        setError("New PIN must be exactly 4 digits.");
+        return;
+      }
+      if (nextPin !== confirmPin) {
+        setError("PINs do not match.");
+        return;
+      }
+    }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/pin-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", code }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        verified?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !data.verified) {
+        setError(data.error ?? "Invalid or expired verification code.");
+        return;
+      }
+      const nextHash = removePin ? null : await createPinHash(nextPin);
+      if (await onResetPin(nextHash)) {
+        close();
+      }
+    } catch {
+      setError("Could not verify code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      open={open}
+      title="Forgot PIN"
+      onClose={close}
+      actions={
+        sent ? (
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.dangerOutline}
+              disabled={busy}
+              onClick={() => void verifyAndApply(true)}
+            >
+              Remove PIN
+            </button>
+            <button
+              type="submit"
+              form="forgot-pin-form"
+              className={styles.primary}
+              disabled={busy}
+            >
+              {busy ? "Resetting…" : "Reset PIN"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={busy}
+              onClick={() => void sendCode()}
+            >
+              {busy ? "Sending…" : "Send code"}
+            </button>
+          </>
+        )
+      }
+    >
+      {sent ? (
+        <form
+          id="forgot-pin-form"
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void verifyAndApply(false);
+          }}
+        >
+          <p className={styles.hint}>
+            Enter the 6-digit code sent to <strong>{email}</strong>.
+          </p>
+          <div>
+            <label htmlFor="forgot-pin-code">Verification code</label>
+            <input
+              id="forgot-pin-code"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(event) =>
+                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              required
+              autoFocus
+            />
+          </div>
+          <div>
+            <label htmlFor="forgot-pin-next">New 4-digit PIN</label>
+            <input
+              id="forgot-pin-next"
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={4}
+              autoComplete="off"
+              value={nextPin}
+              onChange={(event) =>
+                setNextPin(event.target.value.replace(/\D/g, "").slice(0, 4))
+              }
+            />
+          </div>
+          <div>
+            <label htmlFor="forgot-pin-confirm">Confirm new PIN</label>
+            <input
+              id="forgot-pin-confirm"
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={4}
+              autoComplete="off"
+              value={confirmPin}
+              onChange={(event) =>
+                setConfirmPin(event.target.value.replace(/\D/g, "").slice(0, 4))
+              }
+            />
+          </div>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      ) : (
+        <div className={styles.stack}>
+          <p className={styles.hint}>
+            We’ll email a 6-digit verification code to{" "}
+            <strong>{email || "your signed-in Google account"}</strong> so you
+            can reset or remove your PIN.
+          </p>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </ConfirmDialog>
+  );
+}
+
 function PinGate({
   pinHash,
+  email,
   onUnlock,
+  onResetPin,
 }: {
   pinHash: string;
+  email: string;
   onUnlock: () => void;
+  onResetPin: (hash: string | null) => Promise<boolean>;
 }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -487,23 +703,39 @@ function PinGate({
         >
           {checking ? "Unlocking…" : "Unlock"}
         </button>
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => setForgotOpen(true)}
+        >
+          Forgot PIN?
+        </button>
       </form>
+      <ForgotPinDialog
+        open={forgotOpen}
+        email={email}
+        onClose={() => setForgotOpen(false)}
+        onResetPin={onResetPin}
+      />
     </section>
   );
 }
 
 function PinLockSetting({
   pinHash,
+  email,
   pending,
   onSetPin,
   onLock,
 }: {
   pinHash?: string;
+  email: string;
   pending: boolean;
   onSetPin: (hash: string | null) => Promise<boolean>;
   onLock: () => void;
 }) {
   const [mode, setMode] = useState<PinDialogMode>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [currentPin, setCurrentPin] = useState("");
   const [nextPin, setNextPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -560,8 +792,8 @@ function PinLockSetting({
       <h2 id="pin-lock-title">PIN lock</h2>
       <p className={styles.hint}>
         {pinHash
-          ? "A 4-digit PIN is required to open your habits."
-          : "Optional 4-digit PIN to lock your habits."}
+          ? "A 4-digit PIN is required to open your habits and unlock Hidden Habits."
+          : "Optional 4-digit PIN to lock your habits and protect Hidden Habits."}
       </p>
       <div className={styles.actions}>
         {pinHash ? (
@@ -589,6 +821,14 @@ function PinLockSetting({
               onClick={() => setMode("remove")}
             >
               Remove PIN
+            </button>
+            <button
+              type="button"
+              className={styles.linkButton}
+              disabled={pending}
+              onClick={() => setForgotOpen(true)}
+            >
+              Forgot PIN?
             </button>
           </>
         ) : (
@@ -697,19 +937,22 @@ function PinLockSetting({
           )}
         </form>
       </ConfirmDialog>
+      <ForgotPinDialog
+        open={forgotOpen}
+        email={email}
+        onClose={() => setForgotOpen(false)}
+        onResetPin={onSetPin}
+      />
     </section>
   );
 }
 
-type HiddenDialogMode = "set" | "change" | "remove" | "unlock" | null;
-
 function HiddenHabitsSetting({
   data,
   today,
-  hiddenPasswordHash,
+  pinHash,
   unlocked,
   pending,
-  onSetPassword,
   onUnlock,
   onLock,
   onUnhideHabit,
@@ -717,93 +960,45 @@ function HiddenHabitsSetting({
 }: {
   data: TrackerData;
   today: string;
-  hiddenPasswordHash?: string;
+  pinHash?: string;
   unlocked: boolean;
   pending: boolean;
-  onSetPassword: (hash: string | null) => Promise<boolean>;
   onUnlock: (hash: string) => void;
   onLock: () => void;
   onUnhideHabit: (habitId: string) => void;
   onUnhideQuit: (quitId: string) => void;
 }) {
-  const [mode, setMode] = useState<HiddenDialogMode>(null);
-  const [revealWithoutPassword, setRevealWithoutPassword] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [nextPassword, setNextPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [revealWithoutPin, setRevealWithoutPin] = useState(false);
+  const [pin, setPin] = useState("");
   const [error, setError] = useState("");
-  const [savingPassword, setSavingPassword] = useState(false);
+  const [verifying, setVerifying] = useState(false);
 
   const hiddenHabits = data.habits.filter((habit) => habit.hidden);
   const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
-  const showItems = hiddenPasswordHash ? unlocked : revealWithoutPassword;
+  const showItems = pinHash ? unlocked : revealWithoutPin;
 
   function close() {
-    setMode(null);
-    setCurrentPassword("");
-    setNextPassword("");
-    setConfirmPassword("");
+    setUnlockOpen(false);
+    setPin("");
     setError("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setSavingPassword(true);
+    setVerifying(true);
     try {
-      if (mode === "unlock") {
-        if (
-          !hiddenPasswordHash ||
-          !(await verifyHiddenPasswordHash(currentPassword, hiddenPasswordHash))
-        ) {
-          setError("Password is incorrect.");
-          return;
-        }
-        onUnlock(hiddenPasswordHash);
-        close();
+      if (!pinHash || !(await verifyPinHash(pin, pinHash))) {
+        setError("PIN is incorrect.");
         return;
       }
-      if (mode === "change" || mode === "remove") {
-        if (
-          !hiddenPasswordHash ||
-          !(await verifyHiddenPasswordHash(currentPassword, hiddenPasswordHash))
-        ) {
-          setError("Current password is incorrect.");
-          return;
-        }
-      }
-      if (mode === "remove") {
-        if (await onSetPassword(null)) {
-          setRevealWithoutPassword(false);
-          close();
-        }
-        return;
-      }
-      if (!isValidHiddenPassword(nextPassword)) {
-        setError(
-          `Password must be ${HIDDEN_PASSWORD_MIN_LENGTH} to ${HIDDEN_PASSWORD_MAX_LENGTH} characters.`,
-        );
-        return;
-      }
-      if (nextPassword !== confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-      }
-      const hash = await createHiddenPasswordHash(nextPassword);
-      if (await onSetPassword(hash)) close();
+      onUnlock(pinHash);
+      close();
     } finally {
-      setSavingPassword(false);
+      setVerifying(false);
     }
   }
-
-  const title =
-    mode === "unlock"
-      ? "Unlock Hidden Habits"
-      : mode === "change"
-        ? "Change Hidden Habits password"
-        : mode === "remove"
-          ? "Remove Hidden Habits password"
-          : "Set Hidden Habits password";
 
   return (
     <section className={styles.panel} aria-labelledby="hidden-habits-title">
@@ -811,72 +1006,42 @@ function HiddenHabitsSetting({
         <h2 id="hidden-habits-title">Hidden Habits</h2>
       </div>
       <p className={styles.hint}>
-        {hiddenPasswordHash
-          ? "Hidden habits and quits are completely hidden from your lists. Enter your separate Hidden Habits password to view or unhide them."
-          : "Hidden habits and quits are completely hidden from your lists. Set a separate password to protect them."}
+        {pinHash
+          ? "Hidden habits and quits are completely hidden from your lists. Enter your 4-digit PIN to view or unhide them."
+          : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN above to protect them."}
       </p>
       <div className={styles.actions}>
-        {hiddenPasswordHash ? (
-          <>
-            {unlocked ? (
-              <button
-                type="button"
-                className={styles.button}
-                disabled={pending}
-                onClick={onLock}
-              >
-                Lock Hidden Habits
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={pending}
-                onClick={() => setMode("unlock")}
-              >
-                Unlock Hidden Habits
-              </button>
-            )}
+        {pinHash ? (
+          unlocked ? (
             <button
               type="button"
               className={styles.button}
               disabled={pending}
-              onClick={() => setMode("change")}
+              onClick={onLock}
             >
-              Change password
+              Lock Hidden Habits
             </button>
+          ) : (
             <button
               type="button"
-              className={styles.dangerOutline}
+              className={styles.primary}
               disabled={pending}
-              onClick={() => setMode("remove")}
+              onClick={() => setUnlockOpen(true)}
             >
-              Remove password
+              Unlock Hidden Habits
             </button>
-          </>
+          )
         ) : (
-          <>
+          (hiddenHabits.length > 0 || hiddenQuits.length > 0) && (
             <button
               type="button"
               className={styles.button}
               disabled={pending}
-              onClick={() => setMode("set")}
+              onClick={() => setRevealWithoutPin((current) => !current)}
             >
-              Set password
+              {revealWithoutPin ? "Hide hidden list" : "View hidden items"}
             </button>
-            {(hiddenHabits.length > 0 || hiddenQuits.length > 0) && (
-              <button
-                type="button"
-                className={styles.button}
-                disabled={pending}
-                onClick={() => setRevealWithoutPassword((current) => !current)}
-              >
-                {revealWithoutPassword
-                  ? "Hide hidden list"
-                  : "View hidden items"}
-              </button>
-            )}
-          </>
+          )
         )}
       </div>
 
@@ -951,9 +1116,8 @@ function HiddenHabitsSetting({
       )}
 
       <ConfirmDialog
-        open={mode !== null}
-        title={title}
-        destructive={mode === "remove"}
+        open={unlockOpen}
+        title="Unlock Hidden Habits"
         onClose={close}
         actions={
           <>
@@ -962,77 +1126,33 @@ function HiddenHabitsSetting({
             </button>
             <button
               type="submit"
-              form="hidden-password-form"
-              className={
-                mode === "remove" ? styles.dangerButton : styles.primary
-              }
-              disabled={pending || savingPassword}
+              form="hidden-pin-form"
+              className={styles.primary}
+              disabled={pending || verifying}
             >
-              {mode === "unlock"
-                ? "Unlock"
-                : mode === "remove"
-                  ? "Remove password"
-                  : "Save password"}
+              Unlock
             </button>
           </>
         }
       >
-        <form
-          id="hidden-password-form"
-          className={styles.form}
-          onSubmit={submit}
-        >
-          {(mode === "unlock" || mode === "change" || mode === "remove") && (
-            <div>
-              <label htmlFor="hidden-pw-current">
-                {mode === "unlock"
-                  ? "Hidden Habits password"
-                  : "Current password"}
-              </label>
-              <input
-                id="hidden-pw-current"
-                type="password"
-                autoComplete="off"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                required
-                autoFocus
-              />
-            </div>
-          )}
-          {(mode === "set" || mode === "change") && (
-            <>
-              <div>
-                <label htmlFor="hidden-pw-next">
-                  {mode === "change" ? "New password" : "Password"}
-                </label>
-                <input
-                  id="hidden-pw-next"
-                  type="password"
-                  minLength={HIDDEN_PASSWORD_MIN_LENGTH}
-                  maxLength={HIDDEN_PASSWORD_MAX_LENGTH}
-                  autoComplete="off"
-                  value={nextPassword}
-                  onChange={(event) => setNextPassword(event.target.value)}
-                  required
-                  autoFocus={mode === "set"}
-                />
-              </div>
-              <div>
-                <label htmlFor="hidden-pw-confirm">Confirm password</label>
-                <input
-                  id="hidden-pw-confirm"
-                  type="password"
-                  minLength={HIDDEN_PASSWORD_MIN_LENGTH}
-                  maxLength={HIDDEN_PASSWORD_MAX_LENGTH}
-                  autoComplete="off"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  required
-                />
-              </div>
-            </>
-          )}
+        <form id="hidden-pin-form" className={styles.form} onSubmit={submit}>
+          <div>
+            <label htmlFor="hidden-pin-input">4-digit PIN</label>
+            <input
+              id="hidden-pin-input"
+              type="password"
+              inputMode="numeric"
+              pattern={PIN_PATTERN.source}
+              maxLength={4}
+              autoComplete="off"
+              value={pin}
+              onChange={(event) =>
+                setPin(event.target.value.replace(/\D/g, "").slice(0, 4))
+              }
+              required
+              autoFocus
+            />
+          </div>
           {error && (
             <p className={styles.error} role="alert">
               {error}
@@ -1949,9 +2069,7 @@ export function CloudTracker({
   // tracker itself it lives in Settings.
   const pinHash = data?.preferences?.pinHash;
   const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
-  const hiddenPasswordHash = data?.preferences?.hiddenPasswordHash;
-  const isHiddenUnlocked =
-    Boolean(hiddenPasswordHash) && unlockedHiddenHash === hiddenPasswordHash;
+  const isHiddenUnlocked = Boolean(pinHash) && unlockedHiddenHash === pinHash;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
@@ -2087,7 +2205,19 @@ export function CloudTracker({
         <main id="main" className={styles.main}>
           <PinGate
             pinHash={pinHash}
+            email={email}
             onUnlock={() => setUnlockedPinHash(pinHash)}
+            onResetPin={async (hash) => {
+              const done = await run(() =>
+                perform({
+                  type: "preferences",
+                  pinHash: hash,
+                  expectedToday: today,
+                }),
+              );
+              if (done) setUnlockedPinHash(hash);
+              return done;
+            }}
           />
         </main>
       </div>
@@ -2927,6 +3057,7 @@ export function CloudTracker({
                   </section>
                   <PinLockSetting
                     pinHash={pinHash}
+                    email={email}
                     pending={pending}
                     onLock={() => setUnlockedPinHash(null)}
                     onSetPin={async (hash) => {
@@ -2944,22 +3075,11 @@ export function CloudTracker({
                   <HiddenHabitsSetting
                     data={data}
                     today={today}
-                    hiddenPasswordHash={hiddenPasswordHash}
+                    pinHash={pinHash}
                     unlocked={isHiddenUnlocked}
                     pending={pending}
                     onUnlock={(hash) => setUnlockedHiddenHash(hash)}
                     onLock={() => setUnlockedHiddenHash(null)}
-                    onSetPassword={async (hash) => {
-                      const done = await run(() =>
-                        perform({
-                          type: "preferences",
-                          hiddenPasswordHash: hash,
-                          expectedToday: today,
-                        }),
-                      );
-                      if (done) setUnlockedHiddenHash(hash);
-                      return done;
-                    }}
                     onUnhideHabit={(habitId) =>
                       void run(() =>
                         perform({
