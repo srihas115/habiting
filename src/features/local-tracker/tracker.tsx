@@ -84,6 +84,7 @@ import { SignOutButton } from "../auth/auth-buttons";
 import { MonthRings } from "../progress/month-rings";
 import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
+import { CHANGELOG_ENTRIES } from "./changelog-data";
 import { HabitMenu } from "./habit-menu";
 import { SortControl } from "./sort-control";
 import { defaultSortPreference, moveId, sortHabits } from "./sort";
@@ -1031,6 +1032,62 @@ function HiddenHabitsSetting({
             </p>
           )}
         </form>
+      </ConfirmDialog>
+    </section>
+  );
+}
+
+function ChangelogSetting() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={styles.panel} aria-labelledby="changelog-title">
+      <h2 id="changelog-title">Changelog</h2>
+      <p className={styles.hint}>
+        See recent updates and improvements in habiting.
+      </p>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.button}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          View changelog
+        </button>
+      </div>
+      <ConfirmDialog
+        open={open}
+        title="Changelog"
+        onClose={() => setOpen(false)}
+        actions={
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </button>
+        }
+      >
+        <div className={styles.stack}>
+          {CHANGELOG_ENTRIES.map((entry) => (
+            <div key={entry.title}>
+              <p className={styles.hint} style={{ marginBottom: 4 }}>
+                {entry.date}
+              </p>
+              <strong style={{ display: "block", marginBottom: 6 }}>
+                {entry.title}
+              </strong>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {entry.items.map((item) => (
+                  <li key={item} style={{ marginBottom: 4 }}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </ConfirmDialog>
     </section>
   );
@@ -2735,6 +2792,7 @@ export function CloudTracker({
                       )
                     }
                   />
+                  <ChangelogSetting />
                   <section
                     className={styles.panel}
                     aria-labelledby="deleted-title"
