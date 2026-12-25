@@ -555,6 +555,7 @@ private fun QuitFormDialog(
                             "Social Media" to "icon:device-mobile",
                             "Over Eating" to "icon:tools-kitchen-2",
                             "Junk" to "icon:pizza",
+                            "Sugar" to "icon:candy",
                             "Coffee" to "icon:coffee",
                             "Procrastination" to "icon:hourglass",
                         )

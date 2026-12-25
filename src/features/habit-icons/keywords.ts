@@ -60,4 +60,11 @@ export const iconKeywords: Record<string, string> = {
   language: "speak practice",
   code: "coding work",
   salad: "healthy eat diet",
+  candy: "sugar sweet",
+  "candy-off": "quit sugar sweet",
+  cake: "sugar sweet dessert",
+  salt: "sodium seasoning",
+  milkshake: "soda pop drink beverage",
+  "brand-instagram": "instagram social media ig",
+  "brand-tiktok": "tiktok social media video",
 };

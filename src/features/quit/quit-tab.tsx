@@ -159,6 +159,7 @@ const quitPresets: { name: string; icon: string }[] = [
   { name: "Social Media", icon: "icon:device-mobile" },
   { name: "Over Eating", icon: "icon:tools-kitchen-2" },
   { name: "Junk", icon: "icon:pizza" },
+  { name: "Sugar", icon: "icon:candy" },
   { name: "Coffee", icon: "icon:coffee" },
   { name: "Procrastination", icon: "icon:hourglass" },
 ];

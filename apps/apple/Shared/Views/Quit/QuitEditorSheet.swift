@@ -18,6 +18,7 @@ private let quitPresets: [QuitPreset] = [
     QuitPreset(name: "Social Media", icon: "icon:device-mobile"),
     QuitPreset(name: "Over Eating", icon: "icon:tools-kitchen-2"),
     QuitPreset(name: "Junk", icon: "icon:pizza"),
+    QuitPreset(name: "Sugar", icon: "icon:candy"),
     QuitPreset(name: "Coffee", icon: "icon:coffee"),
     QuitPreset(name: "Procrastination", icon: "icon:hourglass"),
 ]
