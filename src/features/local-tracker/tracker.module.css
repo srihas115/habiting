@@ -990,9 +990,13 @@
     gap: 8px;
   }
   .dateControls {
-    gap: 4px;
-    flex-wrap: wrap;
+    gap: 8px;
+    flex-wrap: nowrap;
+    width: 100%;
     max-width: 100%;
+  }
+  .dateControls .iconButton {
+    flex: 0 0 auto;
   }
   .dateBar > .hint {
     width: 100%;
@@ -1002,11 +1006,12 @@
     padding-inline: 10px;
   }
   .dateLabel {
-    flex: 1 1 132px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .dateLabel input {
     width: 100%;
-    min-width: 132px;
+    min-width: 0;
   }
   .summary {
     padding: 24px 20px;
