@@ -5,6 +5,7 @@ import {
   IconArrowUp,
   IconChartBar,
   IconCheck,
+  IconChevronDown,
   IconEyeOff,
   IconFolder,
   IconHistory,
@@ -292,6 +293,7 @@ function QuitForm({
   const [customUnit, setCustomUnit] = useState<
     "hours" | "days" | "weeks" | "months" | "years"
   >("days");
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const selectedPreset =
     quitPresets.find((preset) => name === preset.name && icon === preset.icon)
       ?.name ?? "";
@@ -358,27 +360,69 @@ function QuitForm({
         )}
       </div>
       {!initial && (
-        <div>
-          <label htmlFor="quit-preset">Preset</label>
-          <select
-            id="quit-preset"
-            value={selectedPreset}
-            onChange={(event) => {
-              const preset = quitPresets.find(
-                (item) => item.name === event.target.value,
-              );
-              if (!preset) return;
-              setName(preset.name);
-              setIcon(preset.icon);
-            }}
+        <div className={styles.presetAccordion}>
+          <button
+            type="button"
+            className={styles.presetToggle}
+            aria-expanded={presetsOpen}
+            aria-controls={`${formId}-presets`}
+            onClick={() => setPresetsOpen((open) => !open)}
           >
-            <option value="">Custom</option>
-            {quitPresets.map((preset) => (
-              <option key={preset.name} value={preset.name}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
+            <span className={styles.presetTitle}>
+              <span>Presets</span>
+              <span className={styles.presetMeta}>
+                {selectedPreset || "Optional"}
+              </span>
+            </span>
+            <span className={styles.presetChevron} aria-hidden="true">
+              <IconChevronDown size={16} stroke={1.75} />
+            </span>
+          </button>
+          {presetsOpen && (
+            <div id={`${formId}-presets`} className={styles.presetBody}>
+              <p className={styles.presetLabel}>
+                Choose a preset or add your own
+              </p>
+              <div className={styles.presetGrid}>
+                <button
+                  type="button"
+                  className={
+                    !selectedPreset
+                      ? `${styles.presetCard} ${styles.presetActive}`
+                      : styles.presetCard
+                  }
+                  onClick={() => {
+                    setName("");
+                    setIcon("");
+                  }}
+                >
+                  <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
+                  <span>Custom</span>
+                </button>
+                {quitPresets.map((preset) => {
+                  const selected = selectedPreset === preset.name;
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      className={
+                        selected
+                          ? `${styles.presetCard} ${styles.presetActive}`
+                          : styles.presetCard
+                      }
+                      onClick={() => {
+                        setName(preset.name);
+                        setIcon(preset.icon);
+                      }}
+                    >
+                      <HabitIcon value={preset.icon} size={18} />
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
       <label htmlFor="quit-name">What are you quitting?</label>
