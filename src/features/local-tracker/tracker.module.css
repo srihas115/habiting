@@ -1188,6 +1188,64 @@
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+.presetAccordion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.presetToggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.presetToggle:hover {
+  background: var(--surface-muted);
+}
+.presetTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.presetMeta {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--foreground-muted);
+}
+.presetChevron {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--habit-tint);
+  color: var(--primary);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.presetToggle[aria-expanded="true"] .presetChevron {
+  transform: rotate(180deg);
+}
+.presetBody {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: var(--space-3);
+}
 .presetLabel {
   margin: 0;
   font-size: 13px;
@@ -1232,7 +1290,8 @@
   .checkbox,
   .checkbox input,
   .ringValue,
-  .spinner {
+  .spinner,
+  .presetChevron {
     transition: none;
     animation: none;
   }

@@ -1347,6 +1347,7 @@ function HabitForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
@@ -1421,30 +1422,75 @@ function HabitForm({
         )}
       </div>
       {!initial && (
-        <div>
-          <label htmlFor="habit-preset">Preset</label>
-          <select
-            id="habit-preset"
-            value={selectedPreset}
-            onChange={(event) => {
-              const preset = habitPresets.find(
-                (item) => item.name === event.target.value,
-              );
-              if (!preset) return;
-              setName(preset.name);
-              setIcon(preset.icon);
-              setType(preset.trackingType);
-              setTarget(String(preset.target));
-              setUnit(preset.unit);
-            }}
+        <div className={styles.presetAccordion}>
+          <button
+            type="button"
+            className={styles.presetToggle}
+            aria-expanded={presetsOpen}
+            aria-controls={`${formId}-presets`}
+            onClick={() => setPresetsOpen((open) => !open)}
           >
-            <option value="">Custom</option>
-            {habitPresets.map((preset) => (
-              <option key={preset.name} value={preset.name}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
+            <span className={styles.presetTitle}>
+              <span>Presets</span>
+              <span className={styles.presetMeta}>
+                {selectedPreset || "Optional"}
+              </span>
+            </span>
+            <span className={styles.presetChevron} aria-hidden="true">
+              <IconChevronDown size={16} stroke={1.75} />
+            </span>
+          </button>
+          {presetsOpen && (
+            <div id={`${formId}-presets`} className={styles.presetBody}>
+              <p className={styles.presetLabel}>
+                Choose a preset or add your own
+              </p>
+              <div className={styles.presetGrid}>
+                <button
+                  type="button"
+                  className={
+                    !selectedPreset
+                      ? `${styles.presetCard} ${styles.presetActive}`
+                      : styles.presetCard
+                  }
+                  onClick={() => {
+                    setName("");
+                    setIcon("");
+                    setType("boolean");
+                    setTarget("1");
+                    setUnit("");
+                  }}
+                >
+                  <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
+                  <span>Custom</span>
+                </button>
+                {habitPresets.map((preset) => {
+                  const selected = selectedPreset === preset.name;
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      className={
+                        selected
+                          ? `${styles.presetCard} ${styles.presetActive}`
+                          : styles.presetCard
+                      }
+                      onClick={() => {
+                        setName(preset.name);
+                        setIcon(preset.icon);
+                        setType(preset.trackingType);
+                        setTarget(String(preset.target));
+                        setUnit(preset.unit);
+                      }}
+                    >
+                      <HabitIcon value={preset.icon} size={18} />
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
       <label htmlFor="habit-name">Habit name</label>
