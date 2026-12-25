@@ -1036,88 +1036,6 @@ function ChangelogSetting() {
   );
 }
 
-function McpSettings() {
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function copyUrl() {
-    try {
-      const url = `${window.location.origin}/api/mcp`;
-      await navigator.clipboard.writeText(url);
-      setStatus("MCP URL copied.");
-    } catch {
-      setStatus(
-        "Clipboard unavailable. Use this website’s origin followed by /api/mcp.",
-      );
-    }
-  }
-
-  async function copyToken() {
-    setBusy(true);
-    setStatus("");
-    try {
-      const response = await fetch("/api/mobile/auth?format=json", {
-        cache: "no-store",
-        redirect: "error",
-      });
-      if (!response.ok) {
-        setStatus("Could not generate token. Make sure you are signed in.");
-        return;
-      }
-      const payload = (await response.json()) as { token?: string };
-      if (!payload.token) {
-        setStatus("Could not generate token.");
-        return;
-      }
-      await navigator.clipboard.writeText(payload.token);
-      setStatus("Bearer token copied (valid for 30 days).");
-    } catch {
-      setStatus("Could not copy token.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className={styles.panel} aria-labelledby="mcp-settings-title">
-      <h2 id="mcp-settings-title">AI &amp; MCP</h2>
-      <p className={styles.hint}>
-        Discuss cloud-synced progress and log habits with an MCP client that
-        supports bearer tokens. ChatGPT needs a private tunnel or OAuth setup;
-        copying this URL alone does not connect it.
-      </p>
-      <p className={styles.hint}>
-        Your token grants full tracker access for 30 days, including through the
-        mobile API. Keep it in your AI tool’s secret settings. Signing out here
-        does not revoke it. Only connect tools you trust with your habits and
-        quits.
-      </p>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.button}
-          onClick={() => void copyUrl()}
-        >
-          Copy MCP URL
-        </button>
-        <button
-          type="button"
-          className={styles.button}
-          disabled={busy}
-          onClick={() => void copyToken()}
-        >
-          {busy ? "Generating…" : "Copy MCP token"}
-        </button>
-      </div>
-      {status && (
-        <p className={styles.hint} role="status">
-          {status}
-        </p>
-      )}
-    </section>
-  );
-}
-
 function AppearanceSetting() {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -2837,7 +2755,6 @@ export function CloudTracker({
                       )
                     }
                   />
-                  {cloud && <McpSettings />}
                   <ChangelogSetting />
                   <section
                     className={styles.panel}

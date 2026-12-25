@@ -33,7 +33,6 @@ jobs:
           google-chrome --version
       - run: npm ci
       - run: npm run check
-      - run: npm run test:mcp
       - run: npm run test:db
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
