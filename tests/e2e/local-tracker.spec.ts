@@ -704,9 +704,10 @@ test("independent PINs protect hidden cards", async ({ page }) => {
       .getByRole("region", { name, exact: true })
       .getByText("Set 4-digit PIN")
       .click();
-    await dialog.getByLabel("4-digit PIN", { exact: true }).fill(pin);
-    await dialog.getByLabel("Confirm PIN").fill(pin);
-    await dialog.getByText("Save PIN").click();
+    await dialog.getByLabel("Enter a new 4-digit PIN").fill(pin);
+    await expect(dialog.getByText("Confirm your new PIN")).toBeVisible();
+    for (const digit of pin)
+      await dialog.getByRole("button", { name: digit, exact: true }).click();
     await expect(dialog).toHaveCount(0);
   }
   await page.getByText("Unlock Hidden Habits", { exact: true }).click();
@@ -823,4 +824,33 @@ test.describe("dated changelog", () => {
     await dialog.getByRole("button", { name: "Older updates" }).click();
     await expect(dialog).toContainText("Dec 23, 2026");
   });
+});
+
+test("PIN keypad handles corrections, mismatches, changes and removal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await setup(page);
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const app = page.getByRole("region", { name: "App PIN", exact: true });
+  const dialog = page.getByRole("dialog");
+  await app.getByText("Set 4-digit PIN").click();
+  await dialog.getByRole("button", { name: "9", exact: true }).click();
+  await dialog.getByRole("button", { name: "Delete last digit" }).click();
+  await page.keyboard.type("1234");
+  await expect(dialog.getByText("Confirm your new PIN")).toBeVisible();
+  await page.keyboard.type("1235");
+  await expect(dialog.getByRole("alert")).toContainText("didn’t match");
+  await dialog.getByLabel("Enter a new 4-digit PIN").fill("1234");
+  await dialog.getByLabel("Confirm your new PIN").fill("1234");
+  await app.getByText("Change PIN").click();
+  await dialog.getByLabel("Enter your current PIN").fill("9999");
+  await expect(dialog.getByRole("alert")).toContainText("Incorrect");
+  await dialog.getByLabel("Enter your current PIN").fill("1234");
+  await dialog.getByLabel("Enter a new 4-digit PIN").fill("5678");
+  await dialog.getByLabel("Confirm your new PIN").fill("5678");
+  await expect(dialog).toHaveCount(0);
+  await app.getByText("Remove PIN").click();
+  await dialog.getByLabel("Enter your current PIN").fill("5678");
+  await expect(app.getByText("Set 4-digit PIN")).toBeVisible();
 });

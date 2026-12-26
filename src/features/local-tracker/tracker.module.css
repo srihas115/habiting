@@ -1343,3 +1343,75 @@
   font-family: monospace;
   text-decoration: underline;
 }
+.pinSetup {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.pinDots {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+}
+.pinDots input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.pinDots:focus-within {
+  outline: 2px solid var(--border-strong);
+}
+.pinDots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.pinDots i[data-filled="true"] {
+  background: currentColor;
+}
+.pinKeys {
+  --size: clamp(48px, min(17vw, 9dvh), 72px);
+  display: grid;
+  grid-template-columns: repeat(3, var(--size));
+  gap: var(--space-2) clamp(12px, 5vw, 28px);
+}
+.pinKeys button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--size);
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font: inherit;
+  font-size: clamp(22px, 4dvh, 30px);
+  line-height: 1.1;
+  cursor: pointer;
+}
+.pinKeys button:active {
+  background: var(--border-strong);
+}
+.pinKeys small {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+.pinKeys button:nth-child(10) {
+  grid-column: 2;
+}
+.pinKeys button:last-child {
+  background: transparent;
+}
+.pinKeys button:disabled {
+  opacity: 0.45;
+}

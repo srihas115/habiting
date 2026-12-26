@@ -44,7 +44,8 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
+import { PinSetup } from "./pin-setup";
+import { PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -501,57 +502,6 @@ function PinLockSetting({
 }) {
   const titleId = useId();
   const [mode, setMode] = useState<PinDialogMode>(null);
-  const [currentPin, setCurrentPin] = useState("");
-  const [nextPin, setNextPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [error, setError] = useState("");
-  const [savingPin, setSavingPin] = useState(false);
-
-  function close() {
-    setMode(null);
-    setCurrentPin("");
-    setNextPin("");
-    setConfirmPin("");
-    setError("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setSavingPin(true);
-    try {
-      if (mode === "change" || mode === "remove") {
-        if (!pinHash || !(await verifyPinHash(currentPin, pinHash))) {
-          setError("Current PIN is incorrect.");
-          return;
-        }
-      }
-      if (mode === "remove") {
-        if (await onSetPin(null)) close();
-        return;
-      }
-      if (!PIN_PATTERN.test(nextPin)) {
-        setError("PIN must be 4 digits.");
-        return;
-      }
-      if (nextPin !== confirmPin) {
-        setError("PINs do not match.");
-        return;
-      }
-      const hash = await createPinHash(nextPin);
-      if (await onSetPin(hash)) close();
-    } finally {
-      setSavingPin(false);
-    }
-  }
-
-  const title =
-    mode === "change"
-      ? "Change PIN"
-      : mode === "remove"
-        ? "Remove PIN"
-        : "Set 4-digit PIN";
-
   return (
     <section className={styles.panel} aria-labelledby={titleId}>
       <h2 id={titleId}>{hidden ? "Hidden items PIN" : "App PIN"}</h2>
@@ -602,101 +552,17 @@ function PinLockSetting({
           </button>
         )}
       </div>
-      <ConfirmDialog
-        open={mode !== null}
-        title={title}
-        destructive={mode === "remove"}
-        onClose={close}
-        actions={
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="pin-setting-form"
-              className={
-                mode === "remove" ? styles.dangerButton : styles.primary
-              }
-              disabled={pending || savingPin}
-            >
-              {mode === "remove" ? "Remove PIN" : "Save PIN"}
-            </button>
-          </>
-        }
-      >
-        <form id="pin-setting-form" className={styles.form} onSubmit={submit}>
-          {(mode === "change" || mode === "remove") && (
-            <div>
-              <label htmlFor="pin-current">Current PIN</label>
-              <input
-                id="pin-current"
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                autoComplete="off"
-                value={currentPin}
-                onChange={(event) =>
-                  setCurrentPin(
-                    event.target.value.replace(/\D/g, "").slice(0, 4),
-                  )
-                }
-                required
-                autoFocus
-              />
-            </div>
-          )}
-          {(mode === "set" || mode === "change") && (
-            <>
-              <div>
-                <label htmlFor="pin-next">
-                  {mode === "change" ? "New 4-digit PIN" : "4-digit PIN"}
-                </label>
-                <input
-                  id="pin-next"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={nextPin}
-                  onChange={(event) =>
-                    setNextPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                  autoFocus={mode === "set"}
-                />
-              </div>
-              <div>
-                <label htmlFor="pin-confirm">Confirm PIN</label>
-                <input
-                  id="pin-confirm"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={confirmPin}
-                  onChange={(event) =>
-                    setConfirmPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                />
-              </div>
-            </>
-          )}
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      </ConfirmDialog>
+      {mode && (
+        <PinSetup
+          key={pinHash}
+          mode={mode}
+          hidden={hidden}
+          pinHash={pinHash}
+          pending={pending}
+          onSetPin={onSetPin}
+          onClose={() => setMode(null)}
+        />
+      )}
     </section>
   );
 }
