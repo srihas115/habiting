@@ -1365,8 +1365,10 @@
   opacity: 0;
   cursor: text;
 }
-.pinDots:focus-within {
-  outline: 2px solid var(--border-strong);
+@media (min-width: 769px) and (pointer: fine) {
+  .pinDots:focus-within {
+    outline: 2px solid var(--border-strong);
+  }
 }
 .pinDots i {
   width: 14px;

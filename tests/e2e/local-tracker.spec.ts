@@ -835,6 +835,9 @@ test("PIN keypad handles corrections, mismatches, changes and removal", async ({
   const app = page.getByRole("region", { name: "App PIN", exact: true });
   const dialog = page.getByRole("dialog");
   await app.getByText("Set 4-digit PIN").click();
+  const field = dialog.getByLabel("Enter a new 4-digit PIN");
+  await expect(field).toBeFocused();
+  await expect(field.locator("..")).toHaveCSS("outline-style", "none");
   await dialog.getByRole("button", { name: "9", exact: true }).click();
   await dialog.getByRole("button", { name: "Delete last digit" }).click();
   await page.keyboard.type("1234");
