@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added the **Changelog** section and **View changelog** dialog to the bottom of the landing page, sharing the same date-grouped GitHub commit viewer used in Settings.
+
 - Made modal dialogs and the 4-digit PIN keypad more compact on short landscape viewports (`<= 500px` tall) so all keys and actions stay reachable without excessive scrolling, and removed leftover top dividers inside the Habit and Quit stats dialogs.
 
 - Reset scroll position to the top when switching between Habits, Quit, Progress, and Settings so headings and primary actions aren't left scrolled out of view on short viewports, and tightened vertical spacing on short landscape phones (`<= 500px` height).

@@ -20,6 +20,7 @@ import { ThemeControl } from "@/components/theme-control";
 import { SocialLinks } from "@/components/social-links";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
 import { BrandName } from "@/components/brand-name";
+import { ChangelogTrigger } from "@/features/local-tracker/changelog-setting";
 
 const example: (HabitProgress & {
   name: string;
@@ -345,6 +346,20 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   habiting account.
                 </p>
               </article>
+            </div>
+          </section>
+          <section
+            className="principles-section"
+            id="changelog"
+            aria-labelledby="changelog-heading"
+          >
+            <div className="section-heading">
+              <p className="eyebrow">Changelog</p>
+              <h2 id="changelog-heading">Recent updates</h2>
+              <p>See recent updates and improvements synced from GitHub.</p>
+            </div>
+            <div className="integrations-section-actions">
+              <ChangelogTrigger buttonClassName="btn btn-secondary" />
             </div>
           </section>
         </main>
