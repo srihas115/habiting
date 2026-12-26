@@ -803,10 +803,12 @@ test.describe("dated changelog", () => {
     await expect(
       dialog.getByRole("button", { name: "Newer updates" }),
     ).toBeDisabled();
+    const height = await dialog.evaluate((el) => el.clientHeight);
     const older = dialog.getByRole("button", { name: "Older updates" });
     await older.click();
     await expect(dialog).toContainText("November 1, 2026");
     await expect(dialog.getByRole("listitem")).toHaveCount(1);
+    expect(await dialog.evaluate((el) => el.clientHeight)).toBe(height);
     await older.click();
     await expect(dialog).toContainText("October 31, 2026");
     await expect(older).toBeDisabled();

@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- The changelog keeps the same height across pages and scrolls long lists inside the dialog.
+
 - Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically. Mobile PIN dots appear without a surrounding rectangle.
 
 - The web changelog groups updates by date with up to five per page and controls for older and newer updates.

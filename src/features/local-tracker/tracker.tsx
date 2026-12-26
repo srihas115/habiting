@@ -860,7 +860,7 @@ function ChangelogSetting() {
           </button>
         }
       >
-        <div className={styles.stack}>
+        <div className={styles.changeBody}>
           {loading && <p className={styles.hint}>Loading latest updates…</p>}
           {!loading && current && (
             <>

@@ -1316,6 +1316,12 @@
 .searchResults small {
   color: var(--foreground-muted);
 }
+.changeBody {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  height: clamp(144px, 50dvh, 400px);
+}
 .changeNav {
   display: flex;
   align-items: center;
@@ -1331,7 +1337,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 42dvh;
+  min-height: 0;
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
