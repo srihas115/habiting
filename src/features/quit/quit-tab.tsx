@@ -45,6 +45,7 @@ import {
 import { elapsedBetween, formatElapsed } from "../local-tracker/elapsed";
 import {
   shiftDate,
+  deletionExpiry,
   type TrackerCommand,
   type TrackerData,
 } from "../local-tracker/model";
@@ -1340,8 +1341,8 @@ export function QuitTab({
         }
       >
         <p>
-          It leaves your Quit tab. Its history is kept, and you can restore it
-          from Settings.
+          Restore it in Settings within 30 days before its history is
+          permanently deleted.
         </p>
       </ConfirmDialog>
     </section>
@@ -1397,7 +1398,8 @@ export function DeletedQuits({
                 day: "numeric",
                 timeZone: "UTC",
               }).format(new Date(`${quit.deleted.at(-1)!.from}T12:00:00Z`))}
-              . Its history is kept.
+              . Permanently deletes on{" "}
+              {deletionExpiry(quit.deleted.at(-1)!.from)}.
             </p>
           </div>
           <div className={base.actions}>

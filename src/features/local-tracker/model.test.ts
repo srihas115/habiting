@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   applyCommand,
+  purgeExpired,
   dayView,
   emptyTracker,
   formatBackup,
@@ -770,6 +771,41 @@ describe("quit commands", () => {
     new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
       at,
     );
+  it("expires deleted records and progress at local midnight on day 30, preserving restores", () => {
+    let data = add();
+    const habitId = data.habits[0].id;
+    data = increment(data, habitId, 1);
+    data = run(data, { type: "active", habitId, active: false });
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Test" },
+      mode: "automatic",
+    });
+    const quitId = data.quits![0].id;
+    data = run(data, { type: "quitDelete", quitId });
+    expect(purgeExpired(data, new Date("2027-01-20T05:59:59Z"))).toBe(data);
+    const first = purgeExpired(data, new Date("2027-01-20T06:00:00Z"));
+    expect(first.quits).toEqual([]);
+    expect(first.progress).toHaveLength(1);
+    const second = purgeExpired(first, new Date("2027-01-21T06:00:00Z"));
+    expect(second.habits).toEqual([]);
+    expect(second.progress).toEqual([]);
+    const restored = run(
+      data,
+      { type: "quitRestore", quitId },
+      new Date("2027-01-19T18:00:00Z"),
+    );
+    expect(
+      purgeExpired(restored, new Date("2027-02-01T18:00:00Z")).quits,
+    ).toHaveLength(1);
+    expect(() =>
+      run(
+        data,
+        { type: "quitRestore", quitId },
+        new Date("2027-01-20T06:00:00Z"),
+      ),
+    ).toThrow();
+  });
   it("adds automatic and check-in quits, with an optional past start", () => {
     let data = emptyTracker("America/Chicago", now);
     data = run(data, {

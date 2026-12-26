@@ -411,13 +411,44 @@ function restartToday(
   }
 }
 
+export const deletionExpiry = (from: string) => shiftDate(from, 30);
+
+/** Return the original document when no cleanup write is necessary. */
+export function purgeExpired(data: TrackerData, now: Date): TrackerData {
+  const today = localDateAt(now, data.timeZone);
+  const expired = new Set<string>();
+  for (const habit of data.habits) {
+    const current = settingsOn(habit, today);
+    if (
+      current &&
+      !current.active &&
+      current.until === null &&
+      deletionExpiry(current.from) <= today
+    )
+      expired.add(habit.id);
+  }
+  const quits = data.quits?.filter((quit) => {
+    const period = quit.deleted.at(-1);
+    return (
+      !period || period.until !== null || deletionExpiry(period.from) > today
+    );
+  });
+  if (!expired.size && quits?.length === data.quits?.length) return data;
+  return {
+    ...data,
+    habits: data.habits.filter((h) => !expired.has(h.id)),
+    progress: data.progress.filter((entry) => !expired.has(entry.habitId)),
+    ...(quits ? { quits } : {}),
+  };
+}
+
 /** Local commands use the confirmed zone and re-check the calendar day before every write. */
 export function applyCommand(
   source: TrackerData,
   command: TrackerCommand,
   context: Context,
 ): TrackerData {
-  const data = structuredClone(source);
+  const data = structuredClone(purgeExpired(source, context.now));
   const today = localDateAt(context.now, data.timeZone);
   if (command.expectedToday !== today)
     throw new TrackerError(

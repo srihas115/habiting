@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Deleted habits and quits expire after 30 calendar days, including their history. Settings shows the deadline. Cleanup runs on tracker access and includes previously deleted items.
+
 - Added web search for Habits, Quits and Settings. Press / to focus the current search or ⌘K or Ctrl+K to search across tabs.
 - Moved habit and quit stats into dialogs and reused the regular card layouts for revealed items. Removed a duplicate calendar day dialog.
 - Separated the optional app and hidden-item PINs by default while preserving existing shared PINs.

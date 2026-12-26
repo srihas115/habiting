@@ -53,6 +53,7 @@ import {
   parseBackup,
   settingsOn,
   shiftDate,
+  deletionExpiry,
   trackingSince,
   timeZoneSchema,
   type DeleteTiming,
@@ -2916,7 +2917,7 @@ export function CloudTracker({
                                 <p className={styles.hint}>
                                   {next.active
                                     ? "Restores tomorrow"
-                                    : "Its history is kept."}
+                                    : `Permanently deletes on ${deletionExpiry(settingsOn(habit, today)!.from)}.`}
                                 </p>
                               </div>
                               <div className={styles.actions}>
@@ -3065,7 +3066,8 @@ export function CloudTracker({
           >
             <p>
               {count > 0 && "Deleting now discards today’s progress for it. "}
-              Earlier days are kept, and you can restore it in Settings.
+              Restore it in Settings within 30 days before its history is
+              permanently deleted.
             </p>
           </ConfirmDialog>
         );

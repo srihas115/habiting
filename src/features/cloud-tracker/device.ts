@@ -1,5 +1,6 @@
 import {
   applyCommand,
+  purgeExpired,
   emptyTracker,
   parseBackup,
   serializeTracker,
@@ -38,6 +39,28 @@ export function readDevice(
     );
   }
 }
+/** Run only under the same account lock as mutations. */
+export function refreshDevice(
+  storage: StorageLike,
+  ownerKey: string,
+  now: Date,
+) {
+  const current = readDevice(storage, ownerKey);
+  if (!current.data) return current;
+  const data = purgeExpired(current.data, now);
+  if (data === current.data) return current;
+  const revision = current.revision + 1;
+  storage.setItem(
+    deviceStorageKey(ownerKey),
+    JSON.stringify({
+      format: "habiting-account-local",
+      version: 1,
+      revision,
+      data,
+    }),
+  );
+  return { revision, data };
+}
 /** Called only after a fresh server session check, under this account's Web Lock. */
 export function mutateDevice(
   storage: StorageLike,
@@ -68,7 +91,10 @@ export function mutateDevice(
       id,
     });
   }
-  const validated = parseBackup(serializeTracker(data));
+  const validated = purgeExpired(
+    parseBackup(serializeTracker(data)),
+    new Date(document.serverTime),
+  );
   const saved = {
     format: "habiting-account-local",
     version: 1,
