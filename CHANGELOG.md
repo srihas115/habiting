@@ -4,6 +4,13 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added subtle web animations adapted from `daily-streak-counter`, all respecting `prefers-reduced-motion`:
+  - Route navigation fade-in (`src/app/template.tsx`) and tab panel fade-in for Habits, Quit, Progress, and Settings (`fadeIn`, 250ms).
+  - Numeral pop (`pop`, 300ms) on habit counter increments, daily score increases, and daily check-in quit confirmations.
+  - Completion background wash (`400ms`) on habit rows, the daily summary card at 100%, and confirmed daily check-in quit cards (using existing semantic `--habit-tint` and `--quit-tint` tokens).
+  - Tactile button press scale (`scale(0.97)`, `100ms`) across shared button/link primitives and tracker/quit action controls.
+  - Intentionally skipped automatic check-in audio (`playDing`) because sound defaults off in this project.
+
 - Log a quit relapse now or choose an earlier date and time within the current streak. The timer and history use the selected time.
 
 - Adjusted web dialog padding and PIN keypad spacing. Habit and quit labels sit closer to their fields, and milestone amounts and units share a row on phones.

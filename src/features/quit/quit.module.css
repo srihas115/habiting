@@ -5,6 +5,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  transition: background-color var(--duration-wash) ease;
+}
+.cardCheckedIn {
+  background-color: color-mix(in srgb, var(--quit-tint) 45%, var(--surface));
 }
 .cardHead {
   display: flex;
@@ -36,7 +40,11 @@
   color: var(--foreground-muted);
   transition:
     color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.statsButton:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .statsButton:hover {
   color: var(--foreground);
@@ -191,6 +199,13 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.checkin:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .checkin:disabled {
   cursor: default;
@@ -249,6 +264,12 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.presetCard:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .presetToggle:hover {
   background: var(--surface-muted);
@@ -313,6 +334,12 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.presetCard:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .presetCard:hover {
   background: var(--surface-muted);
@@ -328,6 +355,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .card,
+  .checkin,
+  .statsButton,
+  .presetCard,
   .ringValue,
   .presetChevron {
     transition: none;

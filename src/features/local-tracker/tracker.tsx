@@ -1619,6 +1619,65 @@ export function CloudTracker({
   const [historyId, setHistoryId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
+  const [popScore, setPopScore] = useState(false);
+  const [popHabits, setPopHabits] = useState<Record<string, boolean>>({});
+  const popScoreTimer = useRef<number | null>(null);
+  const popScoreFrame = useRef<number | null>(null);
+  const popHabitTimers = useRef<Record<string, number>>({});
+  const popHabitFrames = useRef<Record<string, number>>({});
+  useEffect(() => {
+    const habitTimers = popHabitTimers.current;
+    const habitFrames = popHabitFrames.current;
+    return () => {
+      if (popScoreTimer.current !== null)
+        window.clearTimeout(popScoreTimer.current);
+      if (popScoreFrame.current !== null)
+        window.cancelAnimationFrame(popScoreFrame.current);
+      Object.values(habitTimers).forEach((id) => window.clearTimeout(id));
+      Object.values(habitFrames).forEach((id) =>
+        window.cancelAnimationFrame(id),
+      );
+    };
+  }, []);
+  function triggerScorePop() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popScoreTimer.current !== null)
+      window.clearTimeout(popScoreTimer.current);
+    if (popScoreFrame.current !== null)
+      window.cancelAnimationFrame(popScoreFrame.current);
+    setPopScore(false);
+    popScoreFrame.current = window.requestAnimationFrame(() => {
+      popScoreFrame.current = null;
+      setPopScore(true);
+      popScoreTimer.current = window.setTimeout(() => {
+        popScoreTimer.current = null;
+        setPopScore(false);
+      }, 300);
+    });
+  }
+  function triggerHabitPop(habitId: string) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popHabitTimers.current[habitId] !== undefined)
+      window.clearTimeout(popHabitTimers.current[habitId]);
+    if (popHabitFrames.current[habitId] !== undefined)
+      window.cancelAnimationFrame(popHabitFrames.current[habitId]);
+    setPopHabits((prev) =>
+      prev[habitId] ? { ...prev, [habitId]: false } : prev,
+    );
+    popHabitFrames.current[habitId] = window.requestAnimationFrame(() => {
+      delete popHabitFrames.current[habitId];
+      setPopHabits((prev) => ({ ...prev, [habitId]: true }));
+      popHabitTimers.current[habitId] = window.setTimeout(() => {
+        delete popHabitTimers.current[habitId];
+        setPopHabits((prev) => {
+          if (!prev[habitId]) return prev;
+          const next = { ...prev };
+          delete next[habitId];
+          return next;
+        });
+      }, 300);
+    });
+  }
   const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
   const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
     null,
@@ -1898,8 +1957,8 @@ export function CloudTracker({
               name={habit.name}
               checked={count === 1}
               disabled={pending}
-              onChange={(checked) =>
-                run(() =>
+              onChange={async (checked) => {
+                const ok = await run(() =>
                   perform({
                     type: "check",
                     habitId: habit.id,
@@ -1908,8 +1967,10 @@ export function CloudTracker({
                     expectedVersion: entry?.version ?? 0,
                     expectedToday: today,
                   }),
-                )
-              }
+                );
+                if (ok && checked) triggerScorePop();
+                return ok;
+              }}
             />
           ) : (
             <div className={styles.counter}>
@@ -1931,7 +1992,11 @@ export function CloudTracker({
               >
                 <IconMinus size={19} aria-hidden="true" />
               </button>
-              <span className={styles.count}>{count}</span>
+              <span
+                className={`${styles.count}${popHabits[habit.id] ? " pop" : ""}`}
+              >
+                {count}
+              </span>
               <button
                 className={styles.iconButton}
                 aria-label={`Increase ${habit.name}`}
@@ -1945,7 +2010,12 @@ export function CloudTracker({
                       delta: 1,
                       expectedToday: today,
                     }),
-                  );
+                  ).then((ok) => {
+                    if (ok) {
+                      triggerHabitPop(habit.id);
+                      triggerScorePop();
+                    }
+                  });
                 }}
               >
                 <IconPlus size={19} aria-hidden="true" />
@@ -2263,7 +2333,7 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-habits"
                 aria-labelledby="tab-habits"
-                className={styles.stack}
+                className={`${styles.stack} page-fade`}
               >
                 <div className={styles.titleRow}>
                   <h1>Habits</h1>
@@ -2422,13 +2492,16 @@ export function CloudTracker({
                     />
                   )}
                 </ConfirmDialog>
-                <section className={styles.summary} aria-label="Daily summary">
+                <section
+                  className={`${styles.summary}${view!.score === 100 ? ` ${styles.summaryComplete}` : ""}`}
+                  aria-label="Daily summary"
+                >
                   <div>
                     <p className={styles.eyebrow}>{formatDay(day)}</p>
                     <output
                       aria-label="Daily progress"
                       aria-live="polite"
-                      className={styles.score}
+                      className={`${styles.score}${popScore ? " pop" : ""}`}
                     >
                       {view!.score === null
                         ? "—"
@@ -2580,7 +2653,7 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-progress"
                 aria-labelledby="tab-progress"
-                className={styles.stack}
+                className={`${styles.stack} page-fade`}
               >
                 <div>
                   <h1>Progress</h1>
@@ -2608,7 +2681,7 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-settings"
                 aria-labelledby="tab-settings"
-                className={styles.stack}
+                className={`${styles.stack} page-fade`}
               >
                 <div>
                   <h1>Settings</h1>

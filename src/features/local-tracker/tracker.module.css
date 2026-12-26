@@ -143,6 +143,13 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.folderChip:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .folderChip:hover {
   color: var(--foreground);
@@ -221,7 +228,14 @@
   font-weight: 500;
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.button:active:not(:disabled),
+.primary:active:not(:disabled),
+.danger:active:not(:disabled),
+.iconButton:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .button:hover,
 .iconButton:hover {
@@ -288,6 +302,13 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.folderChip:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .dangerOutline:hover:not(:disabled) {
   background: var(--surface-muted);
@@ -600,6 +621,10 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-6);
+  transition: background-color var(--duration-wash) ease;
+}
+.summaryComplete {
+  background-color: color-mix(in srgb, var(--habit-tint) 55%, var(--surface));
 }
 .score {
   display: block;
@@ -649,7 +674,7 @@
   gap: var(--space-4) var(--space-6);
   padding: var(--space-4) var(--space-6);
   background: var(--surface);
-  transition: background-color var(--duration-fast) var(--ease-out);
+  transition: background-color var(--duration-wash) ease;
 }
 .habit + .habit {
   border-top: 1px solid var(--border);
@@ -749,7 +774,14 @@
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.button:active:not(:disabled),
+.primary:active:not(:disabled),
+.danger:active:not(:disabled),
+.iconButton:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .checkbox input:checked {
   background: var(--primary);
@@ -849,6 +881,13 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.folderChip:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .fileButton:hover {
   background: var(--surface-muted);
@@ -1287,6 +1326,8 @@
   .primary,
   .danger,
   .iconButton,
+  .folderChip,
+  .summary,
   .habit,
   .checkbox,
   .checkbox input,

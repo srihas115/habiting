@@ -658,6 +658,31 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
   const statsRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [showStats, setShowStats] = useState(false);
+  const [pop, setPop] = useState(false);
+  const popTimer = useRef<number | null>(null);
+  const popFrame = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (popTimer.current !== null) window.clearTimeout(popTimer.current);
+      if (popFrame.current !== null)
+        window.cancelAnimationFrame(popFrame.current);
+    };
+  }, []);
+  const triggerPop = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popTimer.current !== null) window.clearTimeout(popTimer.current);
+    if (popFrame.current !== null)
+      window.cancelAnimationFrame(popFrame.current);
+    setPop(false);
+    popFrame.current = window.requestAnimationFrame(() => {
+      popFrame.current = null;
+      setPop(true);
+      popTimer.current = window.setTimeout(() => {
+        popTimer.current = null;
+        setPop(false);
+      }, 300);
+    });
+  };
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
   const milestones = milestoneHoursFor(quit);
@@ -675,7 +700,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
       expectedToday: today,
     });
   return (
-    <article ref={cardRef} className={styles.card} aria-label={quit.name}>
+    <article
+      ref={cardRef}
+      className={`${styles.card}${quit.mode === "checkin" && todayState === "confirmed" ? ` ${styles.cardCheckedIn}` : ""}`}
+      aria-label={quit.name}
+    >
       <div className={styles.cardHead}>
         <h2>
           {quit.icon && (
@@ -773,7 +802,7 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
             </>
           ) : (
             <>
-              <p className={styles.days}>
+              <p className={`${styles.days}${pop ? " pop" : ""}`}>
                 {days} <span>{days === 1 ? "day" : "days"}</span>
               </p>
               <p className={styles.timer}>
@@ -865,7 +894,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
                   <button
                     className={styles.checkin}
                     disabled={pending}
-                    onClick={() => void checkin(today, true)}
+                    onClick={() => {
+                      void checkin(today, true)?.then((ok) => {
+                        if (ok) triggerPop();
+                      });
+                    }}
                   >
                     <IconCheck size={18} aria-hidden="true" />I stayed on track
                     today
@@ -876,7 +909,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
               <button
                 className={base.button}
                 disabled={pending}
-                onClick={() => void checkin(yesterday, true)}
+                onClick={() => {
+                  void checkin(yesterday, true)?.then((ok) => {
+                    if (ok) triggerPop();
+                  });
+                }}
               >
                 Confirm yesterday too
               </button>
@@ -1136,7 +1173,7 @@ export function QuitTab({
       role="tabpanel"
       id="panel-quit"
       aria-labelledby="tab-quit"
-      className={base.stack}
+      className={`${base.stack} page-fade`}
     >
       <div className={base.titleRow}>
         <h1>Quits</h1>
