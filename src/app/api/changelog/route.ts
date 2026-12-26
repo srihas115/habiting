@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isMergeCommit } from "@/features/local-tracker/changelog-data";
 
 const REPO = "srihas115/habiting";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 type GitHubCommit = {
   sha: string;
   html_url: string;
+  parents?: { sha: string }[];
   author?: { login?: string } | null;
   commit: {
     message: string;
@@ -58,7 +60,9 @@ export async function GET() {
     const raw = (await response.json()) as GitHubCommit[];
     const filtered = raw.filter((item) => {
       const firstLine = item.commit.message.split("\n")[0]?.trim() ?? "";
-      return firstLine.length > 0 && !firstLine.startsWith("Merge branch ");
+      return (
+        firstLine.length > 0 && !isMergeCommit(firstLine, item.parents?.length)
+      );
     });
     const contributors = new Set<string>();
     for (const item of filtered) {

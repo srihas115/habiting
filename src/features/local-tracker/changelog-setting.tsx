@@ -2,7 +2,7 @@
 
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
-import { CHANGELOG_ENTRIES } from "./changelog-data";
+import { CHANGELOG_ENTRIES, isMergeCommit } from "./changelog-data";
 import { ConfirmDialog } from "./confirm-dialog";
 import styles from "./tracker.module.css";
 
@@ -17,9 +17,9 @@ function changelogPages(commits: RemoteCommit[] | null, query: string) {
   const groups = new Map<string, RemoteCommit[]>();
   const formatter = new Intl.DateTimeFormat("en", { dateStyle: "long" });
   const timestamp = (commit: RemoteCommit) => Date.parse(commit.date) || 0;
-  for (const commit of [...(commits ?? [])].sort(
-    (a, b) => timestamp(b) - timestamp(a),
-  )) {
+  for (const commit of [...(commits ?? [])]
+    .filter((item) => !isMergeCommit(item.message))
+    .sort((a, b) => timestamp(b) - timestamp(a))) {
     const date = timestamp(commit)
       ? formatter.format(timestamp(commit))
       : "Undated";

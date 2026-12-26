@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Filtered merge commits (such as `Merge dev into main: ...`, `Merge branch ...`, `Merge dev: ...`, and multi-parent Git merges) out of `/api/changelog`, the **What’s New** pop-up, and the **Changelog** dialog so only actual changes are shown.
+
 - Reorganized the **Settings** tab into a categorized master-detail layout with a searchable left sidebar on desktop (grouped under **Account**, **App**, **Privacy & Security**, **Data & Updates**, and **Danger zone**), hairline-divided detail panels, a new **Keyboard shortcuts** category reusing the real shortcut list, a mobile category-list drill-down with a **← Settings** back button, and direct category deep-linking from **Search all** (`⌘K`/`Ctrl+K`) and the **Restore in Settings** delete toast.
 
 - Added a single **"What’s New"** floating pop-up shown only on `main` when a new commit arrives (never on `dev`), formatted with concise date and relative age, linked commit bullets, remaining change count, contributor/change summary link to GitHub, clear **×** close button, **"Don’t show these again"** action, and a **Show “What’s New” pop-up when main updates** toggle in **Settings → Changelog** (enabled by default).

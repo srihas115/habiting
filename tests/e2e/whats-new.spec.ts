@@ -48,7 +48,15 @@ test("does not auto-show the What's New pop-up on dev", async ({ page }) => {
 test("shows once per main update, links to GitHub, passes axe, and can be disabled", async ({
   page,
 }) => {
-  let commits = sampleCommits;
+  let commits = [
+    {
+      sha: "mrg0000",
+      message: "Merge dev into main: should stay hidden from What's New",
+      date: "2026-12-26T17:59:00Z",
+      url: "https://github.com/srihas115/habiting/commit/mrg0000",
+    },
+    ...sampleCommits,
+  ];
   await page.route("**/api/changelog", (route) =>
     route.fulfill({
       json: {
@@ -65,6 +73,7 @@ test("shows once per main update, links to GitHub, passes axe, and can be disabl
 
   const popup = page.getByTestId("whats-new-popup");
   await expect(popup).toBeVisible();
+  await expect(popup).not.toContainText("Merge dev into main");
   await expect(popup).toContainText("What’s New");
   await expect(popup).toContainText("Dec 25, 2026 · 22h ago");
   await expect(popup).toContainText("Unstarted habits.");
