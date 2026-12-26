@@ -865,7 +865,7 @@ function ChangelogSetting() {
           </button>
         }
       >
-        <div className={styles.changeBody}>
+        <div className={styles.changeBody} tabIndex={-1}>
           <input
             type="search"
             className={styles.listSearch}

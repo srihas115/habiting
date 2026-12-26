@@ -799,6 +799,7 @@ test.describe("dated changelog", () => {
     await open.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("searchbox")).not.toBeFocused();
     await expect(dialog.getByRole("listitem")).toHaveCount(6);
     const newer = dialog.getByRole("button", { name: "Newer updates" });
     await expect(newer).toBeDisabled();
@@ -823,6 +824,7 @@ test.describe("dated changelog", () => {
     await page.keyboard.press("Escape");
     await open.click();
     await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("searchbox")).not.toBeFocused();
   });
   test("pages through the offline notes", async ({ page }) => {
     await page.route("**/api/changelog", (route) => route.abort());
