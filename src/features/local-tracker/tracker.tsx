@@ -1,4 +1,6 @@
 "use client";
+import { UniversalSearch, matchingSettings } from "./universal-search";
+import { ListSearch } from "../local-tracker/list-search";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -42,7 +44,8 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
+import { PinSetup } from "./pin-setup";
+import { PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -51,6 +54,7 @@ import {
   parseBackup,
   settingsOn,
   shiftDate,
+  deletionExpiry,
   trackingSince,
   timeZoneSchema,
   type DeleteTiming,
@@ -89,8 +93,8 @@ import { defaultSortPreference, moveId, sortHabits } from "./sort";
 import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
-import { currentDays } from "../quit/model";
-import { DeletedQuits, QuitTab } from "../quit/quit-tab";
+
+import { HiddenQuitCard, DeletedQuits, QuitTab } from "../quit/quit-tab";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
@@ -422,7 +426,7 @@ function PinGate({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!PIN_PATTERN.test(pin)) {
-      setError("Enter your 4-digit PIN.");
+      setError("Enter your app PIN.");
       return;
     }
     setChecking(true);
@@ -445,7 +449,7 @@ function PinGate({
         <IconLock size={22} stroke={1.75} />
       </div>
       <h1 id="pin-gate-title">Enter PIN</h1>
-      <p className={styles.hint}>Enter your 4-digit PIN to unlock habits.</p>
+      <p className={styles.hint}>Enter your app PIN to unlock habits.</p>
       <form className={styles.form} onSubmit={submit}>
         <label htmlFor="pin-unlock-input" className="sr-only">
           4-digit PIN
@@ -484,91 +488,42 @@ function PinGate({
 }
 
 function PinLockSetting({
+  hidden = false,
   pinHash,
   pending,
   onSetPin,
   onLock,
 }: {
+  hidden?: boolean;
   pinHash?: string;
   pending: boolean;
   onSetPin: (hash: string | null) => Promise<boolean>;
   onLock: () => void;
 }) {
+  const titleId = useId();
   const [mode, setMode] = useState<PinDialogMode>(null);
-  const [currentPin, setCurrentPin] = useState("");
-  const [nextPin, setNextPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [error, setError] = useState("");
-  const [savingPin, setSavingPin] = useState(false);
-
-  function close() {
-    setMode(null);
-    setCurrentPin("");
-    setNextPin("");
-    setConfirmPin("");
-    setError("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setSavingPin(true);
-    try {
-      if (mode === "change" || mode === "remove") {
-        if (!pinHash || !(await verifyPinHash(currentPin, pinHash))) {
-          setError("Current PIN is incorrect.");
-          return;
-        }
-      }
-      if (mode === "remove") {
-        if (await onSetPin(null)) close();
-        return;
-      }
-      if (!PIN_PATTERN.test(nextPin)) {
-        setError("PIN must be 4 digits.");
-        return;
-      }
-      if (nextPin !== confirmPin) {
-        setError("PINs do not match.");
-        return;
-      }
-      const hash = await createPinHash(nextPin);
-      if (await onSetPin(hash)) close();
-    } finally {
-      setSavingPin(false);
-    }
-  }
-
-  const title =
-    mode === "change"
-      ? "Change PIN"
-      : mode === "remove"
-        ? "Remove PIN"
-        : "Set 4-digit PIN";
-
   return (
-    <section className={styles.panel} aria-labelledby="pin-lock-title">
-      <h2 id="pin-lock-title">PIN lock</h2>
+    <section className={styles.panel} aria-labelledby={titleId}>
+      <h2 id={titleId}>{hidden ? "Hidden items PIN" : "App PIN"}</h2>
       <p className={styles.hint}>
-        {pinHash
-          ? "A 4-digit PIN is required to open your habits and unlock Hidden Habits."
-          : "Optional 4-digit PIN to lock your habits and protect Hidden Habits."}
-      </p>
-      <p className={styles.error}>
-        Warning: There is no Forgot PIN reset option yet, so please remember
-        your PIN. Reset support is coming soon.
+        {hidden
+          ? "Protect hidden habits and quits with a separate 4-digit PIN."
+          : "Require a 4-digit PIN to open the app."}{" "}
+        There is no PIN recovery.
       </p>
       <div className={styles.actions}>
         {pinHash ? (
           <>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={pending}
-              onClick={onLock}
-            >
-              Lock now
-            </button>
+            {!hidden && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={pending}
+                onClick={onLock}
+              >
+                Lock now
+              </button>
+            )}
             <button
               type="button"
               className={styles.button}
@@ -597,106 +552,23 @@ function PinLockSetting({
           </button>
         )}
       </div>
-      <ConfirmDialog
-        open={mode !== null}
-        title={title}
-        destructive={mode === "remove"}
-        onClose={close}
-        actions={
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="pin-setting-form"
-              className={
-                mode === "remove" ? styles.dangerButton : styles.primary
-              }
-              disabled={pending || savingPin}
-            >
-              {mode === "remove" ? "Remove PIN" : "Save PIN"}
-            </button>
-          </>
-        }
-      >
-        <form id="pin-setting-form" className={styles.form} onSubmit={submit}>
-          {(mode === "change" || mode === "remove") && (
-            <div>
-              <label htmlFor="pin-current">Current PIN</label>
-              <input
-                id="pin-current"
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                autoComplete="off"
-                value={currentPin}
-                onChange={(event) =>
-                  setCurrentPin(
-                    event.target.value.replace(/\D/g, "").slice(0, 4),
-                  )
-                }
-                required
-                autoFocus
-              />
-            </div>
-          )}
-          {(mode === "set" || mode === "change") && (
-            <>
-              <div>
-                <label htmlFor="pin-next">
-                  {mode === "change" ? "New 4-digit PIN" : "4-digit PIN"}
-                </label>
-                <input
-                  id="pin-next"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={nextPin}
-                  onChange={(event) =>
-                    setNextPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                  autoFocus={mode === "set"}
-                />
-              </div>
-              <div>
-                <label htmlFor="pin-confirm">Confirm PIN</label>
-                <input
-                  id="pin-confirm"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={confirmPin}
-                  onChange={(event) =>
-                    setConfirmPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                />
-              </div>
-            </>
-          )}
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      </ConfirmDialog>
+      {mode && (
+        <PinSetup
+          key={pinHash}
+          mode={mode}
+          hidden={hidden}
+          pinHash={pinHash}
+          pending={pending}
+          onSetPin={onSetPin}
+          onClose={() => setMode(null)}
+        />
+      )}
     </section>
   );
 }
 
 function HiddenHabitsSetting({
+  renderHabit,
   data,
   today,
   pinHash,
@@ -714,6 +586,10 @@ function HiddenHabitsSetting({
   pending: boolean;
   onUnlock: (hash: string) => void;
   onLock: () => void;
+  renderHabit: (
+    row: ReturnType<typeof dayView>["rows"][number],
+    unhide: (id: string) => void,
+  ) => React.ReactNode;
   onUnhideHabit: (habitId: string) => void;
   onUnhideQuit: (quitId: string) => void;
 }) {
@@ -756,7 +632,7 @@ function HiddenHabitsSetting({
       </div>
       <p className={styles.hint}>
         {pinHash
-          ? "Hidden habits and quits are completely hidden from your lists. Enter your 4-digit PIN to view or unhide them."
+          ? "Hidden habits and quits are completely hidden from your lists. Enter your hidden items PIN to view or unhide them."
           : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN above to protect them."}
       </p>
       <div className={styles.actions}>
@@ -800,65 +676,33 @@ function HiddenHabitsSetting({
             <p className={styles.hint}>No hidden habits or quits.</p>
           ) : (
             <>
-              {hiddenHabits.map((habit) => (
-                <div key={habit.id} className={styles.archivedRow}>
-                  <div>
-                    <strong>
-                      {habit.icon && (
-                        <HabitIcon
-                          value={habit.icon}
-                          className={styles.habitIcon}
-                        />
-                      )}
-                      {habit.name}
-                    </strong>
-                    <p className={styles.hint}>Hidden habit</p>
-                  </div>
-                  <div className={styles.actions}>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      disabled={pending}
-                      aria-label={`Unhide ${habit.name}`}
-                      onClick={() => onUnhideHabit(habit.id)}
-                    >
-                      Unhide
-                    </button>
-                  </div>
-                </div>
+              <div className={styles.habitList}>
+                {dayView(data, today, { includeHidden: true })
+                  .rows.filter((row) => row.habit.hidden)
+                  .map((row) => renderHabit(row, onUnhideHabit))}
+              </div>
+              {hiddenHabits
+                .filter((h) => !settingsOn(h, today)?.active)
+                .map((h) => (
+                  <button
+                    key={h.id}
+                    className={styles.button}
+                    disabled={pending}
+                    onClick={() => onUnhideHabit(h.id)}
+                  >
+                    Unhide {h.name}
+                  </button>
+                ))}
+              {hiddenQuits.map((quit) => (
+                <HiddenQuitCard
+                  key={quit.id}
+                  quit={quit}
+                  today={today}
+                  clockOffset={serverClockOffset()}
+                  pending={pending}
+                  onUnhide={() => onUnhideQuit(quit.id)}
+                />
               ))}
-              {hiddenQuits.map((quit) => {
-                const days = currentDays(quit, today);
-                return (
-                  <div key={quit.id} className={styles.archivedRow}>
-                    <div>
-                      <strong>
-                        {quit.icon && (
-                          <HabitIcon
-                            value={quit.icon}
-                            className={styles.habitIcon}
-                          />
-                        )}
-                        {quit.name}
-                      </strong>
-                      <p className={styles.hint}>
-                        Hidden quit · {days} {days === 1 ? "day" : "days"}
-                      </p>
-                    </div>
-                    <div className={styles.actions}>
-                      <button
-                        type="button"
-                        className={styles.button}
-                        disabled={pending}
-                        aria-label={`Unhide ${quit.name}`}
-                        onClick={() => onUnhideQuit(quit.id)}
-                      >
-                        Unhide
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
             </>
           )}
         </div>
@@ -920,13 +764,52 @@ type RemoteCommit = {
   url: string;
 };
 
+function changelogPages(commits: RemoteCommit[] | null, query: string) {
+  const groups = new Map<string, RemoteCommit[]>();
+  const formatter = new Intl.DateTimeFormat("en", { dateStyle: "long" });
+  const timestamp = (commit: RemoteCommit) => Date.parse(commit.date) || 0;
+  for (const commit of [...(commits ?? [])].sort(
+    (a, b) => timestamp(b) - timestamp(a),
+  )) {
+    const date = timestamp(commit)
+      ? formatter.format(timestamp(commit))
+      : "Undated";
+    const group = groups.get(date) ?? [];
+    group.push(commit);
+    groups.set(date, group);
+  }
+  if (!groups.size) {
+    for (const entry of CHANGELOG_ENTRIES) {
+      const group = groups.get(entry.date) ?? [];
+      for (const message of entry.items)
+        group.push({ message, date: entry.date, sha: "", url: "" });
+      groups.set(entry.date, group);
+    }
+  }
+  const pages = [];
+  for (const [date, changes] of groups) {
+    const items = changes.filter(({ message }) =>
+      message.toLowerCase().includes(query),
+    );
+    if (items.length) pages.push({ date, items });
+  }
+  return pages;
+}
 function ChangelogSetting() {
+  const [page, setPage] = useState(0);
   const [open, setOpen] = useState(false);
   const [commits, setCommits] = useState<RemoteCommit[] | null>(null);
   const [branch, setBranch] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const pages = useMemo(() => changelogPages(commits, query), [commits, query]);
+  const index = Math.min(page, pages.length - 1);
+  const current = pages[index];
   async function openChangelog() {
+    setSearch("");
+    setPage(0);
     setOpen(true);
     setLoading(commits === null);
     try {
@@ -982,53 +865,68 @@ function ChangelogSetting() {
           </button>
         }
       >
-        <div className={styles.stack}>
+        <div className={styles.changeBody} tabIndex={-1}>
+          <input
+            type="search"
+            className={styles.listSearch}
+            aria-label="Search changes"
+            placeholder="Search changes"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(0);
+            }}
+          />
+          {!loading && !current && <p role="status">No matching changes.</p>}
           {loading && <p className={styles.hint}>Loading latest updates…</p>}
-          {commits && commits.length > 0 ? (
-            <ul style={{ margin: 0, paddingLeft: 16 }}>
-              {commits.map((commit) => {
-                const when = commit.date
-                  ? new Intl.DateTimeFormat("en", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }).format(new Date(commit.date))
-                  : "";
-                return (
-                  <li key={commit.sha} style={{ marginBottom: 8 }}>
-                    <span>{commit.message}</span>
-                    <span className={styles.hint} style={{ display: "block" }}>
-                      {when ? `${when} · ` : ""}
-                      <a
-                        href={commit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {commit.sha}
-                      </a>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            CHANGELOG_ENTRIES.map((entry) => (
-              <div key={entry.title}>
-                <p className={styles.hint} style={{ marginBottom: 4 }}>
-                  {entry.date}
-                </p>
-                <strong style={{ display: "block", marginBottom: 8 }}>
-                  {entry.title}
-                </strong>
-                <ul style={{ margin: 0, paddingLeft: 16 }}>
-                  {entry.items.map((item) => (
-                    <li key={item} style={{ marginBottom: 4 }}>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+          {!loading && current && (
+            <>
+              <div className={styles.changeNav}>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Newer updates"
+                  disabled={index === 0}
+                  onClick={() => setPage(index - 1)}
+                >
+                  <IconChevronLeft size={20} aria-hidden="true" />
+                </button>
+                <div aria-live="polite" aria-atomic="true">
+                  <h3>{current.date}</h3>
+                  <span className={styles.hint}>
+                    Date {index + 1} of {pages.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Older updates"
+                  disabled={index === pages.length - 1}
+                  onClick={() => setPage(index + 1)}
+                >
+                  <IconChevronRight size={20} aria-hidden="true" />
+                </button>
               </div>
-            ))
+              <ul key={current.date + query} className={styles.changeList}>
+                {current.items.map((commit) => (
+                  <li key={commit.sha || commit.message}>
+                    {commit.message}
+                    {commit.url && (
+                      <>
+                        {" "}
+                        <a
+                          href={commit.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {commit.sha}
+                        </a>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </ConfirmDialog>
@@ -1493,15 +1391,17 @@ function HabitForm({
           )}
         </div>
       )}
-      <label htmlFor="habit-name">Habit name</label>
-      <input
-        id="habit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        required
-        autoFocus
-      />
+      <div>
+        <label htmlFor="habit-name">Habit name</label>
+        <input
+          id="habit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          required
+          autoFocus
+        />
+      </div>
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>
@@ -1716,15 +1616,17 @@ export function CloudTracker({
   const [purgeTarget, setPurgeTarget] = useState<string[] | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
-  const [habitHistoryIds, setHabitHistoryIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [historyId, setHistoryId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
   const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
   const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
     null,
   );
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const settings = matchingSettings(query);
+  const [quitSearchKey, setQuitSearchKey] = useState(0);
   const [habitFolderFilter, setHabitFolderFilter] =
     useState<FolderFilter>("all");
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
@@ -1762,6 +1664,7 @@ export function CloudTracker({
   }
   function selectSection(next: Section) {
     setEditor(null);
+    setSearch("");
     setSection(next);
   }
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -1782,7 +1685,10 @@ export function CloudTracker({
   // tracker itself it lives in Settings.
   const pinHash = data?.preferences?.pinHash;
   const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
-  const isHiddenUnlocked = Boolean(pinHash) && unlockedHiddenHash === pinHash;
+  const storedHiddenPin = data?.preferences?.hiddenPasswordHash;
+  const hiddenPin =
+    storedHiddenPin === undefined ? pinHash : (storedHiddenPin ?? undefined);
+  const isHiddenUnlocked = !!hiddenPin && unlockedHiddenHash === hiddenPin;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
@@ -1795,7 +1701,10 @@ export function CloudTracker({
             className={styles.lockButton}
             aria-label="Lock habits"
             title="Lock habits"
-            onClick={() => setUnlockedPinHash(null)}
+            onClick={() => {
+              setUnlockedHiddenHash(null);
+              setUnlockedPinHash(null);
+            }}
           >
             <IconLock size={18} stroke={1.75} aria-hidden="true" />
           </button>
@@ -1924,6 +1833,274 @@ export function CloudTracker({
       </div>
     );
   }
+  const renderHabit = (
+    {
+      habit,
+      settings,
+      entry,
+      count,
+      fraction,
+    }: ReturnType<typeof dayView>["rows"][number],
+    day: string,
+    order?: {
+      rowIndex: number;
+      orderedIds: string[];
+      habitSort: typeof defaultSortPreference;
+      total: number;
+    },
+    unhide?: (id: string) => void,
+  ) => {
+    const tomorrow = settingsOn(habit, nextLocalDate(today))!;
+    const changing =
+      tomorrow.target !== settings.target ||
+      tomorrow.trackingType !== settings.trackingType ||
+      tomorrow.unit !== settings.unit;
+    return (
+      <article
+        key={habit.id}
+        className={`${styles.habit} ${fraction === 1 ? styles.complete : ""}`}
+        aria-label={habit.name}
+      >
+        <div className={styles.habitInfo}>
+          <h2>
+            {habit.icon && (
+              <HabitIcon value={habit.icon} className={styles.habitIcon} />
+            )}
+            {habit.name}
+          </h2>
+          {settings.trackingType === "counter" && (
+            <>
+              <p>
+                {`${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
+              </p>
+              <progress
+                max={settings.target}
+                value={count}
+                aria-label={`${habit.name} progress`}
+              />
+            </>
+          )}
+          {day === today && !tomorrow.active && (
+            <span className={styles.hint}>Deletes tomorrow</span>
+          )}
+          {day === today && changing && (
+            <span className={styles.hint}>
+              Tomorrow: {tomorrow.target}{" "}
+              {tomorrow.unit ||
+                (tomorrow.trackingType === "boolean" ? "check-in" : "steps")}
+            </span>
+          )}
+        </div>
+        <div className={styles.habitActions}>
+          {settings.trackingType === "boolean" ? (
+            <HabitCheck
+              key={`${habit.id}:${day}`}
+              name={habit.name}
+              checked={count === 1}
+              disabled={pending}
+              onChange={(checked) =>
+                run(() =>
+                  perform({
+                    type: "check",
+                    habitId: habit.id,
+                    date: day,
+                    checked,
+                    expectedVersion: entry?.version ?? 0,
+                    expectedToday: today,
+                  }),
+                )
+              }
+            />
+          ) : (
+            <div className={styles.counter}>
+              <button
+                className={styles.iconButton}
+                aria-label={`Decrease ${habit.name}`}
+                disabled={pending || count === 0}
+                onClick={() => {
+                  void run(() =>
+                    perform({
+                      type: "delta",
+                      habitId: habit.id,
+                      date: day,
+                      delta: -1,
+                      expectedToday: today,
+                    }),
+                  );
+                }}
+              >
+                <IconMinus size={19} aria-hidden="true" />
+              </button>
+              <span className={styles.count}>{count}</span>
+              <button
+                className={styles.iconButton}
+                aria-label={`Increase ${habit.name}`}
+                disabled={pending || count === settings.target}
+                onClick={() => {
+                  void run(() =>
+                    perform({
+                      type: "delta",
+                      habitId: habit.id,
+                      date: day,
+                      delta: 1,
+                      expectedToday: today,
+                    }),
+                  );
+                }}
+              >
+                <IconPlus size={19} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.activityToggle}`}
+            aria-label={`Activity for ${habit.name}`}
+            aria-haspopup="dialog"
+            aria-expanded={historyId === habit.id}
+            aria-controls={
+              historyId === habit.id ? `habit-history-${habit.id}` : undefined
+            }
+            title="Activity history"
+            onClick={() => setHistoryId(habit.id)}
+          >
+            <IconChartBar size={20} stroke={1.75} aria-hidden="true" />
+          </button>
+          {order ? (
+            <HabitMenu
+              name={habit.name}
+              disabled={pending}
+              items={[
+                ...(!query &&
+                habitFolderFilter === "all" &&
+                order.habitSort.by === "custom" &&
+                order.total > 1
+                  ? [
+                      {
+                        label: "Move up",
+                        icon: <IconArrowUp size={18} aria-hidden="true" />,
+                        disabled: order.rowIndex === 0,
+                        onSelect: () =>
+                          void run(() =>
+                            perform({
+                              type: "reorder",
+                              target: "habits",
+                              ids: moveId(order.orderedIds, habit.id, "up"),
+                              expectedToday: today,
+                            }),
+                          ),
+                      },
+                      {
+                        label: "Move down",
+                        icon: <IconArrowDown size={18} aria-hidden="true" />,
+                        disabled: order.rowIndex === order.total - 1,
+                        onSelect: () =>
+                          void run(() =>
+                            perform({
+                              type: "reorder",
+                              target: "habits",
+                              ids: moveId(order.orderedIds, habit.id, "down"),
+                              expectedToday: today,
+                            }),
+                          ),
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Edit",
+                  icon: <IconPencil size={18} aria-hidden="true" />,
+                  onSelect: () => openEditor(habit),
+                },
+                {
+                  label: "Move to folder…",
+                  icon: <IconFolder size={18} aria-hidden="true" />,
+                  onSelect: () => setMovingHabitId(habit.id),
+                },
+                {
+                  label: "Hidden Habits",
+                  icon: <IconEyeOff size={18} aria-hidden="true" />,
+                  onSelect: () =>
+                    void run(() =>
+                      perform({
+                        type: "habitHidden",
+                        habitId: habit.id,
+                        hidden: true,
+                        expectedToday: today,
+                      }),
+                    ),
+                },
+                {
+                  label: tomorrow.active ? "Delete" : "Cancel delete",
+                  icon: tomorrow.active ? (
+                    <IconTrash size={18} aria-hidden="true" />
+                  ) : (
+                    <IconArrowBackUp size={18} aria-hidden="true" />
+                  ),
+                  danger: tomorrow.active,
+                  disabled: day !== today,
+                  onSelect: () => {
+                    if (!tomorrow.active)
+                      void run(() =>
+                        perform({
+                          type: "active",
+                          habitId: habit.id,
+                          active: true,
+                          expectedToday: today,
+                        }),
+                      );
+                    else if (deleteTiming === "tomorrow")
+                      remove(habit.id, false);
+                    else setConfirmDelete(habit.id);
+                  },
+                },
+              ]}
+            />
+          ) : (
+            <button
+              className={styles.button}
+              aria-label={`Unhide ${habit.name}`}
+              disabled={pending}
+              onClick={() => unhide?.(habit.id)}
+            >
+              Unhide
+            </button>
+          )}
+        </div>
+        {historyId === habit.id && (
+          <ConfirmDialog
+            open
+            wide
+            title={`Stats for ${habit.name}`}
+            onClose={() => setHistoryId(null)}
+            actions={
+              <button
+                className={styles.button}
+                onClick={() => setHistoryId(null)}
+              >
+                Close
+              </button>
+            }
+          >
+            <HabitActivityChart
+              id={`habit-history-${habit.id}`}
+              habit={habit}
+              progress={data!.progress}
+              today={today}
+              selectedDay={day}
+              onOpenDay={
+                order
+                  ? (date) => {
+                      setHistoryId(null);
+                      setDayChoice(date === today ? "today" : date);
+                    }
+                  : undefined
+              }
+            />
+          </ConfirmDialog>
+        )}
+      </article>
+    );
+  };
   const since = trackingSince(data);
   const act = (command: TrackerCommand) => run(() => perform(command));
   const notify = (value: Omit<Notice, "id">) =>
@@ -2003,7 +2180,10 @@ export function CloudTracker({
                 className={styles.lockButton}
                 aria-label="Lock habits"
                 title="Lock habits"
-                onClick={() => setUnlockedPinHash(null)}
+                onClick={() => {
+                  setUnlockedHiddenHash(null);
+                  setUnlockedPinHash(null);
+                }}
               >
                 <IconLock size={18} stroke={1.75} aria-hidden="true" />
               </button>
@@ -2031,6 +2211,27 @@ export function CloudTracker({
             ))}
           </div>
           <div className={styles.sidebarFooter}>
+            <UniversalSearch
+              data={data}
+              today={today}
+              onPick={(result) => {
+                selectSection(result.section);
+                setSearch(result.label);
+                if (result.section === "habits") {
+                  setDayChoice("today");
+                  setHabitFolderFilter("all");
+                }
+                if (result.section === "quit") setQuitSearchKey((k) => k + 1);
+                requestAnimationFrame(() => {
+                  const field = document.querySelector<HTMLInputElement>(
+                    '[role="tabpanel"] input[type="search"]',
+                  );
+                  field?.focus();
+                  field?.select();
+                  field?.scrollIntoView({ block: "center" });
+                });
+              }}
+            />
             <SocialLinks className={styles.sidebarLinks} />
           </div>
         </aside>
@@ -2277,6 +2478,11 @@ export function CloudTracker({
                     )}
                   </svg>
                 </section>
+                <ListSearch
+                  items="habits"
+                  value={search}
+                  onChange={setSearch}
+                />
                 {view!.rows.length > 0 ? (
                   <div className={styles.habitList}>
                     {(() => {
@@ -2294,7 +2500,7 @@ export function CloudTracker({
                       const orderedIds = sortedRows.map((row) => row.habit.id);
                       const folders = data.folders ?? [];
                       const validFolderIds = new Set(folders.map((f) => f.id));
-                      const visibleRows =
+                      const folderRows =
                         habitFolderFilter === "all"
                           ? sortedRows
                           : habitFolderFilter === "unfiled"
@@ -2306,310 +2512,25 @@ export function CloudTracker({
                             : sortedRows.filter(
                                 (r) => r.habit.folderId === habitFolderFilter,
                               );
+                      const visibleRows = folderRows.filter((row) =>
+                        row.habit.name.toLowerCase().includes(query),
+                      );
                       if (visibleRows.length === 0) {
                         return (
                           <p className={styles.hint}>
-                            No habits in this folder.
+                            {query
+                              ? "No matching habits."
+                              : "No habits in this folder."}
                           </p>
                         );
                       }
-                      return visibleRows.map(
-                        (
-                          { habit, settings, entry, count, fraction },
+                      return visibleRows.map((row, rowIndex) =>
+                        renderHabit(row, day, {
                           rowIndex,
-                        ) => {
-                          const tomorrow = settingsOn(
-                            habit,
-                            nextLocalDate(today),
-                          )!;
-                          const changing =
-                            tomorrow.target !== settings.target ||
-                            tomorrow.trackingType !== settings.trackingType ||
-                            tomorrow.unit !== settings.unit;
-                          return (
-                            <article
-                              key={habit.id}
-                              className={`${styles.habit} ${fraction === 1 ? styles.complete : ""}`}
-                              aria-label={habit.name}
-                            >
-                              <div className={styles.habitInfo}>
-                                <h2>
-                                  {habit.icon && (
-                                    <HabitIcon
-                                      value={habit.icon}
-                                      className={styles.habitIcon}
-                                    />
-                                  )}
-                                  {habit.name}
-                                </h2>
-                                {settings.trackingType === "counter" && (
-                                  <>
-                                    <p>
-                                      {`${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
-                                    </p>
-                                    <progress
-                                      max={settings.target}
-                                      value={count}
-                                      aria-label={`${habit.name} progress`}
-                                    />
-                                  </>
-                                )}
-                                {day === today && !tomorrow.active && (
-                                  <span className={styles.hint}>
-                                    Deletes tomorrow
-                                  </span>
-                                )}
-                                {day === today && changing && (
-                                  <span className={styles.hint}>
-                                    Tomorrow: {tomorrow.target}{" "}
-                                    {tomorrow.unit ||
-                                      (tomorrow.trackingType === "boolean"
-                                        ? "check-in"
-                                        : "steps")}
-                                  </span>
-                                )}
-                              </div>
-                              <div className={styles.habitActions}>
-                                {settings.trackingType === "boolean" ? (
-                                  <HabitCheck
-                                    key={`${habit.id}:${day}`}
-                                    name={habit.name}
-                                    checked={count === 1}
-                                    disabled={pending}
-                                    onChange={(checked) =>
-                                      run(() =>
-                                        perform({
-                                          type: "check",
-                                          habitId: habit.id,
-                                          date: day,
-                                          checked,
-                                          expectedVersion: entry?.version ?? 0,
-                                          expectedToday: today,
-                                        }),
-                                      )
-                                    }
-                                  />
-                                ) : (
-                                  <div className={styles.counter}>
-                                    <button
-                                      className={styles.iconButton}
-                                      aria-label={`Decrease ${habit.name}`}
-                                      disabled={pending || count === 0}
-                                      onClick={() => {
-                                        void run(() =>
-                                          perform({
-                                            type: "delta",
-                                            habitId: habit.id,
-                                            date: day,
-                                            delta: -1,
-                                            expectedToday: today,
-                                          }),
-                                        );
-                                      }}
-                                    >
-                                      <IconMinus size={19} aria-hidden="true" />
-                                    </button>
-                                    <span className={styles.count}>
-                                      {count}
-                                    </span>
-                                    <button
-                                      className={styles.iconButton}
-                                      aria-label={`Increase ${habit.name}`}
-                                      disabled={
-                                        pending || count === settings.target
-                                      }
-                                      onClick={() => {
-                                        void run(() =>
-                                          perform({
-                                            type: "delta",
-                                            habitId: habit.id,
-                                            date: day,
-                                            delta: 1,
-                                            expectedToday: today,
-                                          }),
-                                        );
-                                      }}
-                                    >
-                                      <IconPlus size={19} aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                )}
-                                <button
-                                  type="button"
-                                  className={`${styles.iconButton} ${styles.activityToggle}`}
-                                  aria-label={`Activity for ${habit.name}`}
-                                  aria-expanded={habitHistoryIds.has(habit.id)}
-                                  aria-controls={
-                                    habitHistoryIds.has(habit.id)
-                                      ? `habit-history-${habit.id}`
-                                      : undefined
-                                  }
-                                  title="Activity history"
-                                  onClick={() =>
-                                    setHabitHistoryIds((previous) => {
-                                      const next = new Set(previous);
-                                      if (next.has(habit.id))
-                                        next.delete(habit.id);
-                                      else next.add(habit.id);
-                                      return next;
-                                    })
-                                  }
-                                >
-                                  <IconChartBar
-                                    size={20}
-                                    stroke={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                                <HabitMenu
-                                  name={habit.name}
-                                  disabled={pending}
-                                  items={[
-                                    ...(habitFolderFilter === "all" &&
-                                    habitSort.by === "custom" &&
-                                    sortedRows.length > 1
-                                      ? [
-                                          {
-                                            label: "Move up",
-                                            icon: (
-                                              <IconArrowUp
-                                                size={18}
-                                                aria-hidden="true"
-                                              />
-                                            ),
-                                            disabled: rowIndex === 0,
-                                            onSelect: () =>
-                                              void run(() =>
-                                                perform({
-                                                  type: "reorder",
-                                                  target: "habits",
-                                                  ids: moveId(
-                                                    orderedIds,
-                                                    habit.id,
-                                                    "up",
-                                                  ),
-                                                  expectedToday: today,
-                                                }),
-                                              ),
-                                          },
-                                          {
-                                            label: "Move down",
-                                            icon: (
-                                              <IconArrowDown
-                                                size={18}
-                                                aria-hidden="true"
-                                              />
-                                            ),
-                                            disabled:
-                                              rowIndex ===
-                                              sortedRows.length - 1,
-                                            onSelect: () =>
-                                              void run(() =>
-                                                perform({
-                                                  type: "reorder",
-                                                  target: "habits",
-                                                  ids: moveId(
-                                                    orderedIds,
-                                                    habit.id,
-                                                    "down",
-                                                  ),
-                                                  expectedToday: today,
-                                                }),
-                                              ),
-                                          },
-                                        ]
-                                      : []),
-                                    {
-                                      label: "Edit",
-                                      icon: (
-                                        <IconPencil
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () => openEditor(habit),
-                                    },
-                                    {
-                                      label: "Move to folder…",
-                                      icon: (
-                                        <IconFolder
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () =>
-                                        setMovingHabitId(habit.id),
-                                    },
-                                    {
-                                      label: "Hidden Habits",
-                                      icon: (
-                                        <IconEyeOff
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () =>
-                                        void run(() =>
-                                          perform({
-                                            type: "habitHidden",
-                                            habitId: habit.id,
-                                            hidden: true,
-                                            expectedToday: today,
-                                          }),
-                                        ),
-                                    },
-                                    {
-                                      label: tomorrow.active
-                                        ? "Delete"
-                                        : "Cancel delete",
-                                      icon: tomorrow.active ? (
-                                        <IconTrash
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ) : (
-                                        <IconArrowBackUp
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      danger: tomorrow.active,
-                                      disabled: day !== today,
-                                      onSelect: () => {
-                                        if (!tomorrow.active)
-                                          void run(() =>
-                                            perform({
-                                              type: "active",
-                                              habitId: habit.id,
-                                              active: true,
-                                              expectedToday: today,
-                                            }),
-                                          );
-                                        else if (deleteTiming === "tomorrow")
-                                          remove(habit.id, false);
-                                        else setConfirmDelete(habit.id);
-                                      },
-                                    },
-                                  ]}
-                                />
-                              </div>
-                              {habitHistoryIds.has(habit.id) && (
-                                <HabitActivityChart
-                                  id={`habit-history-${habit.id}`}
-                                  habit={habit}
-                                  progress={data.progress}
-                                  today={today}
-                                  selectedDay={day}
-                                  onOpenDay={(date) =>
-                                    setDayChoice(
-                                      date === today ? "today" : date,
-                                    )
-                                  }
-                                />
-                              )}
-                            </article>
-                          );
-                        },
+                          orderedIds,
+                          habitSort,
+                          total: sortedRows.length,
+                        }),
                       );
                     })()}
                   </div>
@@ -2644,6 +2565,8 @@ export function CloudTracker({
             )}
             {section === "quit" && (
               <QuitTab
+                key={quitSearchKey}
+                initialSearch={search}
                 data={data}
                 today={today}
                 clockOffset={serverClockOffset()}
@@ -2690,279 +2613,331 @@ export function CloudTracker({
                 <div>
                   <h1>Settings</h1>
                 </div>
+                <ListSearch
+                  items="settings"
+                  value={search}
+                  onChange={setSearch}
+                />
+                {!settings.length && <p role="status">No matching settings.</p>}
                 <div className={styles.settingsList}>
-                  <section className={styles.panel}>
-                    <h2>Your account</h2>
-                    <p>Signed in with Google as {email}.</p>
-                    <p>
-                      {cloud
-                        ? "Your habits sync to any device signed in with this Google account."
-                        : "Saved only in this browser. Keep a backup before switching devices."}
-                    </p>
-                    {since && (
-                      <TrackingSince since={since} timeZone={data.timeZone} />
-                    )}
-                  </section>
-                  <TimeZoneSettings
-                    key={data.timeZone}
-                    current={data.timeZone}
-                    pending={pending}
-                    onSave={(zone) =>
-                      run(() =>
-                        perform({
-                          type: "timezone",
-                          timeZone: zone.trim(),
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <AppearanceSetting />
-                  <DeleteTimingSetting
-                    key={deleteTiming}
-                    value={deleteTiming}
-                    pending={pending}
-                    onChange={(value) =>
-                      run(() =>
-                        perform({
-                          type: "preferences",
-                          deleteTiming: value,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <section className={styles.panel}>
-                    <div className={styles.choiceList}>
-                      <h2>Habits</h2>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={
-                            data.preferences?.moveCompletedToBottom ?? false
-                          }
-                          disabled={pending}
-                          onChange={(event) =>
-                            void run(() =>
-                              perform({
-                                type: "preferences",
-                                moveCompletedToBottom: event.target.checked,
-                                expectedToday: today,
-                              }),
-                            )
-                          }
-                        />
-                        <span>Move completed habits to the bottom</span>
-                      </label>
-                    </div>
-                  </section>
-                  <section className={styles.panel}>
-                    <div className={styles.choiceList}>
-                      <h2>Quit</h2>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={data.preferences?.confirmQuitReset ?? true}
-                          disabled={pending}
-                          onChange={(event) =>
-                            void run(() =>
-                              perform({
-                                type: "preferences",
-                                confirmQuitReset: event.target.checked,
-                                expectedToday: today,
-                              }),
-                            )
-                          }
-                        />
-                        <span>Ask before resetting a quit streak</span>
-                      </label>
-                    </div>
-                  </section>
-                  <PinLockSetting
-                    pinHash={pinHash}
-                    pending={pending}
-                    onLock={() => setUnlockedPinHash(null)}
-                    onSetPin={async (hash) => {
-                      const done = await run(() =>
-                        perform({
-                          type: "preferences",
-                          pinHash: hash,
-                          expectedToday: today,
-                        }),
-                      );
-                      if (done) setUnlockedPinHash(hash);
-                      return done;
-                    }}
-                  />
-                  <HiddenHabitsSetting
-                    data={data}
-                    today={today}
-                    pinHash={pinHash}
-                    unlocked={isHiddenUnlocked}
-                    pending={pending}
-                    onUnlock={(hash) => setUnlockedHiddenHash(hash)}
-                    onLock={() => setUnlockedHiddenHash(null)}
-                    onUnhideHabit={(habitId) =>
-                      void run(() =>
-                        perform({
-                          type: "habitHidden",
-                          habitId,
-                          hidden: false,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                    onUnhideQuit={(quitId) =>
-                      void run(() =>
-                        perform({
-                          type: "quitHidden",
-                          quitId,
-                          hidden: false,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <ChangelogSetting />
-                  <section
-                    className={styles.panel}
-                    aria-labelledby="deleted-title"
-                  >
-                    <div className={styles.panelHead}>
-                      <h2 id="deleted-title">Deleted habits</h2>
-                      {deleted.length > 0 && (
-                        <button
-                          className={styles.dangerOutline}
-                          aria-haspopup="dialog"
-                          disabled={pending}
-                          onClick={() =>
-                            setPurgeTarget(deleted.map((habit) => habit.id))
-                          }
-                        >
-                          Delete all forever…
-                        </button>
+                  {settings.includes("account") && (
+                    <section className={styles.panel}>
+                      <h2>Your account</h2>
+                      <p>Signed in with Google as {email}.</p>
+                      <p>
+                        {cloud
+                          ? "Your habits sync to any device signed in with this Google account."
+                          : "Saved only in this browser. Keep a backup before switching devices."}
+                      </p>
+                      {since && (
+                        <TrackingSince since={since} timeZone={data.timeZone} />
                       )}
-                    </div>
-                    {deleted.length ? (
-                      deleted.map((habit) => {
-                        const next = settingsOn(habit, nextLocalDate(today))!;
-                        const restore = (startsToday: boolean) =>
-                          void run(() =>
-                            perform({
-                              type: "active",
-                              habitId: habit.id,
-                              active: true,
-                              ...(startsToday ? { startsToday } : {}),
-                              expectedToday: today,
-                            }),
-                          );
-                        return (
-                          <div key={habit.id} className={styles.archivedRow}>
-                            <div>
-                              <strong>
-                                {habit.icon && (
-                                  <HabitIcon
-                                    value={habit.icon}
-                                    className={styles.habitIcon}
-                                  />
-                                )}
-                                {habit.name}
-                              </strong>
-                              <p className={styles.hint}>
-                                {next.active
-                                  ? "Restores tomorrow"
-                                  : "Its history is kept."}
-                              </p>
-                            </div>
-                            <div className={styles.actions}>
-                              {next.active ? (
-                                <button
-                                  className={styles.button}
-                                  disabled={pending}
-                                  aria-label={`Cancel restore for ${habit.name}`}
-                                  onClick={() =>
-                                    void run(() =>
-                                      perform({
-                                        type: "active",
-                                        habitId: habit.id,
-                                        active: false,
-                                        expectedToday: today,
-                                      }),
-                                    )
-                                  }
-                                >
-                                  Cancel restore
-                                </button>
-                              ) : deleteTiming === "ask" ? (
-                                <>
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Restore ${habit.name} today`}
-                                    onClick={() => restore(true)}
-                                  >
-                                    Restore today
-                                  </button>
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Restore ${habit.name} tomorrow`}
-                                    onClick={() => restore(false)}
-                                  >
-                                    Restore tomorrow
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  className={styles.button}
-                                  disabled={pending}
-                                  aria-label={`Restore ${habit.name}`}
-                                  onClick={() =>
-                                    restore(deleteTiming === "now")
-                                  }
-                                >
-                                  Restore
-                                </button>
-                              )}
-                              <button
-                                className={styles.dangerOutline}
-                                aria-haspopup="dialog"
-                                disabled={pending}
-                                aria-label={`Delete ${habit.name} forever`}
-                                onClick={() => setPurgeTarget([habit.id])}
-                              >
-                                Delete forever…
-                              </button>
-                            </div>
-                          </div>
+                    </section>
+                  )}
+                  {settings.includes("timezone") && (
+                    <TimeZoneSettings
+                      key={data.timeZone}
+                      current={data.timeZone}
+                      pending={pending}
+                      onSave={(zone) =>
+                        run(() =>
+                          perform({
+                            type: "timezone",
+                            timeZone: zone.trim(),
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                    />
+                  )}
+                  {settings.includes("appearance") && <AppearanceSetting />}
+                  {settings.includes("deletion") && (
+                    <DeleteTimingSetting
+                      key={deleteTiming}
+                      value={deleteTiming}
+                      pending={pending}
+                      onChange={(value) =>
+                        run(() =>
+                          perform({
+                            type: "preferences",
+                            deleteTiming: value,
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                    />
+                  )}
+                  {settings.includes("habits") && (
+                    <section className={styles.panel}>
+                      <div className={styles.choiceList}>
+                        <h2>Habits</h2>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={
+                              data.preferences?.moveCompletedToBottom ?? false
+                            }
+                            disabled={pending}
+                            onChange={(event) =>
+                              void run(() =>
+                                perform({
+                                  type: "preferences",
+                                  moveCompletedToBottom: event.target.checked,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                          <span>Move completed habits to the bottom</span>
+                        </label>
+                      </div>
+                    </section>
+                  )}
+                  {settings.includes("quit") && (
+                    <section className={styles.panel}>
+                      <div className={styles.choiceList}>
+                        <h2>Quit</h2>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={data.preferences?.confirmQuitReset ?? true}
+                            disabled={pending}
+                            onChange={(event) =>
+                              void run(() =>
+                                perform({
+                                  type: "preferences",
+                                  confirmQuitReset: event.target.checked,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                          <span>Ask before resetting a quit streak</span>
+                        </label>
+                      </div>
+                    </section>
+                  )}
+                  {settings.includes("appPin") && (
+                    <PinLockSetting
+                      pinHash={pinHash}
+                      pending={pending}
+                      onLock={() => {
+                        setUnlockedHiddenHash(null);
+                        setUnlockedPinHash(null);
+                      }}
+                      onSetPin={async (hash) => {
+                        const done = await run(() =>
+                          perform({
+                            type: "preferences",
+                            pinHash: hash,
+                            expectedToday: today,
+                          }),
                         );
-                      })
-                    ) : (
-                      <p className={styles.hint}>No deleted habits.</p>
-                    )}
-                  </section>
-                  <DeletedQuits
-                    data={data}
-                    today={today}
-                    pending={pending}
-                    perform={act}
-                    notify={notify}
-                  />
-                  <Backups
-                    cloud={cloud}
-                    data={data}
-                    pending={pending}
-                    onReplace={(value) => run(() => replaceWithBackup(value))}
-                  />
-                  <DangerZone
-                    habitCount={data.habits.length}
-                    pending={pending}
-                    onDeleteAll={() =>
-                      run(() =>
-                        perform({ type: "clearAll", expectedToday: today }),
-                      )
-                    }
-                  />
+                        if (done) setUnlockedPinHash(hash);
+                        return done;
+                      }}
+                    />
+                  )}
+                  {settings.includes("hiddenPin") && (
+                    <PinLockSetting
+                      hidden
+                      pinHash={hiddenPin}
+                      pending={pending}
+                      onLock={() => setUnlockedHiddenHash(null)}
+                      onSetPin={async (hash) => {
+                        const done = await act({
+                          type: "preferences",
+                          hiddenPasswordHash: hash,
+                          expectedToday: today,
+                        });
+                        if (done) setUnlockedHiddenHash(null);
+                        return done;
+                      }}
+                    />
+                  )}
+                  {settings.includes("hidden") && (
+                    <HiddenHabitsSetting
+                      renderHabit={(row, unhide) =>
+                        renderHabit(row, today, undefined, unhide)
+                      }
+                      key={hiddenPin ?? "none"}
+                      data={data}
+                      today={today}
+                      pinHash={hiddenPin}
+                      unlocked={isHiddenUnlocked}
+                      pending={pending}
+                      onUnlock={(hash) => setUnlockedHiddenHash(hash)}
+                      onLock={() => setUnlockedHiddenHash(null)}
+                      onUnhideHabit={(habitId) =>
+                        void run(() =>
+                          perform({
+                            type: "habitHidden",
+                            habitId,
+                            hidden: false,
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                      onUnhideQuit={(quitId) =>
+                        void run(() =>
+                          perform({
+                            type: "quitHidden",
+                            quitId,
+                            hidden: false,
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                    />
+                  )}
+                  {settings.includes("changelog") && <ChangelogSetting />}
+                  {settings.includes("deleted") && (
+                    <section
+                      className={styles.panel}
+                      aria-labelledby="deleted-title"
+                    >
+                      <div className={styles.panelHead}>
+                        <h2 id="deleted-title">Deleted habits</h2>
+                        {deleted.length > 0 && (
+                          <button
+                            className={styles.dangerOutline}
+                            aria-haspopup="dialog"
+                            disabled={pending}
+                            onClick={() =>
+                              setPurgeTarget(deleted.map((habit) => habit.id))
+                            }
+                          >
+                            Delete all forever…
+                          </button>
+                        )}
+                      </div>
+                      {deleted.length ? (
+                        deleted.map((habit) => {
+                          const next = settingsOn(habit, nextLocalDate(today))!;
+                          const restore = (startsToday: boolean) =>
+                            void run(() =>
+                              perform({
+                                type: "active",
+                                habitId: habit.id,
+                                active: true,
+                                ...(startsToday ? { startsToday } : {}),
+                                expectedToday: today,
+                              }),
+                            );
+                          return (
+                            <div key={habit.id} className={styles.archivedRow}>
+                              <div>
+                                <strong>
+                                  {habit.icon && (
+                                    <HabitIcon
+                                      value={habit.icon}
+                                      className={styles.habitIcon}
+                                    />
+                                  )}
+                                  {habit.name}
+                                </strong>
+                                <p className={styles.hint}>
+                                  {next.active
+                                    ? "Restores tomorrow"
+                                    : `Permanently deletes on ${deletionExpiry(settingsOn(habit, today)!.from)}.`}
+                                </p>
+                              </div>
+                              <div className={styles.actions}>
+                                {next.active ? (
+                                  <button
+                                    className={styles.button}
+                                    disabled={pending}
+                                    aria-label={`Cancel restore for ${habit.name}`}
+                                    onClick={() =>
+                                      void run(() =>
+                                        perform({
+                                          type: "active",
+                                          habitId: habit.id,
+                                          active: false,
+                                          expectedToday: today,
+                                        }),
+                                      )
+                                    }
+                                  >
+                                    Cancel restore
+                                  </button>
+                                ) : deleteTiming === "ask" ? (
+                                  <>
+                                    <button
+                                      className={styles.button}
+                                      disabled={pending}
+                                      aria-label={`Restore ${habit.name} today`}
+                                      onClick={() => restore(true)}
+                                    >
+                                      Restore today
+                                    </button>
+                                    <button
+                                      className={styles.button}
+                                      disabled={pending}
+                                      aria-label={`Restore ${habit.name} tomorrow`}
+                                      onClick={() => restore(false)}
+                                    >
+                                      Restore tomorrow
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    className={styles.button}
+                                    disabled={pending}
+                                    aria-label={`Restore ${habit.name}`}
+                                    onClick={() =>
+                                      restore(deleteTiming === "now")
+                                    }
+                                  >
+                                    Restore
+                                  </button>
+                                )}
+                                <button
+                                  className={styles.dangerOutline}
+                                  aria-haspopup="dialog"
+                                  disabled={pending}
+                                  aria-label={`Delete ${habit.name} forever`}
+                                  onClick={() => setPurgeTarget([habit.id])}
+                                >
+                                  Delete forever…
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className={styles.hint}>No deleted habits.</p>
+                      )}
+                    </section>
+                  )}
+                  {settings.includes("deletedQuits") && (
+                    <DeletedQuits
+                      data={data}
+                      today={today}
+                      pending={pending}
+                      perform={act}
+                      notify={notify}
+                    />
+                  )}
+                  {settings.includes("backups") && (
+                    <Backups
+                      cloud={cloud}
+                      data={data}
+                      pending={pending}
+                      onReplace={(value) => run(() => replaceWithBackup(value))}
+                    />
+                  )}
+                  {settings.includes("danger") && (
+                    <DangerZone
+                      habitCount={data.habits.length}
+                      pending={pending}
+                      onDeleteAll={() =>
+                        run(() =>
+                          perform({ type: "clearAll", expectedToday: today }),
+                        )
+                      }
+                    />
+                  )}
                 </div>
               </section>
             )}
@@ -3013,7 +2988,8 @@ export function CloudTracker({
           >
             <p>
               {count > 0 && "Deleting now discards today’s progress for it. "}
-              Earlier days are kept, and you can restore it in Settings.
+              Restore it in Settings within 30 days before its history is
+              permanently deleted.
             </p>
           </ConfirmDialog>
         );

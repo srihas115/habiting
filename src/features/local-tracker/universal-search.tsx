@@ -1,0 +1,200 @@
+import { useEffect, useState } from "react";
+import { ConfirmDialog } from "./confirm-dialog";
+import { dayView, type TrackerData } from "./model";
+import { isQuitDeleted } from "../quit/model";
+import styles from "./tracker.module.css";
+
+export const settingsIndex = {
+  account: "Your account|Google email tracking since",
+  timezone: "Timezone|time zone",
+  appearance: "Appearance|dark light theme system",
+  deletion: "When I delete a habit|timing tomorrow",
+  habits: "Habits|move completed to bottom",
+  quit: "Quit|ask before resetting streak confirmation",
+  appPin: "App PIN|lock",
+  hiddenPin: "Hidden items PIN|lock",
+  hidden: "Hidden Habits|and quits unlock unhide",
+  changelog: "Changelog|updates",
+  deleted: "Deleted habits|restore",
+  deletedQuits: "Deleted quits|restore",
+  backups: "Backup & restore|import export JSON download",
+  danger: "Danger zone|log out sign out delete all habits",
+};
+export type Setting = keyof typeof settingsIndex;
+export function matchingSettings(query: string) {
+  return (Object.keys(settingsIndex) as Setting[]).filter((key) =>
+    settingsIndex[key]
+      .replace("|", " ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+}
+type Result = {
+  section: "habits" | "quit" | "settings";
+  label: string;
+  id: string;
+};
+export function UniversalSearch({
+  data,
+  today,
+  onPick,
+}: {
+  data: TrackerData;
+  today: string;
+  onPick: (result: Result) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  function close() {
+    setOpen(false);
+    setText("");
+  }
+  useEffect(() => {
+    function handle(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setOpen(true);
+        return;
+      }
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target.closest("input,textarea,select,[role=textbox]"))
+      )
+        return;
+      const input = document.querySelector<HTMLInputElement>(
+        '[role="tabpanel"] input[type="search"]',
+      );
+      if (input) {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
+    }
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, []);
+  const query = text.trim().toLowerCase();
+  const results: Result[] = open
+    ? [
+        ...dayView(data, today)
+          .rows.filter(({ habit }) => habit.name.toLowerCase().includes(query))
+          .map(({ habit }) => ({
+            section: "habits" as const,
+            label: habit.name,
+            id: habit.id,
+          })),
+        ...(data.quits ?? [])
+          .filter(
+            (q) =>
+              !q.hidden &&
+              !isQuitDeleted(q) &&
+              q.name.toLowerCase().includes(query),
+          )
+          .map((q) => ({ section: "quit" as const, label: q.name, id: q.id })),
+        ...matchingSettings(query).map((id) => ({
+          section: "settings" as const,
+          label: settingsIndex[id].split("|")[0],
+          id,
+        })),
+      ]
+    : [];
+  function pick(result: Result) {
+    close();
+    onPick(result);
+  }
+  return (
+    <>
+      <button
+        className={styles.button}
+        aria-keyshortcuts="Meta+k Control+k"
+        title="Search all (⌘K / Ctrl+K)"
+        onClick={() => setOpen(true)}
+      >
+        Search all
+      </button>
+      <ConfirmDialog
+        open={open}
+        title="Search all"
+        onClose={close}
+        actions={
+          <button className={styles.button} onClick={close}>
+            Close
+          </button>
+        }
+      >
+        <div
+          className={styles.stack}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            const controls = Array.from(
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                "input, button",
+              ),
+            );
+            const index = controls.indexOf(
+              document.activeElement as HTMLElement,
+            );
+            if (index < 0 || controls.length === 1) return;
+            event.preventDefault();
+            controls[
+              (index + (event.key === "ArrowDown" ? 1 : -1) + controls.length) %
+                controls.length
+            ].focus();
+          }}
+        >
+          <input
+            className={styles.listSearch}
+            type="search"
+            autoFocus
+            placeholder="Search habits, quits and settings"
+            aria-label="Search all"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.nativeEvent.isComposing &&
+                results.length
+              )
+                pick(results[0]);
+            }}
+          />
+          <div className={styles.searchResults}>
+            {results.map((result) => (
+              <button
+                type="button"
+                className={styles.button}
+                key={result.section + result.id}
+                onClick={() => pick(result)}
+              >
+                <span>{result.label}</span>
+                <small>
+                  {result.section === "habits"
+                    ? "Habit"
+                    : result.section === "quit"
+                      ? "Quit"
+                      : "Setting"}
+                </small>
+              </button>
+            ))}
+            {!results.length && <p role="status">No matches.</p>}
+          </div>
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}

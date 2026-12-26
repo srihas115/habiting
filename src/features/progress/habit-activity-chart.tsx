@@ -31,7 +31,7 @@ export function HabitActivityChart({
   progress: TrackerData["progress"];
   today: string;
   selectedDay: string;
-  onOpenDay: (date: string) => void;
+  onOpenDay?: (date: string) => void;
   id: string;
 }) {
   const chartTitle = useId();
@@ -215,14 +215,16 @@ export function HabitActivityChart({
       <p className={styles.detail} role="status">
         {describeHabitDay(detail)}
       </p>
-      <button
-        type="button"
-        className={styles.open}
-        disabled={detail.fraction === null}
-        onClick={() => onOpenDay(date)}
-      >
-        Open this day
-      </button>
+      {onOpenDay && (
+        <button
+          type="button"
+          className={styles.open}
+          disabled={detail.fraction === null}
+          onClick={() => onOpenDay(date)}
+        >
+          Open this day
+        </button>
+      )}
     </section>
   );
 }

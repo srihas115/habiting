@@ -404,7 +404,7 @@
 }
 .form {
   display: grid;
-  gap: 12px;
+  gap: var(--space-4);
 }
 .habitIcon {
   margin-right: 8px;
@@ -477,8 +477,9 @@
   font-size: 14px;
   font-weight: 500;
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-2);
 }
+.listSearch,
 .form input,
 .form select,
 .selectTrigger,
@@ -1298,4 +1299,122 @@
   .toast {
     animation: none;
   }
+}
+.searchResults {
+  display: grid;
+  max-height: 50dvh;
+  overflow-y: auto;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+.searchResults button {
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.searchResults small {
+  color: var(--foreground-muted);
+}
+.changeBody {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: var(--space-3);
+  height: clamp(144px, 50dvh, 400px);
+}
+.changeNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.changeNav h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.changeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.changeList li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.changeList a {
+  font-family: monospace;
+  text-decoration: underline;
+}
+.pinSetup {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.pinDots {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.pinDots input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+@media (min-width: 769px) and (pointer: fine) {
+  .pinDots:focus-within {
+    outline: 2px solid var(--border-strong);
+  }
+}
+.pinDots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.pinDots i[data-filled="true"] {
+  background: currentColor;
+}
+.pinKeys {
+  --size: clamp(48px, min(17vw, 9dvh), 72px);
+  display: grid;
+  grid-template-columns: repeat(3, var(--size));
+  gap: var(--space-2) var(--space-4);
+}
+.pinKeys button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--size);
+  border-radius: 50%;
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font: inherit;
+  font-size: clamp(22px, 4dvh, 30px);
+  line-height: 1.1;
+  cursor: pointer;
+}
+.pinKeys button:active {
+  background: var(--border-strong);
+}
+.pinKeys button:nth-child(10) {
+  grid-column: 2;
+}
+.pinKeys button:last-child {
+  background: transparent;
+}
+.pinKeys button:disabled {
+  opacity: 0.45;
 }

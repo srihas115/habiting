@@ -527,9 +527,9 @@ test("the progress calendar shows a ring per day and opens a day", async ({
   ).toBeVisible();
   await expect(
     calendar.getByRole("button", {
-      name: "Sunday, December 20: no habits tracked",
+      name: /Sunday, December 20/,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     calendar.getByRole("button", { name: /^Today, Wednesday, December 23/ }),
   ).toHaveAttribute("aria-current", "date");
@@ -545,6 +545,7 @@ test("the progress calendar shows a ring per day and opens a day", async ({
   await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
 
   await calendar.getByRole("button", { name: /Monday, December 21/ }).click();
+  await page.getByRole("button", { name: "Open habits" }).click();
   await expect(
     page.getByRole("tab", { name: "Habits", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
@@ -639,8 +640,15 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
   await trigger.focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "Actions for Water" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Edit", "Delete"]);
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Edit",
+    "Move to folder…",
+    "Hidden Habits",
+    "Delete",
+  ]);
   await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -666,4 +674,198 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
       );
     });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("searches habits by name", async ({ page }) => {
+  await setup(page);
+  await add(page, "Walking");
+  const search = page.getByRole("searchbox", { name: "Search habits" });
+  await search.fill("  ALK ");
+  const card = page.getByRole("article", { name: "Walking" });
+  await expect(card).toBeVisible();
+  await search.fill("zzz");
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("No matching habits.")).toBeVisible();
+  await search.clear();
+  await expect(card).toBeVisible();
+});
+
+test("independent PINs protect hidden cards", async ({ page }) => {
+  await setup(page);
+  await add(page, "Private reading", 5);
+  await habitAction(page, "Private reading", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const dialog = page.getByRole("dialog");
+  for (const [name, pin] of [
+    ["App PIN", "1234"],
+    ["Hidden items PIN", "5678"],
+  ]) {
+    await page
+      .getByRole("region", { name, exact: true })
+      .getByText("Set 4-digit PIN")
+      .click();
+    await dialog.getByLabel("Enter a new 4-digit PIN").fill(pin);
+    await expect(dialog.getByText("Confirm your new PIN")).toBeVisible();
+    for (const digit of pin)
+      await dialog.getByRole("button", { name: digit, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.getByText("Unlock Hidden Habits", { exact: true }).click();
+  await dialog.getByLabel("4-digit PIN").fill("1234");
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByLabel("4-digit PIN").fill("5678");
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  const card = page.getByRole("article", { name: "Private reading" });
+  await expect(card).toContainText("0 / 5 pages");
+  await card.getByRole("button", { name: "Increase Private reading" }).click();
+  await expect(card).toContainText("1 / 5 pages");
+  await page.getByText("Lock Hidden Habits", { exact: true }).click();
+  await expect(card).toHaveCount(0);
+});
+test("keyboard search covers all tabs without exposing hidden names", async ({
+  page,
+}) => {
+  await setup(page);
+  await add(page, "Private jogging");
+  await habitAction(page, "Private jogging", "Hidden Habits");
+  await add(page, "Read books");
+  await page.getByRole("heading", { name: "Habits", exact: true }).click();
+  await page.keyboard.press("/");
+  const local = page.getByRole("searchbox", { name: "Search habits" });
+  await expect(local).toBeFocused();
+  await page.keyboard.type("read/");
+  await expect(local).toHaveValue("read/");
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Search all" });
+  const global = dialog.getByRole("searchbox");
+  await expect(global).toBeFocused();
+  await global.fill("jogging");
+  await expect(dialog).toContainText("No matches");
+  await global.fill("appearance");
+  await global.press("ArrowDown");
+  await expect(
+    dialog.getByRole("button", { name: /Appearance/ }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("heading", { name: "Settings" }).click();
+  await page.keyboard.press("/");
+  const settings = page.getByRole("searchbox", { name: "Search settings" });
+  await expect(settings).toBeFocused();
+  await settings.fill("timezone");
+  await expect(page.getByRole("heading", { name: "Timezone" })).toBeVisible();
+  await page.keyboard.press("Meta+k");
+  await global.fill("read books");
+  await global.press("Enter");
+  await expect(local).toHaveValue("Read books");
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await page.keyboard.press("/");
+  await expect(
+    page.getByRole("searchbox", { name: "Search quits" }),
+  ).toBeFocused();
+});
+
+test.describe("dated changelog", () => {
+  test.use({ timezoneId: "America/Chicago" });
+  test("groups both fall-back hours on one date and filters by keyword", async ({
+    page,
+  }) => {
+    await page.route("**/api/changelog", (route) =>
+      route.fulfill({
+        json: {
+          branch: "dev",
+          commits: [
+            "2026-11-01T04:59:00Z",
+            ...Array.from(
+              { length: 6 },
+              (_, i) => "2026-11-01T0" + ((i % 2) + 6) + ":30:00Z",
+            ),
+          ].map((date, i) => ({
+            date,
+            sha: "abc000" + i,
+            url: "https://github.com/",
+            message: (i === 0 ? "Backup " : "Change ") + i,
+          })),
+        },
+      }),
+    );
+    await setup(page);
+    await page.getByRole("tab", { name: "Settings" }).click();
+    const open = page.getByRole("button", { name: "View changelog" });
+    await open.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("searchbox")).not.toBeFocused();
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
+    const newer = dialog.getByRole("button", { name: "Newer updates" });
+    await expect(newer).toBeDisabled();
+    const height = await dialog.evaluate((el) => el.clientHeight);
+    const older = dialog.getByRole("button", { name: "Older updates" });
+    await older.click();
+    await expect(dialog).toContainText("October 31, 2026");
+    await expect(dialog.getByRole("listitem")).toHaveCount(1);
+    expect(await dialog.evaluate((el) => el.clientHeight)).toBe(height);
+    await expect(older).toBeDisabled();
+    await newer.click();
+    const search = dialog.getByRole("searchbox");
+    await search.fill(" BACKup ");
+    await expect(dialog).toContainText("October 31, 2026");
+    await expect(newer).toBeDisabled();
+    await expect(older).toBeDisabled();
+    await search.fill("missing");
+    await expect(dialog.getByRole("status")).toHaveText("No matching changes.");
+    await search.clear();
+    await expect(dialog).toContainText("Date 1 of 2");
+    await older.click();
+    await page.keyboard.press("Escape");
+    await open.click();
+    await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("searchbox")).not.toBeFocused();
+  });
+  test("pages through the offline notes", async ({ page }) => {
+    await page.route("**/api/changelog", (route) => route.abort());
+    await setup(page);
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "View changelog" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Dec 24, 2026");
+    await dialog.getByRole("button", { name: "Older updates" }).click();
+    await expect(dialog).toContainText("Dec 23, 2026");
+  });
+});
+
+test("PIN keypad handles corrections, mismatches, changes and removal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await setup(page);
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const app = page.getByRole("region", { name: "App PIN", exact: true });
+  const dialog = page.getByRole("dialog");
+  await app.getByText("Set 4-digit PIN").click();
+  const field = dialog.getByLabel("Enter a new 4-digit PIN");
+  await expect(field).toBeFocused();
+  await expect(field.locator("..")).toHaveCSS("outline-style", "none");
+  await dialog.getByRole("button", { name: "9", exact: true }).click();
+  await dialog.getByRole("button", { name: "Delete last digit" }).click();
+  await page.keyboard.type("1234");
+  await expect(dialog.getByText("Confirm your new PIN")).toBeVisible();
+  await page.keyboard.type("1235");
+  await expect(dialog.getByRole("alert")).toContainText("didn’t match");
+  await dialog.getByLabel("Enter a new 4-digit PIN").fill("1234");
+  await dialog.getByLabel("Confirm your new PIN").fill("1234");
+  await app.getByText("Change PIN").click();
+  await dialog.getByLabel("Enter your current PIN").fill("9999");
+  await expect(dialog.getByRole("alert")).toContainText("Incorrect");
+  await dialog.getByLabel("Enter your current PIN").fill("1234");
+  await dialog.getByLabel("Enter a new 4-digit PIN").fill("5678");
+  await dialog.getByLabel("Confirm your new PIN").fill("5678");
+  await expect(dialog).toHaveCount(0);
+  await app.getByText("Remove PIN").click();
+  await dialog.getByLabel("Enter your current PIN").fill("5678");
+  await expect(app.getByText("Set 4-digit PIN")).toBeVisible();
 });

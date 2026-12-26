@@ -1,4 +1,5 @@
 "use client";
+import { ListSearch } from "../local-tracker/list-search";
 
 import {
   IconArrowDown,
@@ -44,6 +45,7 @@ import {
 import { elapsedBetween, formatElapsed } from "../local-tracker/elapsed";
 import {
   shiftDate,
+  deletionExpiry,
   type TrackerCommand,
   type TrackerData,
 } from "../local-tracker/model";
@@ -293,6 +295,7 @@ function QuitForm({
   const [customUnit, setCustomUnit] = useState<
     "hours" | "days" | "weeks" | "months" | "years"
   >("days");
+  const [milestonesOpen, setMilestonesOpen] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const selectedPreset =
     quitPresets.find((preset) => name === preset.name && icon === preset.icon)
@@ -425,16 +428,18 @@ function QuitForm({
           )}
         </div>
       )}
-      <label htmlFor="quit-name">What are you quitting?</label>
-      <input
-        id="quit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        placeholder="e.g. Mindless scrolling"
-        required
-        autoFocus
-      />
+      <div>
+        <label htmlFor="quit-name">What are you quitting?</label>
+        <input
+          id="quit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          placeholder="e.g. Mindless scrolling"
+          required
+          autoFocus
+        />
+      </div>
       {initial ? (
         <p className={base.hint}>
           {initial.mode === "automatic"
@@ -520,118 +525,116 @@ function QuitForm({
           )}
         </>
       )}
-      <div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 8,
-          }}
+      <div className={styles.presetAccordion}>
+        <button
+          type="button"
+          className={styles.presetToggle}
+          aria-expanded={milestonesOpen}
+          aria-controls={`${formId}-milestones`}
+          onClick={() => setMilestonesOpen((open) => !open)}
         >
-          <label htmlFor="custom-milestone-amount">Milestones</label>
-          <button
-            type="button"
-            className={base.button}
-            onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
-          >
-            Reset default
-          </button>
-        </div>
-        <div className={styles.milestoneList}>
-          {milestones.map((hours) => (
-            <span key={hours} className={styles.milestoneChip}>
-              {formatMilestoneShort(hours)}
-              <button
-                type="button"
-                aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
-                onClick={() =>
-                  setMilestones((prev) => prev.filter((item) => item !== hours))
+          <span className={styles.presetTitle}>
+            <span>Milestones</span>
+            <span className={styles.presetMeta}>
+              {milestones.length} selected
+            </span>
+          </span>
+          <span className={styles.presetChevron} aria-hidden="true">
+            <IconChevronDown size={16} stroke={1.75} />
+          </span>
+        </button>
+        {milestonesOpen && (
+          <div id={`${formId}-milestones`} className={styles.presetBody}>
+            <button
+              type="button"
+              className={base.button}
+              onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
+            >
+              Reset default
+            </button>
+            <div className={styles.milestoneList}>
+              {milestones.map((hours) => (
+                <span key={hours} className={styles.milestoneChip}>
+                  {formatMilestoneShort(hours)}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
+                    onClick={() =>
+                      setMilestones((prev) =>
+                        prev.filter((item) => item !== hours),
+                      )
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className={styles.milestoneControls}>
+              <input
+                aria-label="Milestone amount"
+                type="number"
+                min={1}
+                max={1000}
+                value={customAmount}
+                onChange={(event) => setCustomAmount(event.target.value)}
+              />
+              <select
+                aria-label="Milestone unit"
+                value={customUnit}
+                onChange={(event) =>
+                  setCustomUnit(
+                    event.target.value as
+                      "hours" | "days" | "weeks" | "months" | "years",
+                  )
                 }
               >
-                ×
+                <option value="hours">hours</option>
+                <option value="days">days</option>
+                <option value="weeks">weeks</option>
+                <option value="months">months</option>
+                <option value="years">years</option>
+              </select>
+              <button
+                type="button"
+                className={base.button}
+                onClick={() => {
+                  const amount = Number(customAmount);
+                  if (!Number.isFinite(amount) || amount <= 0) return;
+                  const multiplier =
+                    customUnit === "hours"
+                      ? 1
+                      : customUnit === "days"
+                        ? 24
+                        : customUnit === "weeks"
+                          ? 24 * 7
+                          : customUnit === "months"
+                            ? 24 * 30
+                            : 24 * 365;
+                  const hours = Math.min(876_000, amount * multiplier);
+                  setMilestones((prev) =>
+                    [...new Set([...prev, hours])].sort((a, b) => a - b),
+                  );
+                }}
+              >
+                Add
               </button>
-            </span>
-          ))}
-        </div>
-        <div className={base.actions} style={{ marginTop: 8 }}>
-          <input
-            id="custom-milestone-amount"
-            type="number"
-            min={1}
-            max={1000}
-            value={customAmount}
-            onChange={(event) => setCustomAmount(event.target.value)}
-            style={{ width: 80 }}
-          />
-          <select
-            aria-label="Milestone unit"
-            value={customUnit}
-            onChange={(event) =>
-              setCustomUnit(
-                event.target.value as
-                  "hours" | "days" | "weeks" | "months" | "years",
-              )
-            }
-          >
-            <option value="hours">hours</option>
-            <option value="days">days</option>
-            <option value="weeks">weeks</option>
-            <option value="months">months</option>
-            <option value="years">years</option>
-          </select>
-          <button
-            type="button"
-            className={base.button}
-            onClick={() => {
-              const amount = Number(customAmount);
-              if (!Number.isFinite(amount) || amount <= 0) return;
-              const multiplier =
-                customUnit === "hours"
-                  ? 1
-                  : customUnit === "days"
-                    ? 24
-                    : customUnit === "weeks"
-                      ? 24 * 7
-                      : customUnit === "months"
-                        ? 24 * 30
-                        : 24 * 365;
-              const hours = Math.min(876_000, amount * multiplier);
-              setMilestones((prev) =>
-                [...new Set([...prev, hours])].sort((a, b) => a - b),
-              );
-            }}
-          >
-            Add
-          </button>
-        </div>
+            </div>
+          </div>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
     </form>
   );
 }
 
-function QuitCard({
-  quit,
-  today,
-  clockOffset,
-  pending,
-  onEdit,
-  onHistory,
-  onMoveToFolder,
-  onDelete,
-  onHide,
-  onStartAgain,
-  confirmRestart,
-  onMove,
-  canMoveUp,
-  canMoveDown,
-  perform,
-}: {
+type CardProps = {
   quit: Quit;
   today: string;
   clockOffset: number;
   pending: boolean;
+};
+type QuitActions = {
   onEdit: (trigger: HTMLElement | null) => void;
   onHistory: (trigger: HTMLElement | null) => void;
   onMoveToFolder: () => void;
@@ -643,7 +646,14 @@ function QuitCard({
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   perform: Perform;
-}) {
+};
+export function HiddenQuitCard(props: CardProps & { onUnhide: () => void }) {
+  return <QuitCard {...props} />;
+}
+function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
+  const { quit, today, clockOffset, pending } = props;
+  const actions = "onUnhide" in props ? null : props;
+  const statsRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [showStats, setShowStats] = useState(false);
   const days = currentDays(quit, today);
@@ -655,7 +665,7 @@ function QuitCard({
   const yesterday = shiftDate(today, -1);
   const yesterdayMissed = quitDayState(quit, yesterday, today) === "missed";
   const checkin = (date: string, checked: boolean) =>
-    perform({
+    actions?.perform({
       type: "quitCheckin",
       quitId: quit.id,
       date,
@@ -679,69 +689,72 @@ function QuitCard({
           className={styles.statsButton}
           aria-label={`Stats for ${quit.name}`}
           aria-expanded={showStats}
-          aria-pressed={showStats}
+          ref={statsRef}
+          aria-haspopup="dialog"
           onClick={() => setShowStats((open) => !open)}
         >
           <IconChartBar size={18} stroke={1.75} aria-hidden="true" />
         </button>
-        <HabitMenu
-          name={quit.name}
-          disabled={pending}
-          items={[
-            ...(onMove
-              ? [
-                  {
-                    label: "Move up",
-                    icon: <IconArrowUp size={18} aria-hidden="true" />,
-                    disabled: !canMoveUp,
-                    onSelect: () => onMove("up"),
-                  },
-                  {
-                    label: "Move down",
-                    icon: <IconArrowDown size={18} aria-hidden="true" />,
-                    disabled: !canMoveDown,
-                    onSelect: () => onMove("down"),
-                  },
-                ]
-              : []),
-            {
-              label: "Edit",
-              icon: <IconPencil size={18} aria-hidden="true" />,
-              onSelect: () =>
-                onEdit(
-                  cardRef.current?.querySelector<HTMLButtonElement>(
-                    'button[aria-haspopup="menu"]',
-                  ) ?? null,
-                ),
-            },
-            {
-              label: "Edit history…",
-              icon: <IconHistory size={18} aria-hidden="true" />,
-              onSelect: () =>
-                onHistory(
-                  cardRef.current?.querySelector<HTMLButtonElement>(
-                    'button[aria-haspopup="menu"]',
-                  ) ?? null,
-                ),
-            },
-            {
-              label: "Move to folder…",
-              icon: <IconFolder size={18} aria-hidden="true" />,
-              onSelect: onMoveToFolder,
-            },
-            {
-              label: "Hidden Habits",
-              icon: <IconEyeOff size={18} aria-hidden="true" />,
-              onSelect: onHide,
-            },
-            {
-              label: "Delete",
-              icon: <IconTrash size={18} aria-hidden="true" />,
-              danger: true,
-              onSelect: onDelete,
-            },
-          ]}
-        />
+        {actions && (
+          <HabitMenu
+            name={quit.name}
+            disabled={pending}
+            items={[
+              ...(actions.onMove
+                ? [
+                    {
+                      label: "Move up",
+                      icon: <IconArrowUp size={18} aria-hidden="true" />,
+                      disabled: !actions.canMoveUp,
+                      onSelect: () => actions.onMove?.("up"),
+                    },
+                    {
+                      label: "Move down",
+                      icon: <IconArrowDown size={18} aria-hidden="true" />,
+                      disabled: !actions.canMoveDown,
+                      onSelect: () => actions.onMove?.("down"),
+                    },
+                  ]
+                : []),
+              {
+                label: "Edit",
+                icon: <IconPencil size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  actions.onEdit(
+                    cardRef.current?.querySelector<HTMLButtonElement>(
+                      'button[aria-haspopup="menu"]',
+                    ) ?? null,
+                  ),
+              },
+              {
+                label: "Edit history…",
+                icon: <IconHistory size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  actions.onHistory(
+                    cardRef.current?.querySelector<HTMLButtonElement>(
+                      'button[aria-haspopup="menu"]',
+                    ) ?? null,
+                  ),
+              },
+              {
+                label: "Move to folder…",
+                icon: <IconFolder size={18} aria-hidden="true" />,
+                onSelect: actions.onMoveToFolder,
+              },
+              {
+                label: "Hidden Habits",
+                icon: <IconEyeOff size={18} aria-hidden="true" />,
+                onSelect: actions.onHide,
+              },
+              {
+                label: "Delete",
+                icon: <IconTrash size={18} aria-hidden="true" />,
+                danger: true,
+                onSelect: actions.onDelete,
+              },
+            ]}
+          />
+        )}
       </div>
       <div className={styles.cardBody}>
         <div>
@@ -778,9 +791,34 @@ function QuitCard({
           milestones={milestones}
         />
       </div>
-      {showStats && (
+      <ConfirmDialog
+        open={showStats}
+        wide
+        title={`Stats for ${quit.name}`}
+        onClose={() => setShowStats(false)}
+        actions={
+          <>
+            {actions && (
+              <button
+                type="button"
+                className={base.button}
+                disabled={pending}
+                onClick={() => {
+                  setShowStats(false);
+                  actions.onHistory(statsRef.current);
+                }}
+              >
+                <IconHistory size={16} aria-hidden="true" /> Edit history…
+              </button>
+            )}
+            <button className={base.button} onClick={() => setShowStats(false)}>
+              Close
+            </button>
+          </>
+        }
+      >
         <div className={styles.stats}>
-          <p style={{ margin: 0 }}>
+          <p>
             Best {plural(best, "day")} ·{" "}
             <NextMilestoneCountdown
               days={days}
@@ -793,67 +831,73 @@ function QuitCard({
             {plural(totals.successful, "successful day")} ·{" "}
             {plural(totals.slips, "slip day")}
           </p>
-          <button
-            type="button"
-            className={base.button}
-            style={{ marginTop: 8 }}
-            disabled={pending}
-            onClick={(event) => onHistory(event.currentTarget)}
-          >
-            <IconHistory size={16} aria-hidden="true" />
-            Edit history…
-          </button>
           <QuitActivityChart quit={quit} today={today} />
         </div>
-      )}
-      <div className={base.actions}>
-        {quit.mode === "checkin" &&
-          (todayState === "confirmed" ? (
-            <button
-              className={base.button}
-              disabled={pending}
-              onClick={() => void checkin(today, false)}
-            >
-              <IconCheck size={18} aria-hidden="true" />
-              Undo today’s check-in
-            </button>
-          ) : (
-            todayState === "pending" && (
-              <button
-                className={styles.checkin}
-                disabled={pending}
-                onClick={() => void checkin(today, true)}
-              >
-                <IconCheck size={18} aria-hidden="true" />I stayed on track
-                today
-              </button>
-            )
-          ))}
-        {quit.mode === "checkin" && yesterdayMissed && (
+      </ConfirmDialog>
+      {"onUnhide" in props ? (
+        <div className={base.actions}>
           <button
             className={base.button}
+            aria-label={`Unhide ${quit.name}`}
             disabled={pending}
-            onClick={() => void checkin(yesterday, true)}
+            onClick={props.onUnhide}
           >
-            Confirm yesterday too
+            Unhide
           </button>
-        )}
-        <button
-          className={base.button}
-          aria-haspopup={confirmRestart ? "dialog" : undefined}
-          disabled={pending}
-          onClick={onStartAgain}
-        >
-          <IconRefresh size={18} aria-hidden="true" />
-          Start again…
-        </button>
-      </div>
+        </div>
+      ) : (
+        actions && (
+          <div className={base.actions}>
+            {quit.mode === "checkin" &&
+              (todayState === "confirmed" ? (
+                <button
+                  className={base.button}
+                  disabled={pending}
+                  onClick={() => void checkin(today, false)}
+                >
+                  <IconCheck size={18} aria-hidden="true" />
+                  Undo today’s check-in
+                </button>
+              ) : (
+                todayState === "pending" && (
+                  <button
+                    className={styles.checkin}
+                    disabled={pending}
+                    onClick={() => void checkin(today, true)}
+                  >
+                    <IconCheck size={18} aria-hidden="true" />I stayed on track
+                    today
+                  </button>
+                )
+              ))}
+            {quit.mode === "checkin" && yesterdayMissed && (
+              <button
+                className={base.button}
+                disabled={pending}
+                onClick={() => void checkin(yesterday, true)}
+              >
+                Confirm yesterday too
+              </button>
+            )}
+            <button
+              className={base.button}
+              aria-haspopup={actions.confirmRestart ? "dialog" : undefined}
+              disabled={pending}
+              onClick={actions.onStartAgain}
+            >
+              <IconRefresh size={18} aria-hidden="true" />
+              Start again…
+            </button>
+          </div>
+        )
+      )}
     </article>
   );
 }
 
 /** The Quit tab: behaviors being quit, each with its own streak. */
 export function QuitTab({
+  initialSearch,
   data,
   today,
   clockOffset,
@@ -867,9 +911,12 @@ export function QuitTab({
   pending: boolean;
   perform: Perform;
   notify: Notify;
+  initialSearch: string;
 }) {
   const [editor, setEditor] = useState<"new" | Quit | null>(null);
   const [historyQuitId, setHistoryQuitId] = useState<string | null>(null);
+  const [search, setSearch] = useState(initialSearch);
+  const query = search.trim().toLowerCase();
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
   const [movingQuitId, setMovingQuitId] = useState<string | null>(null);
@@ -907,7 +954,9 @@ export function QuitTab({
     today,
     clockOffset,
   );
-  const quits = filterByFolder(allQuits, folderFilter, folders);
+  const quits = filterByFolder(allQuits, folderFilter, folders).filter((quit) =>
+    quit.name.toLowerCase().includes(query),
+  );
   const orderedIds = allQuits.map((quit) => quit.id);
   return (
     <section
@@ -1014,6 +1063,7 @@ export function QuitTab({
           />
         )}
       </ConfirmDialog>
+      <ListSearch items="quits" value={search} onChange={setSearch} />
       {quits.map((quit, index) => (
         <QuitCard
           key={quit.id}
@@ -1023,6 +1073,7 @@ export function QuitTab({
           pending={pending}
           perform={perform}
           onMove={
+            !query &&
             folderFilter === "all" &&
             quitSort.by === "custom" &&
             allQuits.length > 1
@@ -1076,7 +1127,9 @@ export function QuitTab({
         />
       ))}
       {!quits.length && !editor && allQuits.length > 0 && (
-        <p className={base.hint}>No quits in this folder.</p>
+        <p className={base.hint}>
+          {query ? "No matching quits." : "No quits in this folder."}
+        </p>
       )}
       {!allQuits.length && !editor && (
         <div className={base.empty}>
@@ -1303,8 +1356,8 @@ export function QuitTab({
         }
       >
         <p>
-          It leaves your Quit tab. Its history is kept, and you can restore it
-          from Settings.
+          Restore it in Settings within 30 days before its history is
+          permanently deleted.
         </p>
       </ConfirmDialog>
     </section>
@@ -1360,7 +1413,8 @@ export function DeletedQuits({
                 day: "numeric",
                 timeZone: "UTC",
               }).format(new Date(`${quit.deleted.at(-1)!.from}T12:00:00Z`))}
-              . Its history is kept.
+              . Permanently deletes on{" "}
+              {deletionExpiry(quit.deleted.at(-1)!.from)}.
             </p>
           </div>
           <div className={base.actions}>

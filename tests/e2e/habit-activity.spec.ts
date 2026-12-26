@@ -149,11 +149,12 @@ for (const width of [390, 1440]) {
           exact: true,
         })
         .click();
+      await trigger.click();
       await expect(history.getByRole("status")).toContainText(
         "3 / 4 pages, 75.00%",
       );
       await expect(history.locator("dl")).toContainText("45.00%");
-      await trigger.click();
+      await page.keyboard.press("Escape");
       await expect(history).toHaveCount(0);
       await expect(trigger).toHaveAttribute("aria-expanded", "false");
     });

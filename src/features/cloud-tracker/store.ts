@@ -8,7 +8,12 @@ import {
 } from "../local-tracker/model";
 import { STORAGE_KEY } from "../local-tracker/store";
 import type { CloudDocument, CloudMutation } from "./contracts";
-import { deviceStorageKey, readDevice, mutateDevice } from "./device";
+import {
+  deviceStorageKey,
+  readDevice,
+  mutateDevice,
+  refreshDevice,
+} from "./device";
 
 type Snapshot = {
   mode: "cloud" | "local";
@@ -165,9 +170,14 @@ async function request(mutation?: CloudMutation): Promise<CloudDocument> {
             )
           : save();
       }
+      const owner = result.localOwnerKey;
+      const load = () =>
+        refreshDevice(window.localStorage, owner, new Date(result.serverTime));
       return {
         ...result,
-        ...readDevice(window.localStorage, result.localOwnerKey),
+        ...(navigator.locks
+          ? await navigator.locks.request(deviceStorageKey(owner), load)
+          : load()),
       };
     } catch (cause) {
       const error =

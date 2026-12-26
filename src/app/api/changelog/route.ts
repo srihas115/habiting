@@ -37,7 +37,7 @@ export async function GET() {
     }
 
     const response = await fetch(
-      `https://api.github.com/repos/${REPO}/commits?sha=${branch}&per_page=20`,
+      `https://api.github.com/repos/${REPO}/commits?sha=${branch}&per_page=100`,
       {
         headers,
         next: { revalidate: 60 },

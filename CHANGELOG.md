@@ -4,6 +4,22 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Adjusted web dialog padding and PIN keypad spacing. Habit and quit labels sit closer to their fields, and milestone amounts and units share a row on phones.
+
+- Milestones now open like Presets in New quit and Edit quit. The collapsed section shows the selected count.
+
+- The changelog keeps the same height across pages and scrolls long lists inside the dialog.
+
+- Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically. Mobile PIN dots appear without a surrounding rectangle.
+
+- The web changelog opens without focusing search and shows one page per date. Search by keyword and use the arrows to navigate between matching dates.
+
+- Deleted habits and quits expire after 30 calendar days, including their history. Settings shows the deadline. Cleanup runs on tracker access and includes previously deleted items.
+
+- Added web search for Habits, Quits and Settings. Press / to focus the current search or ⌘K or Ctrl+K to search across tabs.
+- Moved habit and quit stats into dialogs and reused the regular card layouts for revealed items. Removed a duplicate calendar day dialog.
+- Separated the optional app and hidden-item PINs by default while preserving existing shared PINs.
+
 ### Fixed
 
 - Escape closes the nested habit icon picker without also closing its parent editor. Updated browser expectations for the existing landing/tracker routing and custom Tracking dropdown, and wait for the editor animation before checking contrast.

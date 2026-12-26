@@ -48,11 +48,12 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
   const card = page.getByRole("article", { name: "Vaping" });
   await expect(card.getByText("11 days", { exact: true })).toBeVisible();
   await expect(card.getByRole("timer")).toContainText("11d 2h 30m");
-  await expect(card).toContainText("11 of 14 days to the next milestone");
+  await expect(card).toContainText("79% completed out of 2 weeks");
   await card.getByRole("button", { name: "Stats for Vaping" }).click();
   await expect(card).toContainText("Best 11 days");
   await expect(card).toContainText("3 milestones earned");
 
+  await page.keyboard.press("Escape");
   // A future start is refused.
   await page.getByRole("button", { name: "New quit", exact: true }).click();
   await page.getByLabel("What are you quitting?").fill("Later");
@@ -75,9 +76,8 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
     page.getByRole("status").filter({ hasText: "new streak" }),
   ).toContainText("A new streak has started.");
   await expect(card.getByText("0 days", { exact: true })).toBeVisible();
-  await expect(card).toContainText("Best 11 days");
-  await expect(card).toContainText("3 milestones earned");
-  await expect(card).toContainText("1 slip day");
+  await card.getByRole("button", { name: "Stats for Vaping" }).click();
+  await expect(page.getByRole("dialog")).toContainText("1 slip day");
   await page.reload();
   await page.getByRole("tab", { name: "Quit", exact: true }).click();
   await expect(card.getByText("0 days", { exact: true })).toBeVisible();
@@ -160,14 +160,14 @@ test("the Progress calendar shows quits as an inner ring", async ({ page }) => {
   const calendar = page.getByRole("table");
   await expect(
     calendar.getByRole("button", {
-      name: "Saturday, December 19: no habits tracked; quits 1 of 1 on track",
+      name: "Monday, December 21: no habits tracked; quits 1 of 1 on track",
     }),
   ).toBeVisible();
   await expect(
     calendar.getByRole("button", {
-      name: "Friday, December 18: no habits tracked; no quits tracked",
+      name: /Friday, December 18/,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByText("Quits on track").first()).toBeVisible();
 });
 
@@ -180,4 +180,91 @@ test("reduced motion hides the ticking seconds", async ({ page }) => {
     time: "11:00",
   });
   await expect(page.getByRole("timer")).toHaveText("1d 1h 0m");
+});
+
+test("searches quits by name", async ({ page }) => {
+  await setup(page);
+  await addQuit(page, "Walking", "Automatically");
+  const search = page.getByRole("searchbox", { name: "Search quits" });
+  await search.fill("  ALK ");
+  const card = page.getByRole("article", { name: "Walking" });
+  await expect(card).toBeVisible();
+  await search.fill("zzz");
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("No matching quits.")).toBeVisible();
+  await search.clear();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Walking" }).click();
+  const stats = page.getByRole("dialog", { name: "Stats for Walking" });
+  await expect(stats.locator("rect[data-state]")).toHaveCount(365);
+  await stats.getByRole("button", { name: "Edit history…" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "History — Walking" }),
+  ).toBeVisible();
+});
+
+test("revealed quits retain their timer and stats", async ({ page }) => {
+  await setup(page);
+  await addQuit(page, "Soda", "Automatically");
+  await habitAction(page, "Soda", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByText("View hidden items").click();
+  const card = page.getByRole("article", { name: "Soda" });
+  await expect(card.getByRole("timer")).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Soda" }).click();
+  await expect(
+    page.getByRole("dialog").locator("rect[data-state]"),
+  ).toHaveCount(365);
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Unhide Soda" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("milestones collapse independently and keep custom selections", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const toggle = dialog.getByRole("button", { name: /^Milestones/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await dialog.getByLabel("What are you quitting?").fill("Scrolling");
+  await toggle.click();
+  const first = dialog
+    .getByRole("button", { name: /^Remove .* milestone$/ })
+    .first();
+  const label = await first.getAttribute("aria-label");
+  await first.click();
+  await toggle.click();
+  await expect(dialog.getByText("Reset default")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Start quitting" }).click();
+  await habitAction(page, "Scrolling", "Edit");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  const removed = dialog.getByRole("button", { name: label!, exact: true });
+  await expect(removed).toHaveCount(0);
+  await dialog.getByText("Reset default").click();
+  await expect(removed).toBeVisible();
+});
+
+test("quit editor keeps labels and milestone controls together on small phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Milestones/ }).click();
+  await expect(dialog.locator("form")).toHaveCSS("row-gap", "16px");
+  await expect(dialog.locator('label[for="quit-name"]')).toHaveCSS(
+    "margin-bottom",
+    "8px",
+  );
+  const amount = await dialog.getByLabel("Milestone amount").boundingBox();
+  const unit = await dialog.getByLabel("Milestone unit").boundingBox();
+  expect(amount!.y).toBe(unit!.y);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
 });

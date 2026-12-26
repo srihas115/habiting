@@ -97,7 +97,7 @@ const preferencesSchema = z.strictObject({
   moveCompletedToBottom: z.boolean().optional(),
   confirmQuitReset: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
-  hiddenPasswordHash: hiddenPasswordHashSchema.optional(),
+  hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -411,13 +411,44 @@ function restartToday(
   }
 }
 
+export const deletionExpiry = (from: string) => shiftDate(from, 30);
+
+/** Return the original document when no cleanup write is necessary. */
+export function purgeExpired(data: TrackerData, now: Date): TrackerData {
+  const today = localDateAt(now, data.timeZone);
+  const expired = new Set<string>();
+  for (const habit of data.habits) {
+    const current = settingsOn(habit, today);
+    if (
+      current &&
+      !current.active &&
+      current.until === null &&
+      deletionExpiry(current.from) <= today
+    )
+      expired.add(habit.id);
+  }
+  const quits = data.quits?.filter((quit) => {
+    const period = quit.deleted.at(-1);
+    return (
+      !period || period.until !== null || deletionExpiry(period.from) > today
+    );
+  });
+  if (!expired.size && quits?.length === data.quits?.length) return data;
+  return {
+    ...data,
+    habits: data.habits.filter((h) => !expired.has(h.id)),
+    progress: data.progress.filter((entry) => !expired.has(entry.habitId)),
+    ...(quits ? { quits } : {}),
+  };
+}
+
 /** Local commands use the confirmed zone and re-check the calendar day before every write. */
 export function applyCommand(
   source: TrackerData,
   command: TrackerCommand,
   context: Context,
 ): TrackerData {
-  const data = structuredClone(source);
+  const data = structuredClone(purgeExpired(source, context.now));
   const today = localDateAt(context.now, data.timeZone);
   if (command.expectedToday !== today)
     throw new TrackerError(
@@ -472,12 +503,21 @@ export function applyCommand(
         ? { hiddenPasswordHash: command.hiddenPasswordHash }
         : {}),
     };
+    // Older trackers used the app PIN for both locks. Preserve that credential
+    // on app PIN changes. Explicit null means hidden items have no PIN.
+    if (
+      command.pinHash !== undefined &&
+      nextPreferences.hiddenPasswordHash === undefined
+    )
+      nextPreferences.hiddenPasswordHash = data.preferences?.pinHash ?? null;
     if (command.pinHash === null) {
       delete nextPreferences.pinHash;
     }
     if (command.hiddenPasswordHash === null) {
-      delete nextPreferences.hiddenPasswordHash;
+      nextPreferences.hiddenPasswordHash = null;
     }
+    if (!nextPreferences.pinHash && nextPreferences.hiddenPasswordHash === null)
+      delete nextPreferences.hiddenPasswordHash;
     data.preferences = preferencesSchema.parse(nextPreferences);
     return validateTracker(data);
   }
