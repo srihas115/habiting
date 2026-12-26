@@ -1401,11 +1401,6 @@
 .pinKeys button:active {
   background: var(--border-strong);
 }
-.pinKeys small {
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 600;
-}
 .pinKeys button:nth-child(10) {
   grid-column: 2;
 }

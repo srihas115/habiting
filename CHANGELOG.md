@@ -4,7 +4,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
-- Set and confirm app and hidden-item PINs with a four-dot keypad or keyboard. Matching entries save automatically.
+- Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically.
 
 - The web changelog groups updates by date with up to five per page and controls for older and newer updates.
 

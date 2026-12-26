@@ -129,35 +129,17 @@ export function PinSetup({
           </span>
         )}
         <div className={styles.pinKeys}>
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map(
-            (digit, i) => (
-              <button
-                key={digit}
-                type="button"
-                disabled={busy}
-                aria-label={digit}
-                onClick={() => void enter(digits + digit)}
-              >
-                {digit}
-                <small aria-hidden="true">
-                  {
-                    [
-                      "",
-                      "ABC",
-                      "DEF",
-                      "GHI",
-                      "JKL",
-                      "MNO",
-                      "PQRS",
-                      "TUV",
-                      "WXYZ",
-                      "",
-                    ][i]
-                  }
-                </small>
-              </button>
-            ),
-          )}
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              disabled={busy}
+              aria-label={digit}
+              onClick={() => void enter(digits + digit)}
+            >
+              {digit}
+            </button>
+          ))}
           <button
             type="button"
             aria-label="Delete last digit"
