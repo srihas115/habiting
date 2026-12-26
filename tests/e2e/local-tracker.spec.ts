@@ -771,7 +771,7 @@ test("keyboard search covers all tabs without exposing hidden names", async ({
 
 test.describe("dated changelog", () => {
   test.use({ timezoneId: "America/Chicago" });
-  test("groups both fall-back hours, caps pages and reopens at newest", async ({
+  test("groups both fall-back hours on one date and filters by keyword", async ({
     page,
   }) => {
     await page.route("**/api/changelog", (route) =>
@@ -788,7 +788,7 @@ test.describe("dated changelog", () => {
             date,
             sha: "abc000" + i,
             url: "https://github.com/",
-            message: "Change " + i,
+            message: (i === 0 ? "Backup " : "Change ") + i,
           })),
         },
       }),
@@ -799,22 +799,30 @@ test.describe("dated changelog", () => {
     await open.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("November 1, 2026");
-    await expect(dialog.getByRole("listitem")).toHaveCount(5);
-    await expect(
-      dialog.getByRole("button", { name: "Newer updates" }),
-    ).toBeDisabled();
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
+    const newer = dialog.getByRole("button", { name: "Newer updates" });
+    await expect(newer).toBeDisabled();
     const height = await dialog.evaluate((el) => el.clientHeight);
     const older = dialog.getByRole("button", { name: "Older updates" });
     await older.click();
-    await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog).toContainText("October 31, 2026");
     await expect(dialog.getByRole("listitem")).toHaveCount(1);
     expect(await dialog.evaluate((el) => el.clientHeight)).toBe(height);
-    await older.click();
-    await expect(dialog).toContainText("October 31, 2026");
     await expect(older).toBeDisabled();
+    await newer.click();
+    const search = dialog.getByRole("searchbox");
+    await search.fill(" BACKup ");
+    await expect(dialog).toContainText("October 31, 2026");
+    await expect(newer).toBeDisabled();
+    await expect(older).toBeDisabled();
+    await search.fill("missing");
+    await expect(dialog.getByRole("status")).toHaveText("No matching changes.");
+    await search.clear();
+    await expect(dialog).toContainText("Date 1 of 2");
+    await older.click();
     await page.keyboard.press("Escape");
     await open.click();
-    await expect(dialog).toContainText("Page 1 of 3");
+    await expect(dialog).toContainText("November 1, 2026");
   });
   test("pages through the offline notes", async ({ page }) => {
     await page.route("**/api/changelog", (route) => route.abort());

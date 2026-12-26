@@ -8,7 +8,7 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 - Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically. Mobile PIN dots appear without a surrounding rectangle.
 
-- The web changelog groups updates by date with up to five per page and controls for older and newer updates.
+- The web changelog shows one page per date. Search by keyword and use the arrows to navigate between matching dates.
 
 - Deleted habits and quits expire after 30 calendar days, including their history. Settings shows the deadline. Cleanup runs on tracker access and includes previously deleted items.
 

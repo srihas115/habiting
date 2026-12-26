@@ -764,7 +764,7 @@ type RemoteCommit = {
   url: string;
 };
 
-function changelogPages(commits: RemoteCommit[] | null) {
+function changelogPages(commits: RemoteCommit[] | null, query: string) {
   const groups = new Map<string, RemoteCommit[]>();
   const formatter = new Intl.DateTimeFormat("en", { dateStyle: "long" });
   const timestamp = (commit: RemoteCommit) => Date.parse(commit.date) || 0;
@@ -787,9 +787,11 @@ function changelogPages(commits: RemoteCommit[] | null) {
     }
   }
   const pages = [];
-  for (const [date, items] of groups) {
-    for (let i = 0; i < items.length; i += 5)
-      pages.push({ date, items: items.slice(i, i + 5) });
+  for (const [date, changes] of groups) {
+    const items = changes.filter(({ message }) =>
+      message.toLowerCase().includes(query),
+    );
+    if (items.length) pages.push({ date, items });
   }
   return pages;
 }
@@ -800,10 +802,13 @@ function ChangelogSetting() {
   const [branch, setBranch] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const pages = changelogPages(commits);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const pages = useMemo(() => changelogPages(commits, query), [commits, query]);
   const index = Math.min(page, pages.length - 1);
   const current = pages[index];
   async function openChangelog() {
+    setSearch("");
     setPage(0);
     setOpen(true);
     setLoading(commits === null);
@@ -861,6 +866,18 @@ function ChangelogSetting() {
         }
       >
         <div className={styles.changeBody}>
+          <input
+            type="search"
+            className={styles.listSearch}
+            aria-label="Search changes"
+            placeholder="Search changes"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(0);
+            }}
+          />
+          {!loading && !current && <p role="status">No matching changes.</p>}
           {loading && <p className={styles.hint}>Loading latest updates…</p>}
           {!loading && current && (
             <>
@@ -877,7 +894,7 @@ function ChangelogSetting() {
                 <div aria-live="polite" aria-atomic="true">
                   <h3>{current.date}</h3>
                   <span className={styles.hint}>
-                    Page {index + 1} of {pages.length}
+                    Date {index + 1} of {pages.length}
                   </span>
                 </div>
                 <button
@@ -890,7 +907,7 @@ function ChangelogSetting() {
                   <IconChevronRight size={20} aria-hidden="true" />
                 </button>
               </div>
-              <ul key={index} className={styles.changeList}>
+              <ul key={current.date + query} className={styles.changeList}>
                 {current.items.map((commit) => (
                   <li key={commit.sha || commit.message}>
                     {commit.message}
