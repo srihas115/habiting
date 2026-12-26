@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added web search for Habits, Quits and Settings. Press / to focus the current search or ⌘K or Ctrl+K to search across tabs.
+- Moved habit and quit stats into dialogs and reused the regular card layouts for revealed items. Removed a duplicate calendar day dialog.
+- Separated the optional app and hidden-item PINs by default while preserving existing shared PINs.
+
 ### Fixed
 
 - Escape closes the nested habit icon picker without also closing its parent editor. Updated browser expectations for the existing landing/tracker routing and custom Tracking dropdown, and wait for the editor animation before checking contrast.

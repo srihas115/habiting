@@ -479,6 +479,7 @@
   display: block;
   margin-bottom: 4px;
 }
+.listSearch,
 .form input,
 .form select,
 .selectTrigger,
@@ -1298,4 +1299,20 @@
   .toast {
     animation: none;
   }
+}
+.searchResults {
+  display: grid;
+  max-height: 50dvh;
+  overflow-y: auto;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+.searchResults button {
+  justify-content: space-between;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.searchResults small {
+  color: var(--foreground-muted);
 }

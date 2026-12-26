@@ -30,7 +30,9 @@
 - **Daily Habits** — Track checkboxes and daily counters, organize with folders, customize icons (emoji, built-in icons, or uploads), and inspect 365-day activity heatmaps.
 - **Quit Tracking** — Live stopwatch timers, day counters, milestone progress rings with custom milestones, relapse history editing, and daily check-ins.
 - **Progress Calendar** — Monthly completion rings, day-by-day previews, and yearly account anniversary markers.
-- **Privacy & Security** — Google sign-in, optional 4-digit PIN lock, Hidden Habits protected by a separate password, and local JSON backup/restore.
+- **Privacy & Security** — Google sign-in, independent optional 4-digit PINs for the web app and hidden items, and local JSON backup/restore.
+
+On the web, press `/` to search Habits, Quits or Settings. Press `⌘K` on macOS or `Ctrl+K` on Windows to search across tabs. Use the arrow keys and Enter to choose a result. Hidden items stay out of search.
 
 ## Tech Stack
 

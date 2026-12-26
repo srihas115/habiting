@@ -675,12 +675,23 @@ describe("deleting all habits", () => {
       { now, id },
     );
     expect(data.preferences?.pinHash).toBe(sampleHash);
+    expect(data.preferences?.hiddenPasswordHash).toBeNull();
     data = applyCommand(
       data,
       { type: "preferences", pinHash: null, expectedToday: day },
       { now, id },
     );
     expect(data.preferences?.pinHash).toBeUndefined();
+  });
+
+  it("preserves the original shared PIN for hidden items when removing a legacy app lock", () => {
+    const pinHash = `${"1".repeat(16)}:${"2".repeat(64)}`;
+    const data = applyCommand(
+      { ...emptyTracker("America/Chicago", now), preferences: { pinHash } },
+      { type: "preferences", pinHash: null, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences).toEqual({ hiddenPasswordHash: pinHash });
   });
 
   it("stores confirmQuitReset preference", () => {

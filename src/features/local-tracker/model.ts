@@ -97,7 +97,7 @@ const preferencesSchema = z.strictObject({
   moveCompletedToBottom: z.boolean().optional(),
   confirmQuitReset: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
-  hiddenPasswordHash: hiddenPasswordHashSchema.optional(),
+  hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -472,12 +472,21 @@ export function applyCommand(
         ? { hiddenPasswordHash: command.hiddenPasswordHash }
         : {}),
     };
+    // Older trackers used the app PIN for both locks. Preserve that credential
+    // on app PIN changes. Explicit null means hidden items have no PIN.
+    if (
+      command.pinHash !== undefined &&
+      nextPreferences.hiddenPasswordHash === undefined
+    )
+      nextPreferences.hiddenPasswordHash = data.preferences?.pinHash ?? null;
     if (command.pinHash === null) {
       delete nextPreferences.pinHash;
     }
     if (command.hiddenPasswordHash === null) {
-      delete nextPreferences.hiddenPasswordHash;
+      nextPreferences.hiddenPasswordHash = null;
     }
+    if (!nextPreferences.pinHash && nextPreferences.hiddenPasswordHash === null)
+      delete nextPreferences.hiddenPasswordHash;
     data.preferences = preferencesSchema.parse(nextPreferences);
     return validateTracker(data);
   }

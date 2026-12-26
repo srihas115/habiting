@@ -527,9 +527,9 @@ test("the progress calendar shows a ring per day and opens a day", async ({
   ).toBeVisible();
   await expect(
     calendar.getByRole("button", {
-      name: "Sunday, December 20: no habits tracked",
+      name: /Sunday, December 20/,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     calendar.getByRole("button", { name: /^Today, Wednesday, December 23/ }),
   ).toHaveAttribute("aria-current", "date");
@@ -545,6 +545,7 @@ test("the progress calendar shows a ring per day and opens a day", async ({
   await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
 
   await calendar.getByRole("button", { name: /Monday, December 21/ }).click();
+  await page.getByRole("button", { name: "Open habits" }).click();
   await expect(
     page.getByRole("tab", { name: "Habits", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
@@ -639,8 +640,15 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
   await trigger.focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "Actions for Water" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Edit", "Delete"]);
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Edit",
+    "Move to folder…",
+    "Hidden Habits",
+    "Delete",
+  ]);
   await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -666,4 +674,96 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
       );
     });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("searches habits by name", async ({ page }) => {
+  await setup(page);
+  await add(page, "Walking");
+  const search = page.getByRole("searchbox", { name: "Search habits" });
+  await search.fill("  ALK ");
+  const card = page.getByRole("article", { name: "Walking" });
+  await expect(card).toBeVisible();
+  await search.fill("zzz");
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("No matching habits.")).toBeVisible();
+  await search.clear();
+  await expect(card).toBeVisible();
+});
+
+test("independent PINs protect hidden cards", async ({ page }) => {
+  await setup(page);
+  await add(page, "Private reading", 5);
+  await habitAction(page, "Private reading", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  const dialog = page.getByRole("dialog");
+  for (const [name, pin] of [
+    ["App PIN", "1234"],
+    ["Hidden items PIN", "5678"],
+  ]) {
+    await page
+      .getByRole("region", { name, exact: true })
+      .getByText("Set 4-digit PIN")
+      .click();
+    await dialog.getByLabel("4-digit PIN", { exact: true }).fill(pin);
+    await dialog.getByLabel("Confirm PIN").fill(pin);
+    await dialog.getByText("Save PIN").click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.getByText("Unlock Hidden Habits", { exact: true }).click();
+  await dialog.getByLabel("4-digit PIN").fill("1234");
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByLabel("4-digit PIN").fill("5678");
+  await dialog.getByRole("button", { name: "Unlock" }).click();
+  const card = page.getByRole("article", { name: "Private reading" });
+  await expect(card).toContainText("0 / 5 pages");
+  await card.getByRole("button", { name: "Increase Private reading" }).click();
+  await expect(card).toContainText("1 / 5 pages");
+  await page.getByText("Lock Hidden Habits", { exact: true }).click();
+  await expect(card).toHaveCount(0);
+});
+test("keyboard search covers all tabs without exposing hidden names", async ({
+  page,
+}) => {
+  await setup(page);
+  await add(page, "Private jogging");
+  await habitAction(page, "Private jogging", "Hidden Habits");
+  await add(page, "Read books");
+  await page.getByRole("heading", { name: "Habits", exact: true }).click();
+  await page.keyboard.press("/");
+  const local = page.getByRole("searchbox", { name: "Search habits" });
+  await expect(local).toBeFocused();
+  await page.keyboard.type("read/");
+  await expect(local).toHaveValue("read/");
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Search all" });
+  const global = dialog.getByRole("searchbox");
+  await expect(global).toBeFocused();
+  await global.fill("jogging");
+  await expect(dialog).toContainText("No matches");
+  await global.fill("appearance");
+  await global.press("ArrowDown");
+  await expect(
+    dialog.getByRole("button", { name: /Appearance/ }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("heading", { name: "Settings" }).click();
+  await page.keyboard.press("/");
+  const settings = page.getByRole("searchbox", { name: "Search settings" });
+  await expect(settings).toBeFocused();
+  await settings.fill("timezone");
+  await expect(page.getByRole("heading", { name: "Timezone" })).toBeVisible();
+  await page.keyboard.press("Meta+k");
+  await global.fill("read books");
+  await global.press("Enter");
+  await expect(local).toHaveValue("Read books");
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await page.keyboard.press("/");
+  await expect(
+    page.getByRole("searchbox", { name: "Search quits" }),
+  ).toBeFocused();
 });
