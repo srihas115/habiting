@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../local-tracker/confirm-dialog";
 import { dayView, type TrackerData } from "../local-tracker/model";
 import { quitDayState } from "../quit/model";
 import {
+  firstHabitOrQuitDate,
   firstMonth,
   monthDays,
   monthOf,
@@ -47,7 +48,7 @@ const longDay = (date: string) =>
 const isLeapYear = (year: number) =>
   (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
-/** Returns 0 for account creation day, 1+ for each yearly anniversary, or null. */
+/** Returns 0 for the first habit/quit day, 1+ for each yearly anniversary, or null. */
 export function accountBirthdayYear(
   date: string,
   startDate: string | null,
@@ -77,9 +78,9 @@ function describeDay(
 ) {
   const prefix =
     birthdayYear === 0
-      ? "Account birthday, "
+      ? "First habit or quit, "
       : birthdayYear && birthdayYear >= 1
-        ? `Happy ${birthdayYear}-year account birthday! `
+        ? `Happy ${birthdayYear}-year tracking birthday! `
         : "";
   const name = `${prefix}${day.date === today ? "Today, " : ""}${longDay(day.date)}`;
   const habits =
@@ -180,10 +181,20 @@ export function MonthRings({
 }) {
   const current = monthOf(today);
   const earliest = firstMonth(data, since, today);
-  const startDate = since
+  const parsedSince = since
     ? since.includes("T")
       ? localDateAt(new Date(since), data.timeZone)
       : since
+    : null;
+  const birthdayStart = firstHabitOrQuitDate(data);
+  const quitStarts = (data.quits ?? []).map((quit) => quit.start.date);
+  const visibleCandidates = [
+    ...(parsedSince ? [parsedSince] : []),
+    ...(birthdayStart ? [birthdayStart] : []),
+    ...quitStarts,
+  ];
+  const startDate = visibleCandidates.length
+    ? visibleCandidates.reduce((a, b) => (b < a ? b : a))
     : null;
   const [month, setMonth] = useState(current);
   const [previewDate, setPreviewDate] = useState<string | null>(null);
@@ -235,7 +246,7 @@ export function MonthRings({
                 if (!date || !day) return <td key={column} />;
                 const number = String(Number(date.slice(8)));
                 const beforeAccount = startDate !== null && date < startDate;
-                const birthdayYear = accountBirthdayYear(date, startDate);
+                const birthdayYear = accountBirthdayYear(date, birthdayStart);
                 const isBirthday = birthdayYear !== null;
                 return (
                   <td key={date}>
@@ -342,7 +353,7 @@ export function MonthRings({
         const wentWellCount = completedHabits.length + onTrackQuits.length;
         const didntGoWellCount =
           incompleteHabits.length + relapsedQuits.length + missedQuits.length;
-        const previewBirthday = accountBirthdayYear(previewDate, startDate);
+        const previewBirthday = accountBirthdayYear(previewDate, birthdayStart);
         return (
           <ConfirmDialog
             open={true}
@@ -406,8 +417,8 @@ export function MonthRings({
                 }}
               >
                 {previewBirthday === 0
-                  ? "Account birthday — the day you started!"
-                  : `Happy ${previewBirthday}-year account birthday!`}
+                  ? "Tracking birthday — your first habit or quit!"
+                  : `Happy ${previewBirthday}-year tracking birthday!`}
               </p>
             )}
             {wentWellCount === 0 && didntGoWellCount === 0 ? (

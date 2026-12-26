@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyCommand, emptyTracker } from "../local-tracker/model";
 import {
+  firstHabitOrQuitDate,
   firstMonth,
   monthDays,
   monthSummary,
@@ -80,5 +81,81 @@ describe("month calendar", () => {
     expect(summary.perfect).toBe(0);
     expect(firstMonth(data, "2026-11-30", "2026-12-23")).toBe("2026-11");
     expect(firstMonth(data, null, "2026-12-23")).toBe("2026-12");
+  });
+
+  it("derives the birthday date from the earliest real action across habits and quits", () => {
+    const setupNow = new Date("2026-12-26T18:00:00Z");
+    let data = emptyTracker("America/Chicago", setupNow);
+    expect(firstHabitOrQuitDate(data)).toBeNull();
+
+    // Writing down a habit without checking it does not trigger a birthday.
+    data = applyCommand(
+      data,
+      {
+        type: "add",
+        expectedToday: "2026-12-26",
+        input: { name: "Water", trackingType: "boolean", target: 1, unit: "" },
+      },
+      { now: setupNow, id },
+    );
+    const habitId = data.habits[0].id;
+    expect(firstHabitOrQuitDate(data)).toBeNull();
+
+    // Checking by accident sets the birthday; unchecking clears it again.
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        expectedToday: "2026-12-26",
+        habitId,
+        date: "2026-12-26",
+        checked: true,
+        expectedVersion: 0,
+      },
+      { now: setupNow, id },
+    );
+    expect(firstHabitOrQuitDate(data)).toBe("2026-12-26");
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        expectedToday: "2026-12-26",
+        habitId,
+        date: "2026-12-26",
+        checked: false,
+        expectedVersion: 1,
+      },
+      { now: setupNow, id },
+    );
+    expect(firstHabitOrQuitDate(data)).toBeNull();
+
+    // A later automatic quit takes priority over the still-unstarted habit.
+    const later = new Date("2026-12-29T18:00:00Z");
+    data = applyCommand(
+      data,
+      {
+        type: "quitAdd",
+        expectedToday: "2026-12-29",
+        mode: "automatic",
+        input: { name: "Sugar" },
+      },
+      { now: later, id },
+    );
+    expect(firstHabitOrQuitDate(data)).toBe("2026-12-29");
+
+    // A backdated quit moves the birthday earlier and unlocks paging to its month.
+    data = applyCommand(
+      data,
+      {
+        type: "quitAdd",
+        expectedToday: "2026-12-29",
+        mode: "automatic",
+        startedAt: "2026-11-15T18:00:00.000Z",
+        input: { name: "Soda" },
+      },
+      { now: later, id },
+    );
+    expect(firstHabitOrQuitDate(data)).toBe("2026-11-15");
+    expect(firstMonth(data, "2026-12-26", "2026-12-29")).toBe("2026-11");
   });
 });

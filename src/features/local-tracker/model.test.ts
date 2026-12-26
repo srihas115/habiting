@@ -58,8 +58,22 @@ describe("local tracking commands", () => {
     expect(data.progress).toEqual([]);
     expect(dayView(data, day).score).toBeNull();
     const next = add(data);
-    expect(dayView(next, day).score).toBe(0);
+    // Unstarted habit stays visible in the list but out of the score until first log.
+    expect(dayView(next, day).rows).toHaveLength(1);
+    expect(dayView(next, day).rows[0]!.startedDate).toBeNull();
+    expect(dayView(next, day).score).toBeNull();
     expect(dayView(next, "2026-12-20").score).toBeNull();
+    const started = increment(next, next.habits[0].id, 1);
+    expect(dayView(started, day).score).toBe(10);
+    // Decrementing back to 0 un-starts the habit again.
+    const undone = command(started, {
+      type: "delta",
+      habitId: next.habits[0].id,
+      date: day,
+      delta: -1,
+    });
+    expect(dayView(undone, day).score).toBeNull();
+    expect(dayView(undone, day).rows[0]!.startedDate).toBeNull();
     expect(data.habits).toHaveLength(0);
   });
   it("matches the 64.1667 to 66.6667 proportional scoring regression", () => {
@@ -70,11 +84,30 @@ describe("local tracking commands", () => {
       trackingType: "boolean",
       unit: "",
     });
-    data = add(data, {
-      ...input("Pause", 1),
-      trackingType: "boolean",
-      unit: "",
-    });
+    // Start Pause on an earlier day so all four habits are eligible for the
+    // classic [2/3, 9/10, 1, 0] regression check on `day`.
+    const earlierNow = new Date("2026-12-20T18:00:00Z");
+    data = applyCommand(
+      data,
+      {
+        type: "add",
+        expectedToday: "2026-12-20",
+        input: { ...input("Pause", 1), trackingType: "boolean", unit: "" },
+      },
+      { now: earlierNow, id },
+    );
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId: data.habits[3].id,
+        date: "2026-12-20",
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: "2026-12-20",
+      },
+      { now: earlierNow, id },
+    );
     data = increment(data, data.habits[0].id, 2);
     data = increment(data, data.habits[1].id, 9);
     data = applyCommand(
@@ -179,6 +212,7 @@ describe("local tracking commands", () => {
   it("preserves archive gaps and opens restore intervals tomorrow", () => {
     let data = add();
     const habitId = data.habits[0].id;
+    data = increment(data, habitId, 1);
     data = applyCommand(
       data,
       { type: "active", habitId, active: false, expectedToday: day },

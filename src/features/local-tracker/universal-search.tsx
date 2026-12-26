@@ -1,5 +1,7 @@
+import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
+import { ShortcutCombo, useIsMac } from "./keyboard-shortcuts";
 import { dayView, type TrackerData } from "./model";
 import { isQuitDeleted } from "../quit/model";
 import styles from "./tracker.module.css";
@@ -11,10 +13,11 @@ export const settingsIndex = {
   deletion: "When I delete a habit|timing tomorrow",
   habits: "Habits|move completed to bottom",
   quit: "Quit|ask before resetting streak confirmation",
+  shortcuts: "Keyboard shortcuts|hotkeys keybindings keystrokes ctrl cmd slash",
   appPin: "App PIN|lock",
   hiddenPin: "Hidden items PIN|lock",
   hidden: "Hidden Habits|and quits unlock unhide",
-  changelog: "Changelog|updates",
+  changelog: "Changelog|updates what's new release notes",
   deleted: "Deleted habits|restore",
   deletedQuits: "Deleted quits|restore",
   backups: "Backup & restore|import export JSON download",
@@ -45,6 +48,7 @@ export function UniversalSearch({
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const isMac = useIsMac();
   function close() {
     setOpen(false);
     setText("");
@@ -119,12 +123,17 @@ export function UniversalSearch({
   return (
     <>
       <button
-        className={styles.button}
+        type="button"
+        className={`${styles.button} ${styles.searchTrigger}`}
         aria-keyshortcuts="Meta+k Control+k"
         title="Search all (⌘K / Ctrl+K)"
         onClick={() => setOpen(true)}
       >
-        Search all
+        <span className={styles.searchTriggerLabel}>
+          <IconSearch size={16} stroke={1.75} aria-hidden="true" />
+          <span>Search all</span>
+        </span>
+        <ShortcutCombo keys={[isMac ? "⌘" : "Ctrl", "K"]} />
       </button>
       <ConfirmDialog
         open={open}

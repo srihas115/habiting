@@ -296,7 +296,54 @@ function QuitForm({
   const [customUnit, setCustomUnit] = useState<
     "hours" | "days" | "weeks" | "months" | "years"
   >("days");
+  const reducedMotion = useReducedMotion();
   const [milestonesOpen, setMilestonesOpen] = useState(false);
+  const [milestonesRendered, setMilestonesRendered] = useState(false);
+  const [milestonesExpanded, setMilestonesExpanded] = useState(false);
+  const milestonesTimer = useRef<number | null>(null);
+  const milestonesFrame = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (milestonesTimer.current !== null)
+        window.clearTimeout(milestonesTimer.current);
+      if (milestonesFrame.current !== null)
+        window.cancelAnimationFrame(milestonesFrame.current);
+    },
+    [],
+  );
+  function toggleMilestones() {
+    if (milestonesTimer.current !== null) {
+      window.clearTimeout(milestonesTimer.current);
+      milestonesTimer.current = null;
+    }
+    if (milestonesFrame.current !== null) {
+      window.cancelAnimationFrame(milestonesFrame.current);
+      milestonesFrame.current = null;
+    }
+    const next = !milestonesOpen;
+    setMilestonesOpen(next);
+    if (next) {
+      setMilestonesRendered(true);
+      if (reducedMotion) {
+        setMilestonesExpanded(true);
+      } else {
+        milestonesFrame.current = window.requestAnimationFrame(() => {
+          milestonesFrame.current = null;
+          setMilestonesExpanded(true);
+        });
+      }
+    } else {
+      setMilestonesExpanded(false);
+      if (reducedMotion) {
+        setMilestonesRendered(false);
+      } else {
+        milestonesTimer.current = window.setTimeout(() => {
+          milestonesTimer.current = null;
+          setMilestonesRendered(false);
+        }, 200);
+      }
+    }
+  }
   const [presetsOpen, setPresetsOpen] = useState(false);
   const selectedPreset =
     quitPresets.find((preset) => name === preset.name && icon === preset.icon)
@@ -532,7 +579,7 @@ function QuitForm({
           className={styles.presetToggle}
           aria-expanded={milestonesOpen}
           aria-controls={`${formId}-milestones`}
-          onClick={() => setMilestonesOpen((open) => !open)}
+          onClick={toggleMilestones}
         >
           <span className={styles.presetTitle}>
             <span>Milestones</span>
@@ -544,82 +591,94 @@ function QuitForm({
             <IconChevronDown size={16} stroke={1.75} />
           </span>
         </button>
-        {milestonesOpen && (
-          <div id={`${formId}-milestones`} className={styles.presetBody}>
-            <button
-              type="button"
-              className={base.button}
-              onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
-            >
-              Reset default
-            </button>
-            <div className={styles.milestoneList}>
-              {milestones.map((hours) => (
-                <span key={hours} className={styles.milestoneChip}>
-                  {formatMilestoneShort(hours)}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
-                    onClick={() =>
-                      setMilestones((prev) =>
-                        prev.filter((item) => item !== hours),
+        {milestonesRendered && (
+          <div
+            id={`${formId}-milestones`}
+            className={`${styles.accordionPanel}${milestonesExpanded ? ` ${styles.accordionPanelOpen}` : ""}`}
+            aria-hidden={!milestonesOpen}
+          >
+            <div className={styles.accordionInner}>
+              <div className={styles.presetBody}>
+                <div className={styles.milestoneList}>
+                  {milestones.map((hours) => (
+                    <span key={hours} className={styles.milestoneChip}>
+                      {formatMilestoneShort(hours)}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
+                        onClick={() =>
+                          setMilestones((prev) =>
+                            prev.filter((item) => item !== hours),
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className={styles.milestoneControls}>
+                  <input
+                    aria-label="Milestone amount"
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={customAmount}
+                    onChange={(event) => setCustomAmount(event.target.value)}
+                  />
+                  <select
+                    aria-label="Milestone unit"
+                    value={customUnit}
+                    onChange={(event) =>
+                      setCustomUnit(
+                        event.target.value as
+                          "hours" | "days" | "weeks" | "months" | "years",
                       )
                     }
                   >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-            <div className={styles.milestoneControls}>
-              <input
-                aria-label="Milestone amount"
-                type="number"
-                min={1}
-                max={1000}
-                value={customAmount}
-                onChange={(event) => setCustomAmount(event.target.value)}
-              />
-              <select
-                aria-label="Milestone unit"
-                value={customUnit}
-                onChange={(event) =>
-                  setCustomUnit(
-                    event.target.value as
-                      "hours" | "days" | "weeks" | "months" | "years",
-                  )
-                }
-              >
-                <option value="hours">hours</option>
-                <option value="days">days</option>
-                <option value="weeks">weeks</option>
-                <option value="months">months</option>
-                <option value="years">years</option>
-              </select>
-              <button
-                type="button"
-                className={base.button}
-                onClick={() => {
-                  const amount = Number(customAmount);
-                  if (!Number.isFinite(amount) || amount <= 0) return;
-                  const multiplier =
-                    customUnit === "hours"
-                      ? 1
-                      : customUnit === "days"
-                        ? 24
-                        : customUnit === "weeks"
-                          ? 24 * 7
-                          : customUnit === "months"
-                            ? 24 * 30
-                            : 24 * 365;
-                  const hours = Math.min(876_000, amount * multiplier);
-                  setMilestones((prev) =>
-                    [...new Set([...prev, hours])].sort((a, b) => a - b),
-                  );
-                }}
-              >
-                Add
-              </button>
+                    <option value="hours">hours</option>
+                    <option value="days">days</option>
+                    <option value="weeks">weeks</option>
+                    <option value="months">months</option>
+                    <option value="years">years</option>
+                  </select>
+                  <div className={styles.milestoneActions}>
+                    <button
+                      type="button"
+                      className={base.button}
+                      onClick={() => {
+                        const amount = Number(customAmount);
+                        if (!Number.isFinite(amount) || amount <= 0) return;
+                        const multiplier =
+                          customUnit === "hours"
+                            ? 1
+                            : customUnit === "days"
+                              ? 24
+                              : customUnit === "weeks"
+                                ? 24 * 7
+                                : customUnit === "months"
+                                  ? 24 * 30
+                                  : 24 * 365;
+                        const hours = Math.min(876_000, amount * multiplier);
+                        setMilestones((prev) =>
+                          [...new Set([...prev, hours])].sort((a, b) => a - b),
+                        );
+                      }}
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      className={base.button}
+                      onClick={() =>
+                        setMilestones([...DEFAULT_MILESTONE_HOURS])
+                      }
+                    >
+                      Reset default
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -658,6 +717,31 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
   const statsRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [showStats, setShowStats] = useState(false);
+  const [pop, setPop] = useState(false);
+  const popTimer = useRef<number | null>(null);
+  const popFrame = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (popTimer.current !== null) window.clearTimeout(popTimer.current);
+      if (popFrame.current !== null)
+        window.cancelAnimationFrame(popFrame.current);
+    };
+  }, []);
+  const triggerPop = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popTimer.current !== null) window.clearTimeout(popTimer.current);
+    if (popFrame.current !== null)
+      window.cancelAnimationFrame(popFrame.current);
+    setPop(false);
+    popFrame.current = window.requestAnimationFrame(() => {
+      popFrame.current = null;
+      setPop(true);
+      popTimer.current = window.setTimeout(() => {
+        popTimer.current = null;
+        setPop(false);
+      }, 300);
+    });
+  };
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
   const milestones = milestoneHoursFor(quit);
@@ -675,7 +759,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
       expectedToday: today,
     });
   return (
-    <article ref={cardRef} className={styles.card} aria-label={quit.name}>
+    <article
+      ref={cardRef}
+      className={`${styles.card}${quit.mode === "checkin" && todayState === "confirmed" ? ` ${styles.cardCheckedIn}` : ""}`}
+      aria-label={quit.name}
+    >
       <div className={styles.cardHead}>
         <h2>
           {quit.icon && (
@@ -773,7 +861,7 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
             </>
           ) : (
             <>
-              <p className={styles.days}>
+              <p className={`${styles.days}${pop ? " pop" : ""}`}>
                 {days} <span>{days === 1 ? "day" : "days"}</span>
               </p>
               <p className={styles.timer}>
@@ -865,7 +953,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
                   <button
                     className={styles.checkin}
                     disabled={pending}
-                    onClick={() => void checkin(today, true)}
+                    onClick={() => {
+                      void checkin(today, true)?.then((ok) => {
+                        if (ok) triggerPop();
+                      });
+                    }}
                   >
                     <IconCheck size={18} aria-hidden="true" />I stayed on track
                     today
@@ -876,7 +968,11 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
               <button
                 className={base.button}
                 disabled={pending}
-                onClick={() => void checkin(yesterday, true)}
+                onClick={() => {
+                  void checkin(yesterday, true)?.then((ok) => {
+                    if (ok) triggerPop();
+                  });
+                }}
               >
                 Confirm yesterday too
               </button>
@@ -1136,7 +1232,7 @@ export function QuitTab({
       role="tabpanel"
       id="panel-quit"
       aria-labelledby="tab-quit"
-      className={base.stack}
+      className={`${base.stack} page-fade`}
     >
       <div className={base.titleRow}>
         <h1>Quits</h1>

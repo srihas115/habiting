@@ -131,6 +131,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   const deleted = page.getByRole("region", { name: "Deleted quits" });
   await deleted.getByRole("button", { name: "Restore Gaming" }).click();
   await expect(deleted).toHaveCount(0);
@@ -138,6 +142,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await deleted.getByRole("button", { name: "Delete Gaming forever" }).click();
   await page
     .getByRole("dialog", { name: "Delete “Gaming” forever?" })
@@ -160,7 +168,17 @@ test("the Progress calendar shows quits as an inner ring", async ({ page }) => {
   const calendar = page.getByRole("table");
   await expect(
     calendar.getByRole("button", {
-      name: "Monday, December 21: no habits tracked; quits 1 of 1 on track",
+      name: "First habit or quit, Saturday, December 19: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Sunday, December 20: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Today, Monday, December 21: no habits tracked; quits 1 of 1 on track",
     }),
   ).toBeVisible();
   await expect(
@@ -208,6 +226,10 @@ test("revealed quits retain their timer and stats", async ({ page }) => {
   await addQuit(page, "Soda", "Automatically");
   await habitAction(page, "Soda", "Hidden Habits");
   await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
   await page.getByText("View hidden items").click();
   const card = page.getByRole("article", { name: "Soda" });
   await expect(card.getByRole("timer")).toBeVisible();
@@ -264,6 +286,14 @@ test("quit editor keeps labels and milestone controls together on small phones",
   const amount = await dialog.getByLabel("Milestone amount").boundingBox();
   const unit = await dialog.getByLabel("Milestone unit").boundingBox();
   expect(amount!.y).toBe(unit!.y);
+  const addBtn = await dialog
+    .getByRole("button", { name: "Add", exact: true })
+    .boundingBox();
+  const resetBtn = await dialog
+    .getByRole("button", { name: "Reset default", exact: true })
+    .boundingBox();
+  expect(addBtn!.y).toBe(resetBtn!.y);
+  expect(addBtn!.x).toBeLessThan(resetBtn!.x);
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
@@ -283,11 +313,25 @@ test("backdated relapse uses tracker time and survives reload", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "Now" })).toBeChecked();
   await dialog.getByRole("radio", { name: "Earlier" }).check();
-  await dialog.getByLabel("Relapse time").fill("23:30");
+  const dateInput = dialog.getByLabel("Relapse date");
+  const timeInput = dialog.getByLabel("Relapse time");
+  const dialogBox = (await dialog.boundingBox())!;
+  const dateBox = (await dateInput.boundingBox())!;
+  const timeBox = (await timeInput.boundingBox())!;
+  expect(dateBox.x).toBeGreaterThanOrEqual(dialogBox.x + 16);
+  expect(timeBox.x - (dateBox.x + dateBox.width)).toBeCloseTo(12, 0);
+  expect(timeBox.x + timeBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width - 16,
+  );
+  expect(Math.abs(dateBox.height - timeBox.height)).toBeLessThanOrEqual(1);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await timeInput.fill("23:30");
   const save = dialog.getByRole("button", { name: /i relapsed/ });
   await save.click();
   await expect(dialog.getByRole("alert")).toContainText("future");
-  await dialog.getByLabel("Relapse date").fill("2026-12-20");
+  await dateInput.fill("2026-12-20");
   await save.click();
   await expect(page.getByRole("timer")).toContainText("12h 30m");
   await page.reload();

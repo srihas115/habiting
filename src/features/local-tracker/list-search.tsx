@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { Keycap } from "./keyboard-shortcuts";
 import styles from "./tracker.module.css";
 
 export function ListSearch({
@@ -10,16 +12,32 @@ export function ListSearch({
   onChange: (value: string) => void;
 }) {
   const label = `Search ${items}`;
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <input
-      className={styles.listSearch}
-      type="search"
-      aria-keyshortcuts="/"
-      title="Press / to search"
-      aria-label={label}
-      placeholder={label}
-      value={value}
-      onChange={(event) => onChange(event.currentTarget.value)}
-    />
+    <div className={styles.searchField}>
+      <input
+        ref={inputRef}
+        className={`${styles.listSearch} ${styles.listSearchWithHint}`}
+        type="search"
+        aria-keyshortcuts="/"
+        title="Press / to search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+      {!value && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          title="Press / to search"
+          className={styles.searchKey}
+          onClick={() => inputRef.current?.focus()}
+        >
+          <Keycap>/</Keycap>
+        </button>
+      )}
+    </div>
   );
 }

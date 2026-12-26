@@ -79,6 +79,17 @@
     width: 100%;
   }
 }
+@media (max-height: 500px) {
+  .content {
+    padding: var(--space-3) var(--space-4);
+  }
+  .content h2 {
+    margin-bottom: var(--space-2);
+  }
+  .actions {
+    margin-top: var(--space-2);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .dialog[open] {
     animation: none;

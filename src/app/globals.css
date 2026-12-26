@@ -73,6 +73,10 @@
   /* Motion */
   --duration-fast: 160ms;
   --duration-normal: 200ms;
+  --duration-fade: 250ms;
+  --duration-pop: 300ms;
+  --duration-wash: 400ms;
+  --duration-press: 100ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-theme="dark"] {
@@ -174,7 +178,16 @@ summary:focus-visible {
     transition:
       background-color var(--duration-fast) var(--ease-out),
       border-color var(--duration-fast) var(--ease-out),
-      color var(--duration-fast) var(--ease-out);
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) ease;
+  }
+  .btn:active:not(:disabled),
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-danger:active:not(:disabled),
+  .btn-danger-outline:active:not(:disabled),
+  .btn-icon:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn:hover:not(:disabled),
   .btn-secondary:hover:not(:disabled),
@@ -484,7 +497,12 @@ h1 span {
   border: 0;
   border-radius: 8px;
   margin-top: var(--space-8);
-  transition: background 0.18s;
+  transition:
+    background 0.18s,
+    transform var(--duration-press) ease;
+}
+.primary-link:active {
+  transform: scale(0.97);
 }
 .primary-link:hover {
   background: var(--primary-hover);
@@ -511,6 +529,12 @@ h1 span {
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.secondary-link:active {
+  transform: scale(0.97);
 }
 .secondary-link:hover {
   background: var(--surface-muted);
@@ -971,6 +995,34 @@ h3 {
     width: 76px;
     height: 76px;
   }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.15) translateY(-6px);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+.page-fade {
+  animation: fadeIn var(--duration-fade) ease;
+}
+.pop {
+  animation: pop var(--duration-pop) ease;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
