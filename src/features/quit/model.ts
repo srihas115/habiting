@@ -194,6 +194,17 @@ const previousDay = (day: string) => {
   return value.toISOString().slice(0, 10);
 };
 
+export function relapseError(quit: Quit, at: Date, date: string, now: Date) {
+  if (at > now) return "Choose a time that isn’t in the future.";
+  if (
+    at.getTime() < Date.parse(runStart(quit).at) ||
+    date < runStart(quit).date
+  )
+    return "Choose a time within the current streak.";
+  if (deletedOn(quit, date)) return "This quit was deleted on that date.";
+  return null;
+}
+
 export const runStart = (quit: Quit) => quit.resets.at(-1) ?? quit.start;
 
 /** Current streak in days. */

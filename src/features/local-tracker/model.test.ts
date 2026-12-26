@@ -806,6 +806,23 @@ describe("quit commands", () => {
       ),
     ).toThrow();
   });
+  it("dates earlier slips in the account zone and protects the current run", () => {
+    let data = run(emptyTracker("America/Chicago", now), {
+      type: "quitAdd",
+      input: { name: "Test" },
+      mode: "automatic",
+      startedAt: "2026-12-01T12:00:00Z",
+    });
+    const quitId = data.quits![0].id;
+    const reset = (at: string) => run(data, { type: "quitReset", quitId, at });
+    expect(() => reset("2026-12-22T00:00:00Z")).toThrow("future");
+    expect(() => reset("2026-11-30T00:00:00Z")).toThrow("current streak");
+    data = reset("2026-12-21T05:30:00Z");
+    expect(data.quits![0].resets).toEqual([
+      { at: "2026-12-21T05:30:00.000Z", date: "2026-12-20" },
+    ]);
+    expect(() => reset("2026-12-21T05:00:00Z")).toThrow("current streak");
+  });
   it("adds automatic and check-in quits, with an optional past start", () => {
     let data = emptyTracker("America/Chicago", now);
     data = run(data, {

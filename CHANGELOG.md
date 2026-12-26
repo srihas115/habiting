@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Log a quit relapse now or choose an earlier date and time within the current streak. The timer and history use the selected time.
+
 - Adjusted web dialog padding and PIN keypad spacing. Habit and quit labels sit closer to their fields, and milestone amounts and units share a row on phones.
 
 - Milestones now open like Presets in New quit and Edit quit. The collapsed section shows the selected count.

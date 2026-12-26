@@ -121,7 +121,12 @@ export const commandSchema = z.discriminatedUnion("type", [
     quitId: z.uuid(),
     input: quitInputSchema,
   }),
-  z.strictObject({ ...dated, type: z.literal("quitReset"), quitId: z.uuid() }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitReset"),
+    quitId: z.uuid(),
+    at: z.iso.datetime().optional(),
+  }),
   z.strictObject({
     ...dated,
     type: z.literal("quitUndoReset"),

@@ -70,6 +70,7 @@ import {
   quitInputSchema,
   quitTotals,
   runStart,
+  relapseError,
   type Quit,
   type QuitInput,
   type QuitMode,
@@ -641,6 +642,7 @@ type QuitActions = {
   onDelete: () => void;
   onHide: () => void;
   onStartAgain: () => void;
+  onEarlier: () => void;
   confirmRestart: boolean;
   onMove?: (direction: "up" | "down") => void;
   canMoveUp?: boolean;
@@ -886,12 +888,165 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
               onClick={actions.onStartAgain}
             >
               <IconRefresh size={18} aria-hidden="true" />
-              Start again…
+              {actions.confirmRestart ? "Start again…" : "Start again now"}
             </button>
+            {!actions.confirmRestart && (
+              <button
+                className={base.button}
+                aria-haspopup="dialog"
+                disabled={pending}
+                onClick={actions.onEarlier}
+              >
+                Earlier…
+              </button>
+            )}
           </div>
         )
       )}
     </article>
+  );
+}
+
+function RestartDialog({
+  quit,
+  today,
+  timeZone,
+  clockOffset,
+  pending,
+  onClose,
+  onSave,
+  initialEarlier,
+}: {
+  quit: Quit;
+  today: string;
+  timeZone: string;
+  clockOffset: number;
+  pending: boolean;
+  onClose: () => void;
+  onSave: (at?: string) => void;
+  initialEarlier: boolean;
+}) {
+  const [earlier, setEarlier] = useState(initialEarlier);
+  const [date, setDate] = useState(today);
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const [time, setTime] = useState(() =>
+    format.format(new Date(Date.now() + clockOffset)),
+  );
+  const [error, setError] = useState("");
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!earlier) {
+      onSave();
+      return;
+    }
+    const at = instantAt(date, time, timeZone);
+    if (format.format(at) !== time) {
+      setError("That time doesn’t exist on this date. Choose another time.");
+      return;
+    }
+    const problem = relapseError(
+      quit,
+      at,
+      date,
+      new Date(Date.now() + clockOffset),
+    );
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    onSave(at.toISOString());
+  }
+  return (
+    <ConfirmDialog
+      open
+      title="Start again?"
+      onClose={onClose}
+      actions={
+        <>
+          <button className={base.button} onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className={base.primary}
+            disabled={pending}
+            form="relapse-form"
+            type="submit"
+          >
+            i relapsed... lets try again!
+          </button>
+        </>
+      }
+    >
+      <p>
+        Your previous progress still matters. You keep your best (
+        {plural(bestDays(quit, today), "day")}), earned milestones and history.
+      </p>
+      <form
+        id="relapse-form"
+        className={base.form}
+        onSubmit={submit}
+        onChange={() => setError("")}
+      >
+        <fieldset className={base.startChoice}>
+          <legend>When did you relapse?</legend>
+          <label>
+            <input
+              type="radio"
+              name="relapse-time"
+              checked={!earlier}
+              onChange={() => setEarlier(false)}
+            />
+            Now
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="relapse-time"
+              checked={earlier}
+              onChange={() => setEarlier(true)}
+            />
+            Earlier
+          </label>
+        </fieldset>
+        {earlier && (
+          <>
+            <div className={styles.startFields}>
+              <div>
+                <label htmlFor="relapse-date">Relapse date</label>
+                <input
+                  id="relapse-date"
+                  type="date"
+                  min={runStart(quit).date}
+                  max={today}
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="relapse-clock">Relapse time</label>
+                <input
+                  id="relapse-clock"
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </div>
+            </div>
+            <span className={base.hint}>
+              Your new streak starts at this time ({timeZone}).
+            </span>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </ConfirmDialog>
   );
 }
 
@@ -920,7 +1075,25 @@ export function QuitTab({
   const [folderFilter, setFolderFilter] = useState<FolderFilter>("all");
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
   const [movingQuitId, setMovingQuitId] = useState<string | null>(null);
-  const [restart, setRestart] = useState<Quit | null>(null);
+  const [restart, setRestart] = useState<{
+    id: string;
+    earlier: boolean;
+  } | null>(null);
+  const restarting = data.quits?.find(
+    (q) => q.id === restart?.id && !isQuitDeleted(q) && !q.hidden,
+  );
+  function logRelapse(quit: Quit, at?: string) {
+    void perform({
+      type: "quitReset",
+      quitId: quit.id,
+      expectedToday: today,
+      ...(at ? { at } : {}),
+    }).then((done) => {
+      if (!done) return;
+      setRestart(null);
+      notify({ text: "A new streak has started.", icon: "restart" });
+    });
+  }
   const [remove, setRemove] = useState<Quit | null>(null);
   const newQuitRef = useRef<HTMLButtonElement>(null);
   const emptyNewRef = useRef<HTMLButtonElement>(null);
@@ -1106,22 +1279,11 @@ export function QuitTab({
               expectedToday: today,
             })
           }
+          onEarlier={() => setRestart({ id: quit.id, earlier: true })}
           onStartAgain={() => {
-            if (data.preferences?.confirmQuitReset ?? true) {
-              setRestart(quit);
-            } else {
-              void perform({
-                type: "quitReset",
-                quitId: quit.id,
-                expectedToday: today,
-              }).then((done) => {
-                if (!done) return;
-                notify({
-                  text: "A new streak has started.",
-                  icon: "restart",
-                });
-              });
-            }
+            if (data.preferences?.confirmQuitReset ?? true)
+              setRestart({ id: quit.id, earlier: false });
+            else logRelapse(quit);
           }}
           confirmRestart={data.preferences?.confirmQuitReset ?? true}
         />
@@ -1270,48 +1432,18 @@ export function QuitTab({
           </div>
         )}
       </ConfirmDialog>
-      <ConfirmDialog
-        open={!!restart}
-        title="Start again?"
-        onClose={() => setRestart(null)}
-        actions={
-          restart && (
-            <>
-              <button className={base.button} onClick={() => setRestart(null)}>
-                Cancel
-              </button>
-              <button
-                className={base.primary}
-                disabled={pending}
-                onClick={() => {
-                  const quit = restart;
-                  void perform({
-                    type: "quitReset",
-                    quitId: quit.id,
-                    expectedToday: today,
-                  }).then((done) => {
-                    if (!done) return;
-                    setRestart(null);
-                    notify({
-                      text: "A new streak has started.",
-                      icon: "restart",
-                    });
-                  });
-                }}
-              >
-                i relapsed... lets try again!
-              </button>
-            </>
-          )
-        }
-      >
-        <p>
-          Your previous progress still matters. This starts a new streak
-          {restart
-            ? `; your best (${plural(bestDays(restart, today), "day")}), earned milestones and history are kept.`
-            : "."}
-        </p>
-      </ConfirmDialog>
+      {restart && restarting && (
+        <RestartDialog
+          quit={restarting}
+          today={today}
+          timeZone={data.timeZone}
+          clockOffset={clockOffset}
+          pending={pending}
+          initialEarlier={restart.earlier}
+          onClose={() => setRestart(null)}
+          onSave={(at) => logRelapse(restarting, at)}
+        />
+      )}
       <ConfirmDialog
         open={!!remove}
         title={remove ? `Delete “${remove.name}”?` : "Delete quit?"}
