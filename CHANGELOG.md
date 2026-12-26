@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Moved the **Search all** (`⌘K` / `Ctrl K`) trigger in the desktop sidebar to sit directly above the **Habits** tab while keeping **Shortcuts** (`⌘/` / `Ctrl /`) and project links pinned at the bottom.
+
 - Added the **Log out…** button (with the shared confirmation dialog) to **Settings → Account** as well as **Settings → Danger zone**.
 
 - Unlocked **Settings → Hidden items** now gives full **Habits** and **Quit** controls without unhiding: hidden habits include a date switcher (to log today or past days), checkbox/counter logging, **Activity**, a **⋯** menu (**Edit**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button; hidden quits include daily check-in/undo, **Confirm yesterday too**, **Start again…** / **Earlier…**, **Stats** with **Edit history…**, a **⋯** menu (**Edit**, **Edit history…**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button.

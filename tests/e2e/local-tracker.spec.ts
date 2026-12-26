@@ -861,12 +861,29 @@ test("shows keycap hints and opens keyboard shortcuts with Ctrl+/", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await setup(page);
-  await expect(
-    page.getByRole("button", { name: "Search all", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Shortcuts", exact: true }),
-  ).toBeVisible();
+  const searchAllBtn = page.getByRole("button", {
+    name: "Search all",
+    exact: true,
+  });
+  const habitsTab = page.getByRole("tab", { name: "Habits", exact: true });
+  const settingsTab = page.getByRole("tab", { name: "Settings", exact: true });
+  const shortcutsBtn = page.getByRole("button", {
+    name: "Shortcuts",
+    exact: true,
+  });
+  await expect(searchAllBtn).toBeVisible();
+  await expect(shortcutsBtn).toBeVisible();
+  const [searchAllBox, habitsBox, settingsBox, shortcutsBox] =
+    await Promise.all([
+      searchAllBtn.boundingBox(),
+      habitsTab.boundingBox(),
+      settingsTab.boundingBox(),
+      shortcutsBtn.boundingBox(),
+    ]);
+  expect(searchAllBox!.y + searchAllBox!.height).toBeLessThanOrEqual(
+    habitsBox!.y,
+  );
+  expect(shortcutsBox!.y).toBeGreaterThan(settingsBox!.y + settingsBox!.height);
 
   const local = page.getByRole("searchbox", { name: "Search habits" });
   const dateInput = page.getByLabel("Tracking date", { exact: true });

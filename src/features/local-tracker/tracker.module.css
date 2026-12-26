@@ -16,7 +16,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
+}
+.sidebarSearch {
+  margin-bottom: var(--space-4);
 }
 .sidebarBrand {
   display: flex;
@@ -1012,6 +1015,7 @@
   }
   .sidebarTop,
   .sidebarBrand,
+  .sidebarSearch,
   .sidebarFooter,
   .sidebarLinks {
     display: none;

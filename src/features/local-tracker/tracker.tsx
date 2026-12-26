@@ -2256,28 +2256,7 @@ export function CloudTracker({
               </button>
             )}
           </div>
-          <div
-            className={styles.nav}
-            role="tablist"
-            aria-label="Tracker sections"
-          >
-            {sections.map(({ id, label, Icon }, index) => (
-              <button
-                key={id}
-                role="tab"
-                id={`tab-${id}`}
-                aria-selected={section === id}
-                aria-controls={section === id ? `panel-${id}` : undefined}
-                tabIndex={section === id ? 0 : -1}
-                onKeyDown={(event) => moveTab(event, index)}
-                onClick={() => selectSection(id)}
-              >
-                <Icon size={24} stroke={1.75} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-          <div className={styles.sidebarFooter}>
+          <div className={styles.sidebarSearch}>
             <UniversalSearch
               data={data}
               today={today}
@@ -2305,6 +2284,29 @@ export function CloudTracker({
                 });
               }}
             />
+          </div>
+          <div
+            className={styles.nav}
+            role="tablist"
+            aria-label="Tracker sections"
+          >
+            {sections.map(({ id, label, Icon }, index) => (
+              <button
+                key={id}
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={section === id}
+                aria-controls={section === id ? `panel-${id}` : undefined}
+                tabIndex={section === id ? 0 : -1}
+                onKeyDown={(event) => moveTab(event, index)}
+                onClick={() => selectSection(id)}
+              >
+                <Icon size={24} stroke={1.75} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className={styles.sidebarFooter}>
             <KeyboardShortcuts />
             <SocialLinks className={styles.sidebarLinks} />
           </div>
