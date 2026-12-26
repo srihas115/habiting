@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- The web changelog groups updates by date with up to five per page and controls for older and newer updates.
+
 - Deleted habits and quits expire after 30 calendar days, including their history. Settings shows the deadline. Cleanup runs on tracker access and includes previously deleted items.
 
 - Added web search for Habits, Quits and Settings. Press / to focus the current search or ⌘K or Ctrl+K to search across tabs.

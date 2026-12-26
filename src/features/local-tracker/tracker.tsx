@@ -898,13 +898,47 @@ type RemoteCommit = {
   url: string;
 };
 
+function changelogPages(commits: RemoteCommit[] | null) {
+  const groups = new Map<string, RemoteCommit[]>();
+  const formatter = new Intl.DateTimeFormat("en", { dateStyle: "long" });
+  const timestamp = (commit: RemoteCommit) => Date.parse(commit.date) || 0;
+  for (const commit of [...(commits ?? [])].sort(
+    (a, b) => timestamp(b) - timestamp(a),
+  )) {
+    const date = timestamp(commit)
+      ? formatter.format(timestamp(commit))
+      : "Undated";
+    const group = groups.get(date) ?? [];
+    group.push(commit);
+    groups.set(date, group);
+  }
+  if (!groups.size) {
+    for (const entry of CHANGELOG_ENTRIES) {
+      const group = groups.get(entry.date) ?? [];
+      for (const message of entry.items)
+        group.push({ message, date: entry.date, sha: "", url: "" });
+      groups.set(entry.date, group);
+    }
+  }
+  const pages = [];
+  for (const [date, items] of groups) {
+    for (let i = 0; i < items.length; i += 5)
+      pages.push({ date, items: items.slice(i, i + 5) });
+  }
+  return pages;
+}
 function ChangelogSetting() {
+  const [page, setPage] = useState(0);
   const [open, setOpen] = useState(false);
   const [commits, setCommits] = useState<RemoteCommit[] | null>(null);
   const [branch, setBranch] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const pages = changelogPages(commits);
+  const index = Math.min(page, pages.length - 1);
+  const current = pages[index];
   async function openChangelog() {
+    setPage(0);
     setOpen(true);
     setLoading(commits === null);
     try {
@@ -962,51 +996,54 @@ function ChangelogSetting() {
       >
         <div className={styles.stack}>
           {loading && <p className={styles.hint}>Loading latest updates…</p>}
-          {commits && commits.length > 0 ? (
-            <ul style={{ margin: 0, paddingLeft: 16 }}>
-              {commits.map((commit) => {
-                const when = commit.date
-                  ? new Intl.DateTimeFormat("en", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }).format(new Date(commit.date))
-                  : "";
-                return (
-                  <li key={commit.sha} style={{ marginBottom: 8 }}>
-                    <span>{commit.message}</span>
-                    <span className={styles.hint} style={{ display: "block" }}>
-                      {when ? `${when} · ` : ""}
-                      <a
-                        href={commit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {commit.sha}
-                      </a>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            CHANGELOG_ENTRIES.map((entry) => (
-              <div key={entry.title}>
-                <p className={styles.hint} style={{ marginBottom: 4 }}>
-                  {entry.date}
-                </p>
-                <strong style={{ display: "block", marginBottom: 8 }}>
-                  {entry.title}
-                </strong>
-                <ul style={{ margin: 0, paddingLeft: 16 }}>
-                  {entry.items.map((item) => (
-                    <li key={item} style={{ marginBottom: 4 }}>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+          {!loading && current && (
+            <>
+              <div className={styles.changeNav}>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Newer updates"
+                  disabled={index === 0}
+                  onClick={() => setPage(index - 1)}
+                >
+                  <IconChevronLeft size={20} aria-hidden="true" />
+                </button>
+                <div aria-live="polite" aria-atomic="true">
+                  <h3>{current.date}</h3>
+                  <span className={styles.hint}>
+                    Page {index + 1} of {pages.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label="Older updates"
+                  disabled={index === pages.length - 1}
+                  onClick={() => setPage(index + 1)}
+                >
+                  <IconChevronRight size={20} aria-hidden="true" />
+                </button>
               </div>
-            ))
+              <ul key={index} className={styles.changeList}>
+                {current.items.map((commit) => (
+                  <li key={commit.sha || commit.message}>
+                    {commit.message}
+                    {commit.url && (
+                      <>
+                        {" "}
+                        <a
+                          href={commit.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {commit.sha}
+                        </a>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </ConfirmDialog>

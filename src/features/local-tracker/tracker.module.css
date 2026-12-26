@@ -1316,3 +1316,30 @@
 .searchResults small {
   color: var(--foreground-muted);
 }
+.changeNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.changeNav h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.changeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.changeList li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.changeList a {
+  font-family: monospace;
+  text-decoration: underline;
+}

@@ -767,3 +767,60 @@ test("keyboard search covers all tabs without exposing hidden names", async ({
     page.getByRole("searchbox", { name: "Search quits" }),
   ).toBeFocused();
 });
+
+test.describe("dated changelog", () => {
+  test.use({ timezoneId: "America/Chicago" });
+  test("groups both fall-back hours, caps pages and reopens at newest", async ({
+    page,
+  }) => {
+    await page.route("**/api/changelog", (route) =>
+      route.fulfill({
+        json: {
+          branch: "dev",
+          commits: [
+            "2026-11-01T04:59:00Z",
+            ...Array.from(
+              { length: 6 },
+              (_, i) => "2026-11-01T0" + ((i % 2) + 6) + ":30:00Z",
+            ),
+          ].map((date, i) => ({
+            date,
+            sha: "abc000" + i,
+            url: "https://github.com/",
+            message: "Change " + i,
+          })),
+        },
+      }),
+    );
+    await setup(page);
+    await page.getByRole("tab", { name: "Settings" }).click();
+    const open = page.getByRole("button", { name: "View changelog" });
+    await open.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("listitem")).toHaveCount(5);
+    await expect(
+      dialog.getByRole("button", { name: "Newer updates" }),
+    ).toBeDisabled();
+    const older = dialog.getByRole("button", { name: "Older updates" });
+    await older.click();
+    await expect(dialog).toContainText("November 1, 2026");
+    await expect(dialog.getByRole("listitem")).toHaveCount(1);
+    await older.click();
+    await expect(dialog).toContainText("October 31, 2026");
+    await expect(older).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await open.click();
+    await expect(dialog).toContainText("Page 1 of 3");
+  });
+  test("pages through the offline notes", async ({ page }) => {
+    await page.route("**/api/changelog", (route) => route.abort());
+    await setup(page);
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "View changelog" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Dec 24, 2026");
+    await dialog.getByRole("button", { name: "Older updates" }).click();
+    await expect(dialog).toContainText("Dec 23, 2026");
+  });
+});
