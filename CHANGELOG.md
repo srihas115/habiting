@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added the **Log out…** button (with the shared confirmation dialog) to **Settings → Account** as well as **Settings → Danger zone**.
+
+- Unlocked **Settings → Hidden items** now gives full **Habits** and **Quit** controls without unhiding: hidden habits include a date switcher (to log today or past days), checkbox/counter logging, **Activity**, a **⋯** menu (**Edit**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button; hidden quits include daily check-in/undo, **Confirm yesterday too**, **Start again…** / **Earlier…**, **Stats** with **Edit history…**, a **⋯** menu (**Edit**, **Edit history…**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button.
+
 - Filtered merge commits (such as `Merge dev into main: ...`, `Merge branch ...`, `Merge dev: ...`, and multi-parent Git merges) out of `/api/changelog`, the **What’s New** pop-up, and the **Changelog** dialog so only actual changes are shown.
 
 - Reorganized the **Settings** tab into a categorized master-detail layout with a searchable left sidebar on desktop (grouped under **Account**, **App**, **Privacy & Security**, **Data & Updates**, and **Danger zone**), hairline-divided detail panels, a new **Keyboard shortcuts** category reusing the real shortcut list, a mobile category-list drill-down with a **← Settings** back button, and direct category deep-linking from **Search all** (`⌘K`/`Ctrl+K`) and the **Restore in Settings** delete toast.

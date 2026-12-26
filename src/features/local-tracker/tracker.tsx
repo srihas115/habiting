@@ -35,6 +35,7 @@ import {
   IconChevronRight,
   IconCircleCheck,
   IconDownload,
+  IconEye,
   IconEyeOff,
   IconFolder,
   IconLock,
@@ -107,7 +108,7 @@ import styles from "./tracker.module.css";
 import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
 
-import { HiddenQuitCard, DeletedQuits, QuitTab } from "../quit/quit-tab";
+import { HiddenQuitsList, DeletedQuits, QuitTab } from "../quit/quit-tab";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
@@ -261,6 +262,49 @@ function TimeZoneSetup({
   );
 }
 
+/** Log out button paired with the shared sign-out confirmation dialog. */
+function LogOutButton({
+  pending,
+  className = styles.dangerOutline,
+}: {
+  pending: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        aria-haspopup="dialog"
+        disabled={pending}
+        onClick={() => setOpen(true)}
+      >
+        Log out…
+      </button>
+      <ConfirmDialog
+        open={open}
+        title="Log out of habiting?"
+        onClose={close}
+        actions={
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <SignOutButton />
+          </>
+        }
+      >
+        <p>
+          You’ll be signed out on this device. Your habits stay in your account
+          and come back when you sign in again.
+        </p>
+      </ConfirmDialog>
+    </>
+  );
+}
+
 type DangerAction = "logout" | "habits";
 /** Account-level and irreversible actions, each behind a pop-up warning. */
 function DangerZone({
@@ -304,37 +348,23 @@ function DangerZone({
             <h3>{title}</h3>
             <p className={styles.hint}>{description}</p>
           </div>
-          <button
-            className={styles.dangerOutline}
-            aria-haspopup="dialog"
-            disabled={pending || (action === "habits" && !habitCount)}
-            onClick={() => {
-              setTyped("");
-              setOpen(action);
-            }}
-          >
-            {label}
-          </button>
+          {action === "logout" ? (
+            <LogOutButton pending={pending} />
+          ) : (
+            <button
+              className={styles.dangerOutline}
+              aria-haspopup="dialog"
+              disabled={pending || !habitCount}
+              onClick={() => {
+                setTyped("");
+                setOpen(action);
+              }}
+            >
+              {label}
+            </button>
+          )}
         </div>
       ))}
-      <ConfirmDialog
-        open={open === "logout"}
-        title="Log out of habiting?"
-        onClose={close}
-        actions={
-          <>
-            <button className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <SignOutButton />
-          </>
-        }
-      >
-        <p>
-          You’ll be signed out on this device. Your habits stay in your account
-          and come back when you sign in again.
-        </p>
-      </ConfirmDialog>
       <ConfirmDialog
         open={open === "habits"}
         title="Delete all habits?"
@@ -590,6 +620,8 @@ function HiddenHabitsSetting({
   pinHash,
   unlocked,
   pending,
+  perform,
+  notify,
   onUnlock,
   onLock,
   onUnhideHabit,
@@ -600,17 +632,22 @@ function HiddenHabitsSetting({
   pinHash?: string;
   unlocked: boolean;
   pending: boolean;
+  perform: (command: TrackerCommand) => Promise<boolean>;
+  notify: (value: Omit<Notice, "id">) => void;
   onUnlock: (hash: string) => void;
   onLock: () => void;
   renderHabit: (
     row: ReturnType<typeof dayView>["rows"][number],
+    day: string,
     unhide: (id: string) => void,
+    onOpenDay: (date: string) => void,
   ) => React.ReactNode;
   onUnhideHabit: (habitId: string) => void;
   onUnhideQuit: (quitId: string) => void;
 }) {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [revealWithoutPin, setRevealWithoutPin] = useState(false);
+  const [hiddenDayChoice, setHiddenDayChoice] = useState("today");
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [verifying, setVerifying] = useState(false);
@@ -618,6 +655,13 @@ function HiddenHabitsSetting({
   const hiddenHabits = data.habits.filter((habit) => habit.hidden);
   const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
   const showItems = pinHash ? unlocked : revealWithoutPin;
+  const hiddenDay = hiddenDayChoice === "today" ? today : hiddenDayChoice;
+  const hiddenHabitRows = dayView(data, hiddenDay, {
+    includeHidden: true,
+  }).rows.filter((row) => row.habit.hidden);
+  const hiddenInactiveHabits = hiddenHabits.filter(
+    (h) => !settingsOn(h, hiddenDay)?.active,
+  );
 
   function close() {
     setUnlockOpen(false);
@@ -648,8 +692,8 @@ function HiddenHabitsSetting({
       </div>
       <p className={styles.hint}>
         {pinHash
-          ? "Hidden habits and quits are completely hidden from your lists. Enter your hidden items PIN to view or unhide them."
-          : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN above to protect them."}
+          ? "Hidden habits and quits are completely hidden from your lists. Enter your hidden items PIN to view, log, or manage them."
+          : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN in PIN & lock to protect them."}
       </p>
       <div className={styles.actions}>
         {pinHash ? (
@@ -692,33 +736,98 @@ function HiddenHabitsSetting({
             <p className={styles.hint}>No hidden habits or quits.</p>
           ) : (
             <>
-              <div className={styles.habitList}>
-                {dayView(data, today, { includeHidden: true })
-                  .rows.filter((row) => row.habit.hidden)
-                  .map((row) => renderHabit(row, onUnhideHabit))}
-              </div>
-              {hiddenHabits
-                .filter((h) => !settingsOn(h, today)?.active)
-                .map((h) => (
-                  <button
-                    key={h.id}
-                    className={styles.button}
-                    disabled={pending}
-                    onClick={() => onUnhideHabit(h.id)}
-                  >
-                    Unhide {h.name}
-                  </button>
-                ))}
-              {hiddenQuits.map((quit) => (
-                <HiddenQuitCard
-                  key={quit.id}
-                  quit={quit}
+              {hiddenHabits.length > 0 && (
+                <>
+                  <div className={styles.dateBar}>
+                    <div className={styles.dateControls}>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label="Previous day for hidden habits"
+                        onClick={() =>
+                          setHiddenDayChoice(shiftDate(hiddenDay, -1))
+                        }
+                      >
+                        <IconChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <label className={styles.dateLabel}>
+                        <span className="sr-only">
+                          Tracking date for hidden habits
+                        </span>
+                        <input
+                          type="date"
+                          aria-label="Tracking date for hidden habits"
+                          value={hiddenDay}
+                          max={today}
+                          onChange={(event) => {
+                            if (
+                              event.target.value &&
+                              event.target.value <= today
+                            )
+                              setHiddenDayChoice(
+                                event.target.value === today
+                                  ? "today"
+                                  : event.target.value,
+                              );
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label="Next day for hidden habits"
+                        disabled={hiddenDay >= today}
+                        onClick={() =>
+                          setHiddenDayChoice(
+                            nextLocalDate(hiddenDay) === today
+                              ? "today"
+                              : nextLocalDate(hiddenDay),
+                          )
+                        }
+                      >
+                        <IconChevronRight size={20} aria-hidden="true" />
+                      </button>
+                    </div>
+                    {hiddenDay !== today && (
+                      <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => setHiddenDayChoice("today")}
+                      >
+                        Today
+                      </button>
+                    )}
+                  </div>
+                  <div className={styles.habitList}>
+                    {hiddenHabitRows.map((row) =>
+                      renderHabit(row, hiddenDay, onUnhideHabit, (date) =>
+                        setHiddenDayChoice(date === today ? "today" : date),
+                      ),
+                    )}
+                  </div>
+                  {hiddenInactiveHabits.map((h) => (
+                    <button
+                      key={h.id}
+                      className={styles.button}
+                      disabled={pending}
+                      onClick={() => onUnhideHabit(h.id)}
+                    >
+                      Unhide {h.name}
+                    </button>
+                  ))}
+                </>
+              )}
+              {hiddenQuits.length > 0 && (
+                <HiddenQuitsList
+                  data={data}
                   today={today}
                   clockOffset={serverClockOffset()}
                   pending={pending}
-                  onUnhide={() => onUnhideQuit(quit.id)}
+                  perform={perform}
+                  notify={notify}
+                  onUnhide={onUnhideQuit}
                 />
-              ))}
+              )}
             </>
           )}
         </div>
@@ -1766,6 +1875,7 @@ export function CloudTracker({
       total: number;
     },
     unhide?: (id: string) => void,
+    onOpenDayOverride?: (date: string) => void,
   ) => {
     const tomorrow = settingsOn(habit, nextLocalDate(today))!;
     const changing =
@@ -1903,102 +2013,113 @@ export function CloudTracker({
           >
             <IconChartBar size={20} stroke={1.75} aria-hidden="true" />
           </button>
-          {order ? (
-            <HabitMenu
-              name={habit.name}
-              disabled={pending}
-              items={[
-                ...(!query &&
-                habitFolderFilter === "all" &&
-                order.habitSort.by === "custom" &&
-                order.total > 1
-                  ? [
-                      {
-                        label: "Move up",
-                        icon: <IconArrowUp size={18} aria-hidden="true" />,
-                        disabled: order.rowIndex === 0,
-                        onSelect: () =>
-                          void run(() =>
-                            perform({
-                              type: "reorder",
-                              target: "habits",
-                              ids: moveId(order.orderedIds, habit.id, "up"),
-                              expectedToday: today,
-                            }),
-                          ),
-                      },
-                      {
-                        label: "Move down",
-                        icon: <IconArrowDown size={18} aria-hidden="true" />,
-                        disabled: order.rowIndex === order.total - 1,
-                        onSelect: () =>
-                          void run(() =>
-                            perform({
-                              type: "reorder",
-                              target: "habits",
-                              ids: moveId(order.orderedIds, habit.id, "down"),
-                              expectedToday: today,
-                            }),
-                          ),
-                      },
-                    ]
-                  : []),
-                {
-                  label: "Edit",
-                  icon: <IconPencil size={18} aria-hidden="true" />,
-                  onSelect: () => openEditor(habit),
-                },
-                {
-                  label: "Move to folder…",
-                  icon: <IconFolder size={18} aria-hidden="true" />,
-                  onSelect: () => setMovingHabitId(habit.id),
-                },
-                {
-                  label: "Hidden Habits",
-                  icon: <IconEyeOff size={18} aria-hidden="true" />,
-                  onSelect: () =>
+          <HabitMenu
+            name={habit.name}
+            disabled={pending}
+            items={[
+              ...(order &&
+              !query &&
+              habitFolderFilter === "all" &&
+              order.habitSort.by === "custom" &&
+              order.total > 1
+                ? [
+                    {
+                      label: "Move up",
+                      icon: <IconArrowUp size={18} aria-hidden="true" />,
+                      disabled: order.rowIndex === 0,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "reorder",
+                            target: "habits",
+                            ids: moveId(order.orderedIds, habit.id, "up"),
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                    {
+                      label: "Move down",
+                      icon: <IconArrowDown size={18} aria-hidden="true" />,
+                      disabled: order.rowIndex === order.total - 1,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "reorder",
+                            target: "habits",
+                            ids: moveId(order.orderedIds, habit.id, "down"),
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                  ]
+                : []),
+              {
+                label: "Edit",
+                icon: <IconPencil size={18} aria-hidden="true" />,
+                onSelect: () => openEditor(habit),
+              },
+              {
+                label: "Move to folder…",
+                icon: <IconFolder size={18} aria-hidden="true" />,
+                onSelect: () => setMovingHabitId(habit.id),
+              },
+              ...(unhide
+                ? [
+                    {
+                      label: "Unhide",
+                      icon: <IconEye size={18} aria-hidden="true" />,
+                      onSelect: () => unhide(habit.id),
+                    },
+                  ]
+                : [
+                    {
+                      label: "Hidden Habits",
+                      icon: <IconEyeOff size={18} aria-hidden="true" />,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "habitHidden",
+                            habitId: habit.id,
+                            hidden: true,
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                  ]),
+              {
+                label: tomorrow.active ? "Delete" : "Cancel delete",
+                icon: tomorrow.active ? (
+                  <IconTrash size={18} aria-hidden="true" />
+                ) : (
+                  <IconArrowBackUp size={18} aria-hidden="true" />
+                ),
+                danger: tomorrow.active,
+                disabled: day !== today,
+                onSelect: () => {
+                  if (!tomorrow.active)
                     void run(() =>
                       perform({
-                        type: "habitHidden",
+                        type: "active",
                         habitId: habit.id,
-                        hidden: true,
+                        active: true,
                         expectedToday: today,
                       }),
-                    ),
+                    );
+                  else if (deleteTiming === "tomorrow") remove(habit.id, false);
+                  else setConfirmDelete(habit.id);
                 },
-                {
-                  label: tomorrow.active ? "Delete" : "Cancel delete",
-                  icon: tomorrow.active ? (
-                    <IconTrash size={18} aria-hidden="true" />
-                  ) : (
-                    <IconArrowBackUp size={18} aria-hidden="true" />
-                  ),
-                  danger: tomorrow.active,
-                  disabled: day !== today,
-                  onSelect: () => {
-                    if (!tomorrow.active)
-                      void run(() =>
-                        perform({
-                          type: "active",
-                          habitId: habit.id,
-                          active: true,
-                          expectedToday: today,
-                        }),
-                      );
-                    else if (deleteTiming === "tomorrow")
-                      remove(habit.id, false);
-                    else setConfirmDelete(habit.id);
-                  },
-                },
-              ]}
-            />
-          ) : (
+              },
+            ]}
+          />
+          {unhide && (
             <button
-              className={styles.button}
+              type="button"
+              className={styles.primary}
               aria-label={`Unhide ${habit.name}`}
               disabled={pending}
-              onClick={() => unhide?.(habit.id)}
+              onClick={() => unhide(habit.id)}
             >
+              <IconEye size={18} aria-hidden="true" />
               Unhide
             </button>
           )}
@@ -2025,12 +2146,17 @@ export function CloudTracker({
               today={today}
               selectedDay={day}
               onOpenDay={
-                order
+                onOpenDayOverride
                   ? (date) => {
                       setHistoryId(null);
-                      setDayChoice(date === today ? "today" : date);
+                      onOpenDayOverride(date);
                     }
-                  : undefined
+                  : order
+                    ? (date) => {
+                        setHistoryId(null);
+                        setDayChoice(date === today ? "today" : date);
+                      }
+                    : undefined
               }
             />
           </ConfirmDialog>
@@ -2324,59 +2450,6 @@ export function CloudTracker({
                     />
                   </div>
                 </div>
-                <ConfirmDialog
-                  open={Boolean(editor)}
-                  wide
-                  title={
-                    editor && editor !== "new" ? "Edit habit" : "New habit"
-                  }
-                  onClose={closeEditor}
-                  actions={
-                    <>
-                      <button
-                        className={styles.button}
-                        type="button"
-                        onClick={closeEditor}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        className={styles.primary}
-                        type="submit"
-                        form="habit-editor-form"
-                        disabled={pending}
-                      >
-                        {editor && editor !== "new"
-                          ? "Save changes"
-                          : "Save habit"}
-                      </button>
-                    </>
-                  }
-                >
-                  {editor && (
-                    <HabitForm
-                      key={editor === "new" ? "new" : editor.id}
-                      formId="habit-editor-form"
-                      initial={initial}
-                      onCancel={closeEditor}
-                      onSave={(input, startsToday) =>
-                        run(() =>
-                          perform(
-                            editor === "new"
-                              ? { type: "add", input, expectedToday: today }
-                              : {
-                                  type: "edit",
-                                  habitId: editor.id,
-                                  input,
-                                  ...(startsToday ? { startsToday } : {}),
-                                  expectedToday: today,
-                                },
-                          ),
-                        )
-                      }
-                    />
-                  )}
-                </ConfirmDialog>
                 <section
                   className={`${styles.summary}${view!.score === 100 ? ` ${styles.summaryComplete}` : ""}`}
                   aria-label="Daily summary"
@@ -2697,6 +2770,12 @@ export function CloudTracker({
                                 timeZone={data.timeZone}
                               />
                             )}
+                            <div className={styles.actions}>
+                              <LogOutButton
+                                pending={pending}
+                                className={styles.button}
+                              />
+                            </div>
                           </section>
                         )}
                         {visibleSettings.includes("timezone") && (
@@ -2849,8 +2928,14 @@ export function CloudTracker({
                         )}
                         {visibleSettings.includes("hidden") && (
                           <HiddenHabitsSetting
-                            renderHabit={(row, unhide) =>
-                              renderHabit(row, today, undefined, unhide)
+                            renderHabit={(row, targetDay, unhide, onOpenDay) =>
+                              renderHabit(
+                                row,
+                                targetDay,
+                                undefined,
+                                unhide,
+                                onOpenDay,
+                              )
                             }
                             key={hiddenPin ?? "none"}
                             data={data}
@@ -2858,6 +2943,8 @@ export function CloudTracker({
                             pinHash={hiddenPin}
                             unlocked={isHiddenUnlocked}
                             pending={pending}
+                            perform={act}
+                            notify={notify}
                             onUnlock={(hash) => setUnlockedHiddenHash(hash)}
                             onLock={() => setUnlockedHiddenHash(null)}
                             onUnhideHabit={(habitId) =>
@@ -3123,6 +3210,55 @@ export function CloudTracker({
           </ConfirmDialog>
         );
       })()}
+      <ConfirmDialog
+        open={Boolean(editor)}
+        wide
+        title={editor && editor !== "new" ? "Edit habit" : "New habit"}
+        onClose={closeEditor}
+        actions={
+          <>
+            <button
+              className={styles.button}
+              type="button"
+              onClick={closeEditor}
+            >
+              Cancel
+            </button>
+            <button
+              className={styles.primary}
+              type="submit"
+              form="habit-editor-form"
+              disabled={pending}
+            >
+              {editor && editor !== "new" ? "Save changes" : "Save habit"}
+            </button>
+          </>
+        }
+      >
+        {editor && (
+          <HabitForm
+            key={editor === "new" ? "new" : editor.id}
+            formId="habit-editor-form"
+            initial={initial}
+            onCancel={closeEditor}
+            onSave={(input, startsToday) =>
+              run(() =>
+                perform(
+                  editor === "new"
+                    ? { type: "add", input, expectedToday: today }
+                    : {
+                        type: "edit",
+                        habitId: editor.id,
+                        input,
+                        ...(startsToday ? { startsToday } : {}),
+                        expectedToday: today,
+                      },
+                ),
+              )
+            }
+          />
+        )}
+      </ConfirmDialog>
       <ManageFoldersDialog
         open={manageFoldersOpen}
         folders={data.folders ?? []}

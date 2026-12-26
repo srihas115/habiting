@@ -495,6 +495,12 @@ test("Settings shows when tracking started and a live stopwatch", async ({
   await expect(timer).toHaveText(/^\d+s$/);
   await page.clock.fastForward("01:05:00");
   await expect(timer).toHaveText(/^1h 5m \d+s$/);
+  const logoutBtn = page.getByRole("button", { name: "Log out…" });
+  await logoutBtn.click();
+  const logout = page.getByRole("dialog", { name: "Log out of habiting?" });
+  await expect(logout.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await logout.getByRole("button", { name: "Cancel" }).click();
+  await expect(logout).toHaveCount(0);
 });
 
 test("the danger zone confirms before logging out or deleting all habits", async ({
@@ -795,6 +801,12 @@ test("independent PINs protect hidden cards", async ({ page }) => {
   await expect(card).toContainText("0 / 5 pages");
   await card.getByRole("button", { name: "Increase Private reading" }).click();
   await expect(card).toContainText("1 / 5 pages");
+  await expect(
+    page.getByLabel("Tracking date for hidden habits", { exact: true }),
+  ).toBeVisible();
+  await habitAction(page, "Private reading", "Edit");
+  await expect(page.getByRole("dialog", { name: "Edit habit" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByText("Lock Hidden Habits", { exact: true }).click();
   await expect(card).toHaveCount(0);
 });

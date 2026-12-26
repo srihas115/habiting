@@ -104,7 +104,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         id: "hidden",
         label: "Hidden items",
-        description: "View or unhide habits and quits kept out of your lists.",
+        description:
+          "View, log, or manage habits and quits kept out of your lists.",
         Icon: IconEyeOff,
         settings: ["hidden"],
       },

@@ -7,6 +7,7 @@ import {
   IconChartBar,
   IconCheck,
   IconChevronDown,
+  IconEye,
   IconEyeOff,
   IconFolder,
   IconHistory,
@@ -699,7 +700,8 @@ type QuitActions = {
   onHistory: (trigger: HTMLElement | null) => void;
   onMoveToFolder: () => void;
   onDelete: () => void;
-  onHide: () => void;
+  onHide?: () => void;
+  onUnhide?: () => void;
   onStartAgain: () => void;
   onEarlier: () => void;
   confirmRestart: boolean;
@@ -708,12 +710,9 @@ type QuitActions = {
   canMoveDown?: boolean;
   perform: Perform;
 };
-export function HiddenQuitCard(props: CardProps & { onUnhide: () => void }) {
-  return <QuitCard {...props} />;
-}
-function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
+function QuitCard(props: CardProps & QuitActions) {
   const { quit, today, clockOffset, pending } = props;
-  const actions = "onUnhide" in props ? null : props;
+  const actions = props;
   const statsRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const [showStats, setShowStats] = useState(false);
@@ -831,11 +830,23 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
                 icon: <IconFolder size={18} aria-hidden="true" />,
                 onSelect: actions.onMoveToFolder,
               },
-              {
-                label: "Hidden Habits",
-                icon: <IconEyeOff size={18} aria-hidden="true" />,
-                onSelect: actions.onHide,
-              },
+              ...(actions.onUnhide
+                ? [
+                    {
+                      label: "Unhide",
+                      icon: <IconEye size={18} aria-hidden="true" />,
+                      onSelect: actions.onUnhide,
+                    },
+                  ]
+                : actions.onHide
+                  ? [
+                      {
+                        label: "Hidden Habits",
+                        icon: <IconEyeOff size={18} aria-hidden="true" />,
+                        onSelect: actions.onHide,
+                      },
+                    ]
+                  : []),
               {
                 label: "Delete",
                 icon: <IconTrash size={18} aria-hidden="true" />,
@@ -924,81 +935,77 @@ function QuitCard(props: CardProps & (QuitActions | { onUnhide: () => void })) {
           <QuitActivityChart quit={quit} today={today} />
         </div>
       </ConfirmDialog>
-      {"onUnhide" in props ? (
-        <div className={base.actions}>
-          <button
-            className={base.button}
-            aria-label={`Unhide ${quit.name}`}
-            disabled={pending}
-            onClick={props.onUnhide}
-          >
-            Unhide
-          </button>
-        </div>
-      ) : (
-        actions && (
-          <div className={base.actions}>
-            {quit.mode === "checkin" &&
-              (todayState === "confirmed" ? (
-                <button
-                  className={base.button}
-                  disabled={pending}
-                  onClick={() => void checkin(today, false)}
-                >
-                  <IconCheck size={18} aria-hidden="true" />
-                  Undo today’s check-in
-                </button>
-              ) : (
-                todayState === "pending" && (
-                  <button
-                    className={styles.checkin}
-                    disabled={pending}
-                    onClick={() => {
-                      void checkin(today, true)?.then((ok) => {
-                        if (ok) triggerPop();
-                      });
-                    }}
-                  >
-                    <IconCheck size={18} aria-hidden="true" />I stayed on track
-                    today
-                  </button>
-                )
-              ))}
-            {quit.mode === "checkin" && yesterdayMissed && (
+      <div className={base.actions}>
+        {quit.mode === "checkin" &&
+          (todayState === "confirmed" ? (
+            <button
+              className={base.button}
+              disabled={pending}
+              onClick={() => void checkin(today, false)}
+            >
+              <IconCheck size={18} aria-hidden="true" />
+              Undo today’s check-in
+            </button>
+          ) : (
+            todayState === "pending" && (
               <button
-                className={base.button}
+                className={styles.checkin}
                 disabled={pending}
                 onClick={() => {
-                  void checkin(yesterday, true)?.then((ok) => {
+                  void checkin(today, true)?.then((ok) => {
                     if (ok) triggerPop();
                   });
                 }}
               >
-                Confirm yesterday too
+                <IconCheck size={18} aria-hidden="true" />I stayed on track
+                today
               </button>
-            )}
-            <button
-              className={base.button}
-              aria-haspopup={actions.confirmRestart ? "dialog" : undefined}
-              disabled={pending}
-              onClick={actions.onStartAgain}
-            >
-              <IconRefresh size={18} aria-hidden="true" />
-              {actions.confirmRestart ? "Start again…" : "Start again now"}
-            </button>
-            {!actions.confirmRestart && (
-              <button
-                className={base.button}
-                aria-haspopup="dialog"
-                disabled={pending}
-                onClick={actions.onEarlier}
-              >
-                Earlier…
-              </button>
-            )}
-          </div>
-        )
-      )}
+            )
+          ))}
+        {quit.mode === "checkin" && yesterdayMissed && (
+          <button
+            className={base.button}
+            disabled={pending}
+            onClick={() => {
+              void checkin(yesterday, true)?.then((ok) => {
+                if (ok) triggerPop();
+              });
+            }}
+          >
+            Confirm yesterday too
+          </button>
+        )}
+        <button
+          className={base.button}
+          aria-haspopup={actions.confirmRestart ? "dialog" : undefined}
+          disabled={pending}
+          onClick={actions.onStartAgain}
+        >
+          <IconRefresh size={18} aria-hidden="true" />
+          {actions.confirmRestart ? "Start again…" : "Start again now"}
+        </button>
+        {!actions.confirmRestart && (
+          <button
+            className={base.button}
+            aria-haspopup="dialog"
+            disabled={pending}
+            onClick={actions.onEarlier}
+          >
+            Earlier…
+          </button>
+        )}
+        {actions.onUnhide && (
+          <button
+            className={base.primary}
+            aria-label={`Unhide ${quit.name}`}
+            disabled={pending}
+            onClick={actions.onUnhide}
+          >
+            <IconEye size={18} aria-hidden="true" />
+            Unhide
+          </button>
+        )}
+      </div>
     </article>
   );
 }
@@ -1280,58 +1287,6 @@ export function QuitTab({
         onSelect={setFolderFilter}
         onManage={() => setManageFoldersOpen(true)}
       />
-      <ConfirmDialog
-        open={Boolean(editor)}
-        wide
-        title={editor && editor !== "new" ? "Edit quit" : "New quit"}
-        onClose={() => setEditor(null)}
-        actions={
-          <>
-            <button
-              type="button"
-              className={base.button}
-              onClick={() => setEditor(null)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="quit-editor-form"
-              className={base.primary}
-              disabled={pending}
-            >
-              {editor && editor !== "new" ? "Save changes" : "Start quitting"}
-            </button>
-          </>
-        }
-      >
-        {editor && (
-          <QuitForm
-            key={editor === "new" ? "new" : editor.id}
-            formId="quit-editor-form"
-            initial={editor === "new" ? undefined : editor}
-            timeZone={data.timeZone}
-            today={today}
-            onCancel={() => setEditor(null)}
-            onSave={(input, mode, startedAt) =>
-              editor === "new"
-                ? perform({
-                    type: "quitAdd",
-                    input,
-                    mode,
-                    ...(startedAt ? { startedAt } : {}),
-                    expectedToday: today,
-                  })
-                : perform({
-                    type: "quitEdit",
-                    quitId: editor.id,
-                    input,
-                    expectedToday: today,
-                  })
-            }
-          />
-        )}
-      </ConfirmDialog>
       <ListSearch items="quits" value={search} onChange={setSearch} />
       {quits.map((quit, index) => (
         <QuitCard
@@ -1419,6 +1374,129 @@ export function QuitTab({
         perform={perform}
         onClose={() => setManageFoldersOpen(false)}
       />
+      <QuitDialogs
+        data={data}
+        today={today}
+        clockOffset={clockOffset}
+        pending={pending}
+        perform={perform}
+        notify={notify}
+        folders={folders}
+        editor={editor}
+        setEditor={setEditor}
+        historyQuit={historyQuit}
+        setHistoryQuitId={setHistoryQuitId}
+        movingQuitId={movingQuitId}
+        setMovingQuitId={setMovingQuitId}
+        restart={restart}
+        restarting={restarting}
+        setRestart={setRestart}
+        logRelapse={logRelapse}
+        remove={remove}
+        setRemove={setRemove}
+        returnFocusRef={returnFocusRef}
+      />
+    </section>
+  );
+}
+
+function QuitDialogs({
+  data,
+  today,
+  clockOffset,
+  pending,
+  perform,
+  notify,
+  folders,
+  editor,
+  setEditor,
+  historyQuit,
+  setHistoryQuitId,
+  movingQuitId,
+  setMovingQuitId,
+  restart,
+  restarting,
+  setRestart,
+  logRelapse,
+  remove,
+  setRemove,
+  returnFocusRef,
+}: {
+  data: TrackerData;
+  today: string;
+  clockOffset: number;
+  pending: boolean;
+  perform: Perform;
+  notify: Notify;
+  folders: NonNullable<TrackerData["folders"]>;
+  editor: "new" | Quit | null;
+  setEditor: (value: "new" | Quit | null) => void;
+  historyQuit: Quit | null;
+  setHistoryQuitId: (value: string | null) => void;
+  movingQuitId: string | null;
+  setMovingQuitId: (value: string | null) => void;
+  restart: { id: string; earlier: boolean } | null;
+  restarting: Quit | undefined;
+  setRestart: (value: { id: string; earlier: boolean } | null) => void;
+  logRelapse: (quit: Quit, at?: string) => void;
+  remove: Quit | null;
+  setRemove: (value: Quit | null) => void;
+  returnFocusRef: React.RefObject<HTMLElement | null>;
+}) {
+  return (
+    <>
+      <ConfirmDialog
+        open={Boolean(editor)}
+        wide
+        title={editor && editor !== "new" ? "Edit quit" : "New quit"}
+        onClose={() => setEditor(null)}
+        actions={
+          <>
+            <button
+              type="button"
+              className={base.button}
+              onClick={() => setEditor(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="quit-editor-form"
+              className={base.primary}
+              disabled={pending}
+            >
+              {editor && editor !== "new" ? "Save changes" : "Start quitting"}
+            </button>
+          </>
+        }
+      >
+        {editor && (
+          <QuitForm
+            key={editor === "new" ? "new" : editor.id}
+            formId="quit-editor-form"
+            initial={editor === "new" ? undefined : editor}
+            timeZone={data.timeZone}
+            today={today}
+            onCancel={() => setEditor(null)}
+            onSave={(input, mode, startedAt) =>
+              editor === "new"
+                ? perform({
+                    type: "quitAdd",
+                    input,
+                    mode,
+                    ...(startedAt ? { startedAt } : {}),
+                    expectedToday: today,
+                  })
+                : perform({
+                    type: "quitEdit",
+                    quitId: editor.id,
+                    input,
+                    expectedToday: today,
+                  })
+            }
+          />
+        )}
+      </ConfirmDialog>
       {(() => {
         const movingQuit = movingQuitId
           ? ((data.quits ?? []).find((q) => q.id === movingQuitId) ?? null)
@@ -1588,7 +1666,128 @@ export function QuitTab({
           permanently deleted.
         </p>
       </ConfirmDialog>
-    </section>
+    </>
+  );
+}
+
+/** Settings (unlocked): hidden quits with full check-in, relapse, stats, edit, and unhide controls. */
+export function HiddenQuitsList({
+  data,
+  today,
+  clockOffset,
+  pending,
+  perform,
+  notify,
+  onUnhide,
+}: {
+  data: TrackerData;
+  today: string;
+  clockOffset: number;
+  pending: boolean;
+  perform: Perform;
+  notify: Notify;
+  onUnhide: (quitId: string) => void;
+}) {
+  const [editor, setEditor] = useState<"new" | Quit | null>(null);
+  const [historyQuitId, setHistoryQuitId] = useState<string | null>(null);
+  const [movingQuitId, setMovingQuitId] = useState<string | null>(null);
+  const [restart, setRestart] = useState<{
+    id: string;
+    earlier: boolean;
+  } | null>(null);
+  const [remove, setRemove] = useState<Quit | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  const hiddenQuits = (data.quits ?? []).filter(
+    (quit) => quit.hidden && !isQuitDeleted(quit),
+  );
+  const deletedHiddenQuits = (data.quits ?? []).filter(
+    (quit) => quit.hidden && isQuitDeleted(quit),
+  );
+  const restarting = data.quits?.find(
+    (q) => q.id === restart?.id && !isQuitDeleted(q) && q.hidden,
+  );
+  const historyQuit = historyQuitId
+    ? ((data.quits ?? []).find((quit) => quit.id === historyQuitId) ?? null)
+    : null;
+  const folders = data.folders ?? [];
+  const confirmRestart = data.preferences?.confirmQuitReset ?? true;
+
+  function logRelapse(quit: Quit, at?: string) {
+    void perform({
+      type: "quitReset",
+      quitId: quit.id,
+      expectedToday: today,
+      ...(at ? { at } : {}),
+    }).then((done) => {
+      if (!done) return;
+      setRestart(null);
+      notify({ text: "A new streak has started.", icon: "restart" });
+    });
+  }
+
+  return (
+    <>
+      {hiddenQuits.map((quit) => (
+        <QuitCard
+          key={quit.id}
+          quit={quit}
+          today={today}
+          clockOffset={clockOffset}
+          pending={pending}
+          perform={perform}
+          confirmRestart={confirmRestart}
+          onEdit={(trigger) => {
+            returnFocusRef.current = trigger;
+            setEditor(quit);
+          }}
+          onHistory={(trigger) => {
+            returnFocusRef.current = trigger;
+            setHistoryQuitId(quit.id);
+          }}
+          onMoveToFolder={() => setMovingQuitId(quit.id)}
+          onDelete={() => setRemove(quit)}
+          onUnhide={() => onUnhide(quit.id)}
+          onEarlier={() => setRestart({ id: quit.id, earlier: true })}
+          onStartAgain={() => {
+            if (confirmRestart) setRestart({ id: quit.id, earlier: false });
+            else logRelapse(quit);
+          }}
+        />
+      ))}
+      {deletedHiddenQuits.map((quit) => (
+        <button
+          key={quit.id}
+          className={base.button}
+          disabled={pending}
+          onClick={() => onUnhide(quit.id)}
+        >
+          Unhide {quit.name}
+        </button>
+      ))}
+      <QuitDialogs
+        data={data}
+        today={today}
+        clockOffset={clockOffset}
+        pending={pending}
+        perform={perform}
+        notify={notify}
+        folders={folders}
+        editor={editor}
+        setEditor={setEditor}
+        historyQuit={historyQuit}
+        setHistoryQuitId={setHistoryQuitId}
+        movingQuitId={movingQuitId}
+        setMovingQuitId={setMovingQuitId}
+        restart={restart}
+        restarting={restarting}
+        setRestart={setRestart}
+        logRelapse={logRelapse}
+        remove={remove}
+        setRemove={setRemove}
+        returnFocusRef={returnFocusRef}
+      />
+    </>
   );
 }
 
