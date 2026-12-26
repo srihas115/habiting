@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Milestones now open like Presets in New quit and Edit quit. The collapsed section shows the selected count.
+
 - The changelog keeps the same height across pages and scrolls long lists inside the dialog.
 
 - Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically. Mobile PIN dots appear without a surrounding rectangle.

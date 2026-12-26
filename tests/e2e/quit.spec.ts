@@ -219,3 +219,31 @@ test("revealed quits retain their timer and stats", async ({ page }) => {
   await card.getByRole("button", { name: "Unhide Soda" }).click();
   await expect(card).toHaveCount(0);
 });
+
+test("milestones collapse independently and keep custom selections", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const toggle = dialog.getByRole("button", { name: /^Milestones/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await dialog.getByLabel("What are you quitting?").fill("Scrolling");
+  await toggle.click();
+  const first = dialog
+    .getByRole("button", { name: /^Remove .* milestone$/ })
+    .first();
+  const label = await first.getAttribute("aria-label");
+  await first.click();
+  await toggle.click();
+  await expect(dialog.getByText("Reset default")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Start quitting" }).click();
+  await habitAction(page, "Scrolling", "Edit");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  const removed = dialog.getByRole("button", { name: label!, exact: true });
+  await expect(removed).toHaveCount(0);
+  await dialog.getByText("Reset default").click();
+  await expect(removed).toBeVisible();
+});

@@ -295,6 +295,7 @@ function QuitForm({
   const [customUnit, setCustomUnit] = useState<
     "hours" | "days" | "weeks" | "months" | "years"
   >("days");
+  const [milestonesOpen, setMilestonesOpen] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const selectedPreset =
     quitPresets.find((preset) => name === preset.name && icon === preset.icon)
@@ -522,91 +523,104 @@ function QuitForm({
           )}
         </>
       )}
-      <div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 8,
-          }}
+      <div className={styles.presetAccordion}>
+        <button
+          type="button"
+          className={styles.presetToggle}
+          aria-expanded={milestonesOpen}
+          aria-controls={`${formId}-milestones`}
+          onClick={() => setMilestonesOpen((open) => !open)}
         >
-          <label htmlFor="custom-milestone-amount">Milestones</label>
-          <button
-            type="button"
-            className={base.button}
-            onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
-          >
-            Reset default
-          </button>
-        </div>
-        <div className={styles.milestoneList}>
-          {milestones.map((hours) => (
-            <span key={hours} className={styles.milestoneChip}>
-              {formatMilestoneShort(hours)}
-              <button
-                type="button"
-                aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
-                onClick={() =>
-                  setMilestones((prev) => prev.filter((item) => item !== hours))
+          <span className={styles.presetTitle}>
+            <span>Milestones</span>
+            <span className={styles.presetMeta}>
+              {milestones.length} selected
+            </span>
+          </span>
+          <span className={styles.presetChevron} aria-hidden="true">
+            <IconChevronDown size={16} stroke={1.75} />
+          </span>
+        </button>
+        {milestonesOpen && (
+          <div id={`${formId}-milestones`} className={styles.presetBody}>
+            <button
+              type="button"
+              className={base.button}
+              onClick={() => setMilestones([...DEFAULT_MILESTONE_HOURS])}
+            >
+              Reset default
+            </button>
+            <div className={styles.milestoneList}>
+              {milestones.map((hours) => (
+                <span key={hours} className={styles.milestoneChip}>
+                  {formatMilestoneShort(hours)}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${formatMilestoneLong(hours)} milestone`}
+                    onClick={() =>
+                      setMilestones((prev) =>
+                        prev.filter((item) => item !== hours),
+                      )
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className={base.actions} style={{ marginTop: 8 }}>
+              <input
+                aria-label="Milestone amount"
+                type="number"
+                min={1}
+                max={1000}
+                value={customAmount}
+                onChange={(event) => setCustomAmount(event.target.value)}
+                style={{ width: 80 }}
+              />
+              <select
+                aria-label="Milestone unit"
+                value={customUnit}
+                onChange={(event) =>
+                  setCustomUnit(
+                    event.target.value as
+                      "hours" | "days" | "weeks" | "months" | "years",
+                  )
                 }
               >
-                ×
+                <option value="hours">hours</option>
+                <option value="days">days</option>
+                <option value="weeks">weeks</option>
+                <option value="months">months</option>
+                <option value="years">years</option>
+              </select>
+              <button
+                type="button"
+                className={base.button}
+                onClick={() => {
+                  const amount = Number(customAmount);
+                  if (!Number.isFinite(amount) || amount <= 0) return;
+                  const multiplier =
+                    customUnit === "hours"
+                      ? 1
+                      : customUnit === "days"
+                        ? 24
+                        : customUnit === "weeks"
+                          ? 24 * 7
+                          : customUnit === "months"
+                            ? 24 * 30
+                            : 24 * 365;
+                  const hours = Math.min(876_000, amount * multiplier);
+                  setMilestones((prev) =>
+                    [...new Set([...prev, hours])].sort((a, b) => a - b),
+                  );
+                }}
+              >
+                Add
               </button>
-            </span>
-          ))}
-        </div>
-        <div className={base.actions} style={{ marginTop: 8 }}>
-          <input
-            id="custom-milestone-amount"
-            type="number"
-            min={1}
-            max={1000}
-            value={customAmount}
-            onChange={(event) => setCustomAmount(event.target.value)}
-            style={{ width: 80 }}
-          />
-          <select
-            aria-label="Milestone unit"
-            value={customUnit}
-            onChange={(event) =>
-              setCustomUnit(
-                event.target.value as
-                  "hours" | "days" | "weeks" | "months" | "years",
-              )
-            }
-          >
-            <option value="hours">hours</option>
-            <option value="days">days</option>
-            <option value="weeks">weeks</option>
-            <option value="months">months</option>
-            <option value="years">years</option>
-          </select>
-          <button
-            type="button"
-            className={base.button}
-            onClick={() => {
-              const amount = Number(customAmount);
-              if (!Number.isFinite(amount) || amount <= 0) return;
-              const multiplier =
-                customUnit === "hours"
-                  ? 1
-                  : customUnit === "days"
-                    ? 24
-                    : customUnit === "weeks"
-                      ? 24 * 7
-                      : customUnit === "months"
-                        ? 24 * 30
-                        : 24 * 365;
-              const hours = Math.min(876_000, amount * multiplier);
-              setMilestones((prev) =>
-                [...new Set([...prev, hours])].sort((a, b) => a - b),
-              );
-            }}
-          >
-            Add
-          </button>
-        </div>
+            </div>
+          </div>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
     </form>
