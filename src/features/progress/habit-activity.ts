@@ -1,5 +1,6 @@
 import { progressFraction } from "../../domain/scoring";
 import {
+  habitStartedDate,
   settingsOn,
   shiftDate,
   type LocalHabit,
@@ -29,10 +30,11 @@ export function habitActivity(
       .filter((entry) => entry.habitId === habit.id)
       .map((entry) => [entry.date, entry]),
   );
+  const startedDate = habitStartedDate(habit.id, progress);
   const days: HabitActivityDay[] = Array.from({ length: 365 }, (_, i) => {
     const date = shiftDate(start, i);
     const settings = settingsOn(habit, date);
-    if (!settings?.active)
+    if (!settings?.active || startedDate === null || date < startedDate)
       return {
         date,
         fraction: null,

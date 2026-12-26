@@ -1,0 +1,218 @@
+.card {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-popover);
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 48px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  animation: whatsNewIn var(--duration-normal) var(--ease-out);
+}
+
+@keyframes whatsNewIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3) var(--space-2) var(--space-4);
+}
+
+.titleGroup {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--foreground-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -4px -8px 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+
+.close:hover {
+  background: var(--surface-muted);
+  border-color: var(--border);
+}
+
+.close:active {
+  transform: scale(0.97);
+}
+
+.body {
+  padding: 0 var(--space-4) var(--space-3);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.list {
+  margin: var(--space-2) 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--foreground-muted);
+  overflow-wrap: anywhere;
+}
+
+.itemLink {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.itemLink:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.itemTitle {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.more {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.summaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--foreground-muted);
+  text-decoration: none;
+}
+
+.summaryLink:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.disableNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--foreground-muted);
+}
+
+.disableButton {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+
+.disableButton:hover {
+  background: var(--danger-tint);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.disableButton:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 1023px) {
+  .card {
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-height: min(460px, calc(100dvh - 140px - env(safe-area-inset-bottom)));
+  }
+}
+
+@media (max-height: 500px) {
+  .card {
+    max-height: calc(100dvh - 108px - env(safe-area-inset-bottom));
+  }
+  .header {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-1);
+  }
+  .list {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+  .close,
+  .disableButton {
+    transition: none;
+  }
+}

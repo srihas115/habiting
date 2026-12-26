@@ -1,7 +1,18 @@
 "use client";
-import { UniversalSearch, matchingSettings } from "./universal-search";
-import { KeyboardShortcuts } from "./keyboard-shortcuts";
+import {
+  UniversalSearch,
+  matchingSettings,
+  type Setting,
+} from "./universal-search";
+import { KeyboardShortcuts, KeyboardShortcutsList } from "./keyboard-shortcuts";
 import { ListSearch } from "../local-tracker/list-search";
+import {
+  SETTINGS_GROUPS,
+  categoryForSetting,
+  getSettingsCategory,
+  type SettingsCategoryId,
+} from "./settings-categories";
+import settingsStyles from "./settings.module.css";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -82,6 +93,7 @@ import { MonthRings } from "../progress/month-rings";
 import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ChangelogSetting } from "./changelog-setting";
+import { WhatsNewPopup } from "./whats-new-popup";
 import {
   FolderBar,
   ManageFoldersDialog,
@@ -255,10 +267,12 @@ function DangerZone({
   habitCount,
   pending,
   onDeleteAll,
+  showHeading = true,
 }: {
   habitCount: number;
   pending: boolean;
   onDeleteAll: () => Promise<boolean>;
+  showHeading?: boolean;
 }) {
   const [open, setOpen] = useState<DangerAction | null>(null);
   const [typed, setTyped] = useState("");
@@ -280,9 +294,10 @@ function DangerZone({
   return (
     <section
       className={`${styles.panel} ${styles.dangerZone}`}
-      aria-labelledby="danger-title"
+      aria-labelledby={showHeading ? "danger-title" : undefined}
+      aria-label={showHeading ? undefined : "Danger zone"}
     >
-      <h2 id="danger-title">Danger zone</h2>
+      {showHeading && <h2 id="danger-title">Danger zone</h2>}
       {rows.map(([action, title, description, label]) => (
         <div key={action} className={styles.dangerRow}>
           <div className={styles.dangerText}>
@@ -758,7 +773,7 @@ function HiddenHabitsSetting({
   );
 }
 
-function AppearanceSetting() {
+function AppearanceSetting({ showHeading = true }: { showHeading?: boolean }) {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     useMemo(() => () => () => {}, []),
@@ -772,10 +787,13 @@ function AppearanceSetting() {
     ["system", "System"],
   ];
   return (
-    <section className={styles.panel}>
+    <section
+      className={styles.panel}
+      aria-label={showHeading ? undefined : "Appearance"}
+    >
       <fieldset className={styles.choiceList}>
-        <legend>
-          <h2>Appearance</h2>
+        <legend className={showHeading ? undefined : "sr-only"}>
+          {showHeading ? <h2>Appearance</h2> : "Appearance"}
         </legend>
         {options.map(([key, label]) => (
           <label key={key}>
@@ -1301,11 +1319,13 @@ function Backups({
   pending,
   onReplace,
   cloud = true,
+  showHeading = true,
 }: {
   data: TrackerData | null;
   pending: boolean;
   onReplace: (data: TrackerData) => Promise<boolean>;
   cloud?: boolean;
+  showHeading?: boolean;
 }) {
   const [candidate, setCandidate] = useState<TrackerData | null>(null);
   const [error, setError] = useState("");
@@ -1321,8 +1341,12 @@ function Backups({
     }
   }
   return (
-    <section className={styles.panel} aria-labelledby="backup-title">
-      <h2 id="backup-title">Backup &amp; restore</h2>
+    <section
+      className={styles.panel}
+      aria-labelledby={showHeading ? "backup-title" : undefined}
+      aria-label={showHeading ? undefined : "Backup & restore"}
+    >
+      {showHeading && <h2 id="backup-title">Backup &amp; restore</h2>}
       <p className={styles.hint}>
         Saves a .json file locally. Google Drive backup sync coming soon.
       </p>
@@ -1509,6 +1533,13 @@ export function CloudTracker({
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const settings = matchingSettings(query);
+  const [settingsCategory, setSettingsCategory] =
+    useState<SettingsCategoryId>("account");
+  const [mobileSettingsDetail, setMobileSettingsDetail] = useState(false);
+  const activeSettingsCategory = getSettingsCategory(settingsCategory);
+  const visibleSettings: readonly Setting[] = query
+    ? settings
+    : activeSettingsCategory.settings;
   const [quitSearchKey, setQuitSearchKey] = useState(0);
   const [habitFolderFilter, setHabitFolderFilter] =
     useState<FolderFilter>("all");
@@ -1549,6 +1580,7 @@ export function CloudTracker({
     setEditor(null);
     setSearch("");
     setSection(next);
+    if (next === "settings") setMobileSettingsDetail(false);
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -1724,6 +1756,7 @@ export function CloudTracker({
       entry,
       count,
       fraction,
+      startedDate,
     }: ReturnType<typeof dayView>["rows"][number],
     day: string,
     order?: {
@@ -1763,6 +1796,15 @@ export function CloudTracker({
                 aria-label={`${habit.name} progress`}
               />
             </>
+          )}
+          {startedDate === null ? (
+            <span className={styles.hint}>Starts when you first log it</span>
+          ) : (
+            day < startedDate && (
+              <span className={styles.hint}>
+                First logged {formatDay(startedDate)}
+              </span>
+            )
           )}
           {day === today && !tomorrow.active && (
             <span className={styles.hint}>Deletes tomorrow</span>
@@ -2023,7 +2065,11 @@ export function CloudTracker({
           action: startsToday
             ? {
                 label: "Restore in Settings",
-                onClick: () => selectSection("settings"),
+                onClick: () => {
+                  selectSection("settings");
+                  setSettingsCategory("deleted");
+                  setMobileSettingsDetail(true);
+                },
               }
             : {
                 label: "Undo",
@@ -2111,6 +2157,12 @@ export function CloudTracker({
               today={today}
               onPick={(result) => {
                 selectSection(result.section);
+                if (result.section === "settings") {
+                  setSettingsCategory(categoryForSetting(result.id as Setting));
+                  setMobileSettingsDetail(true);
+                  setSearch("");
+                  return;
+                }
                 setSearch(result.label);
                 if (result.section === "habits") {
                   setDayChoice("today");
@@ -2509,336 +2561,512 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-settings"
                 aria-labelledby="tab-settings"
-                className={`${styles.stack} page-fade`}
+                className={`${settingsStyles.shell} page-fade`}
               >
-                <div>
-                  <h1>Settings</h1>
-                </div>
-                <ListSearch
-                  items="settings"
-                  value={search}
-                  onChange={setSearch}
-                />
-                {!settings.length && <p role="status">No matching settings.</p>}
-                <div className={styles.settingsList}>
-                  {settings.includes("account") && (
-                    <section className={styles.panel}>
-                      <h2>Your account</h2>
-                      <p>Signed in with Google as {email}.</p>
-                      <p>
-                        {cloud
-                          ? "Your habits sync to any device signed in with this Google account."
-                          : "Saved only in this browser. Keep a backup before switching devices."}
-                      </p>
-                      {since && (
-                        <TrackingSince since={since} timeZone={data.timeZone} />
-                      )}
-                    </section>
-                  )}
-                  {settings.includes("timezone") && (
-                    <TimeZoneSettings
-                      key={data.timeZone}
-                      current={data.timeZone}
-                      pending={pending}
-                      onSave={(zone) =>
-                        run(() =>
-                          perform({
-                            type: "timezone",
-                            timeZone: zone.trim(),
-                            expectedToday: today,
-                          }),
-                        )
-                      }
-                    />
-                  )}
-                  {settings.includes("appearance") && <AppearanceSetting />}
-                  {settings.includes("deletion") && (
-                    <DeleteTimingSetting
-                      key={deleteTiming}
-                      value={deleteTiming}
-                      pending={pending}
-                      onChange={(value) =>
-                        run(() =>
-                          perform({
-                            type: "preferences",
-                            deleteTiming: value,
-                            expectedToday: today,
-                          }),
-                        )
-                      }
-                    />
-                  )}
-                  {settings.includes("habits") && (
-                    <section className={styles.panel}>
-                      <div className={styles.choiceList}>
-                        <h2>Habits</h2>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={
-                              data.preferences?.moveCompletedToBottom ?? false
-                            }
-                            disabled={pending}
-                            onChange={(event) =>
-                              void run(() =>
-                                perform({
-                                  type: "preferences",
-                                  moveCompletedToBottom: event.target.checked,
-                                  expectedToday: today,
-                                }),
-                              )
-                            }
-                          />
-                          <span>Move completed habits to the bottom</span>
-                        </label>
-                      </div>
-                    </section>
-                  )}
-                  {settings.includes("quit") && (
-                    <section className={styles.panel}>
-                      <div className={styles.choiceList}>
-                        <h2>Quit</h2>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={data.preferences?.confirmQuitReset ?? true}
-                            disabled={pending}
-                            onChange={(event) =>
-                              void run(() =>
-                                perform({
-                                  type: "preferences",
-                                  confirmQuitReset: event.target.checked,
-                                  expectedToday: today,
-                                }),
-                              )
-                            }
-                          />
-                          <span>Ask before resetting a quit streak</span>
-                        </label>
-                      </div>
-                    </section>
-                  )}
-                  {settings.includes("appPin") && (
-                    <PinLockSetting
-                      pinHash={pinHash}
-                      pending={pending}
-                      onLock={() => {
-                        setUnlockedHiddenHash(null);
-                        setUnlockedPinHash(null);
-                      }}
-                      onSetPin={async (hash) => {
-                        const done = await run(() =>
-                          perform({
-                            type: "preferences",
-                            pinHash: hash,
-                            expectedToday: today,
-                          }),
-                        );
-                        if (done) setUnlockedPinHash(hash);
-                        return done;
-                      }}
-                    />
-                  )}
-                  {settings.includes("hiddenPin") && (
-                    <PinLockSetting
-                      hidden
-                      pinHash={hiddenPin}
-                      pending={pending}
-                      onLock={() => setUnlockedHiddenHash(null)}
-                      onSetPin={async (hash) => {
-                        const done = await act({
-                          type: "preferences",
-                          hiddenPasswordHash: hash,
-                          expectedToday: today,
-                        });
-                        if (done) setUnlockedHiddenHash(null);
-                        return done;
-                      }}
-                    />
-                  )}
-                  {settings.includes("hidden") && (
-                    <HiddenHabitsSetting
-                      renderHabit={(row, unhide) =>
-                        renderHabit(row, today, undefined, unhide)
-                      }
-                      key={hiddenPin ?? "none"}
-                      data={data}
-                      today={today}
-                      pinHash={hiddenPin}
-                      unlocked={isHiddenUnlocked}
-                      pending={pending}
-                      onUnlock={(hash) => setUnlockedHiddenHash(hash)}
-                      onLock={() => setUnlockedHiddenHash(null)}
-                      onUnhideHabit={(habitId) =>
-                        void run(() =>
-                          perform({
-                            type: "habitHidden",
-                            habitId,
-                            hidden: false,
-                            expectedToday: today,
-                          }),
-                        )
-                      }
-                      onUnhideQuit={(quitId) =>
-                        void run(() =>
-                          perform({
-                            type: "quitHidden",
-                            quitId,
-                            hidden: false,
-                            expectedToday: today,
-                          }),
-                        )
-                      }
-                    />
-                  )}
-                  {settings.includes("changelog") && <ChangelogSetting />}
-                  {settings.includes("deleted") && (
-                    <section
-                      className={styles.panel}
-                      aria-labelledby="deleted-title"
+                <div
+                  className={settingsStyles.layout}
+                  data-mobile-view={
+                    mobileSettingsDetail || query ? "detail" : "list"
+                  }
+                >
+                  <div className={settingsStyles.rail}>
+                    <h1 className={settingsStyles.railHeading}>Settings</h1>
+                    <div className={settingsStyles.searchSlot}>
+                      <ListSearch
+                        items="settings"
+                        value={search}
+                        onChange={setSearch}
+                      />
+                    </div>
+                    <nav
+                      className={settingsStyles.nav}
+                      aria-label="Settings categories"
                     >
-                      <div className={styles.panelHead}>
-                        <h2 id="deleted-title">Deleted habits</h2>
-                        {deleted.length > 0 && (
-                          <button
-                            className={styles.dangerOutline}
-                            aria-haspopup="dialog"
-                            disabled={pending}
-                            onClick={() =>
-                              setPurgeTarget(deleted.map((habit) => habit.id))
+                      {SETTINGS_GROUPS.map((group) => (
+                        <div
+                          key={group.id}
+                          className={settingsStyles.groupWrap}
+                        >
+                          {group.id !== "danger" && (
+                            <p className={settingsStyles.groupLabel}>
+                              {group.label}
+                            </p>
+                          )}
+                          <div className={settingsStyles.group}>
+                            {group.items.map((item) => {
+                              const active =
+                                !query && settingsCategory === item.id;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  aria-current={active ? "page" : undefined}
+                                  className={`${settingsStyles.navButton} ${
+                                    item.danger
+                                      ? settingsStyles.navButtonDanger
+                                      : ""
+                                  }`}
+                                  onClick={() => {
+                                    setSearch("");
+                                    setSettingsCategory(item.id);
+                                    setMobileSettingsDetail(true);
+                                    window.scrollTo({
+                                      top: 0,
+                                      behavior: "auto",
+                                    });
+                                  }}
+                                >
+                                  <item.Icon
+                                    size={18}
+                                    stroke={1.75}
+                                    className={settingsStyles.navIcon}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={settingsStyles.navLabel}>
+                                    {item.label}
+                                  </span>
+                                  <IconChevronRight
+                                    size={16}
+                                    stroke={1.75}
+                                    className={settingsStyles.navChevron}
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </nav>
+                  </div>
+                  <div className={settingsStyles.detail}>
+                    <button
+                      type="button"
+                      className={settingsStyles.backButton}
+                      onClick={() => {
+                        setSearch("");
+                        setMobileSettingsDetail(false);
+                        window.scrollTo({ top: 0, behavior: "auto" });
+                      }}
+                    >
+                      <IconChevronLeft
+                        size={18}
+                        stroke={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Settings</span>
+                    </button>
+                    <header className={settingsStyles.detailHead}>
+                      <h2
+                        className={`${settingsStyles.detailTitle} ${
+                          !query && activeSettingsCategory.danger
+                            ? settingsStyles.detailTitleDanger
+                            : ""
+                        }`}
+                      >
+                        {query
+                          ? "Search results"
+                          : activeSettingsCategory.label}
+                      </h2>
+                      <p className={settingsStyles.detailSubtitle}>
+                        {query
+                          ? settings.length === 1
+                            ? "1 matching setting"
+                            : `${settings.length} matching settings`
+                          : activeSettingsCategory.description}
+                      </p>
+                    </header>
+                    {query && !settings.length ? (
+                      <p className={settingsStyles.emptySearch} role="status">
+                        No matching settings.
+                      </p>
+                    ) : (
+                      <div className={settingsStyles.sections}>
+                        {visibleSettings.includes("account") && (
+                          <section className={styles.panel}>
+                            <h2>Your account</h2>
+                            <p>Signed in with Google as {email}.</p>
+                            <p>
+                              {cloud
+                                ? "Your habits sync to any device signed in with this Google account."
+                                : "Saved only in this browser. Keep a backup before switching devices."}
+                            </p>
+                            {since && (
+                              <TrackingSince
+                                since={since}
+                                timeZone={data.timeZone}
+                              />
+                            )}
+                          </section>
+                        )}
+                        {visibleSettings.includes("timezone") && (
+                          <TimeZoneSettings
+                            key={data.timeZone}
+                            current={data.timeZone}
+                            pending={pending}
+                            onSave={(zone) =>
+                              run(() =>
+                                perform({
+                                  type: "timezone",
+                                  timeZone: zone.trim(),
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("appearance") && (
+                          <AppearanceSetting showHeading={Boolean(query)} />
+                        )}
+                        {visibleSettings.includes("habits") && (
+                          <section className={styles.panel}>
+                            <div className={styles.choiceList}>
+                              <h2>Behavior</h2>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.moveCompletedToBottom ??
+                                    false
+                                  }
+                                  disabled={pending}
+                                  onChange={(event) =>
+                                    void run(() =>
+                                      perform({
+                                        type: "preferences",
+                                        moveCompletedToBottom:
+                                          event.target.checked,
+                                        expectedToday: today,
+                                      }),
+                                    )
+                                  }
+                                />
+                                <span>Move completed habits to the bottom</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("deletion") && (
+                          <DeleteTimingSetting
+                            key={deleteTiming}
+                            value={deleteTiming}
+                            pending={pending}
+                            onChange={(value) =>
+                              run(() =>
+                                perform({
+                                  type: "preferences",
+                                  deleteTiming: value,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("quit") && (
+                          <section
+                            className={styles.panel}
+                            aria-label={query ? undefined : "Quit"}
+                          >
+                            <div className={styles.choiceList}>
+                              {Boolean(query) && <h2>Quit</h2>}
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.confirmQuitReset ?? true
+                                  }
+                                  disabled={pending}
+                                  onChange={(event) =>
+                                    void run(() =>
+                                      perform({
+                                        type: "preferences",
+                                        confirmQuitReset: event.target.checked,
+                                        expectedToday: today,
+                                      }),
+                                    )
+                                  }
+                                />
+                                <span>Ask before resetting a quit streak</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("shortcuts") && (
+                          <section
+                            className={styles.panel}
+                            aria-labelledby={
+                              query ? "shortcuts-setting-title" : undefined
+                            }
+                            aria-label={
+                              query ? undefined : "Keyboard shortcuts"
                             }
                           >
-                            Delete all forever…
-                          </button>
+                            {Boolean(query) && (
+                              <h2 id="shortcuts-setting-title">
+                                Keyboard shortcuts
+                              </h2>
+                            )}
+                            <KeyboardShortcutsList />
+                          </section>
                         )}
-                      </div>
-                      {deleted.length ? (
-                        deleted.map((habit) => {
-                          const next = settingsOn(habit, nextLocalDate(today))!;
-                          const restore = (startsToday: boolean) =>
-                            void run(() =>
-                              perform({
-                                type: "active",
-                                habitId: habit.id,
-                                active: true,
-                                ...(startsToday ? { startsToday } : {}),
+                        {visibleSettings.includes("appPin") && (
+                          <PinLockSetting
+                            pinHash={pinHash}
+                            pending={pending}
+                            onLock={() => {
+                              setUnlockedHiddenHash(null);
+                              setUnlockedPinHash(null);
+                            }}
+                            onSetPin={async (hash) => {
+                              const done = await run(() =>
+                                perform({
+                                  type: "preferences",
+                                  pinHash: hash,
+                                  expectedToday: today,
+                                }),
+                              );
+                              if (done) setUnlockedPinHash(hash);
+                              return done;
+                            }}
+                          />
+                        )}
+                        {visibleSettings.includes("hiddenPin") && (
+                          <PinLockSetting
+                            hidden
+                            pinHash={hiddenPin}
+                            pending={pending}
+                            onLock={() => setUnlockedHiddenHash(null)}
+                            onSetPin={async (hash) => {
+                              const done = await act({
+                                type: "preferences",
+                                hiddenPasswordHash: hash,
                                 expectedToday: today,
-                              }),
-                            );
-                          return (
-                            <div key={habit.id} className={styles.archivedRow}>
-                              <div>
-                                <strong>
-                                  {habit.icon && (
-                                    <HabitIcon
-                                      value={habit.icon}
-                                      className={styles.habitIcon}
-                                    />
-                                  )}
-                                  {habit.name}
-                                </strong>
-                                <p className={styles.hint}>
-                                  {next.active
-                                    ? "Restores tomorrow"
-                                    : `Permanently deletes on ${deletionExpiry(settingsOn(habit, today)!.from)}.`}
-                                </p>
-                              </div>
-                              <div className={styles.actions}>
-                                {next.active ? (
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Cancel restore for ${habit.name}`}
-                                    onClick={() =>
-                                      void run(() =>
-                                        perform({
-                                          type: "active",
-                                          habitId: habit.id,
-                                          active: false,
-                                          expectedToday: today,
-                                        }),
-                                      )
-                                    }
-                                  >
-                                    Cancel restore
-                                  </button>
-                                ) : deleteTiming === "ask" ? (
-                                  <>
-                                    <button
-                                      className={styles.button}
-                                      disabled={pending}
-                                      aria-label={`Restore ${habit.name} today`}
-                                      onClick={() => restore(true)}
-                                    >
-                                      Restore today
-                                    </button>
-                                    <button
-                                      className={styles.button}
-                                      disabled={pending}
-                                      aria-label={`Restore ${habit.name} tomorrow`}
-                                      onClick={() => restore(false)}
-                                    >
-                                      Restore tomorrow
-                                    </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Restore ${habit.name}`}
-                                    onClick={() =>
-                                      restore(deleteTiming === "now")
-                                    }
-                                  >
-                                    Restore
-                                  </button>
-                                )}
+                              });
+                              if (done) setUnlockedHiddenHash(null);
+                              return done;
+                            }}
+                          />
+                        )}
+                        {visibleSettings.includes("hidden") && (
+                          <HiddenHabitsSetting
+                            renderHabit={(row, unhide) =>
+                              renderHabit(row, today, undefined, unhide)
+                            }
+                            key={hiddenPin ?? "none"}
+                            data={data}
+                            today={today}
+                            pinHash={hiddenPin}
+                            unlocked={isHiddenUnlocked}
+                            pending={pending}
+                            onUnlock={(hash) => setUnlockedHiddenHash(hash)}
+                            onLock={() => setUnlockedHiddenHash(null)}
+                            onUnhideHabit={(habitId) =>
+                              void run(() =>
+                                perform({
+                                  type: "habitHidden",
+                                  habitId,
+                                  hidden: false,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                            onUnhideQuit={(quitId) =>
+                              void run(() =>
+                                perform({
+                                  type: "quitHidden",
+                                  quitId,
+                                  hidden: false,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("changelog") && (
+                          <ChangelogSetting
+                            showHeading={Boolean(query)}
+                            showWhatsNew={
+                              data.preferences?.showWhatsNew ?? true
+                            }
+                            disabled={pending}
+                            onToggleWhatsNew={(showWhatsNew) =>
+                              void run(() =>
+                                perform({
+                                  type: "preferences",
+                                  showWhatsNew,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("deleted") && (
+                          <section
+                            className={styles.panel}
+                            aria-labelledby="deleted-title"
+                          >
+                            <div className={styles.panelHead}>
+                              <h2 id="deleted-title">Deleted habits</h2>
+                              {deleted.length > 0 && (
                                 <button
                                   className={styles.dangerOutline}
                                   aria-haspopup="dialog"
                                   disabled={pending}
-                                  aria-label={`Delete ${habit.name} forever`}
-                                  onClick={() => setPurgeTarget([habit.id])}
+                                  onClick={() =>
+                                    setPurgeTarget(
+                                      deleted.map((habit) => habit.id),
+                                    )
+                                  }
                                 >
-                                  Delete forever…
+                                  Delete all forever…
                                 </button>
-                              </div>
+                              )}
                             </div>
-                          );
-                        })
-                      ) : (
-                        <p className={styles.hint}>No deleted habits.</p>
-                      )}
-                    </section>
-                  )}
-                  {settings.includes("deletedQuits") && (
-                    <DeletedQuits
-                      data={data}
-                      today={today}
-                      pending={pending}
-                      perform={act}
-                      notify={notify}
-                    />
-                  )}
-                  {settings.includes("backups") && (
-                    <Backups
-                      cloud={cloud}
-                      data={data}
-                      pending={pending}
-                      onReplace={(value) => run(() => replaceWithBackup(value))}
-                    />
-                  )}
-                  {settings.includes("danger") && (
-                    <DangerZone
-                      habitCount={data.habits.length}
-                      pending={pending}
-                      onDeleteAll={() =>
-                        run(() =>
-                          perform({ type: "clearAll", expectedToday: today }),
-                        )
-                      }
-                    />
-                  )}
+                            {deleted.length ? (
+                              deleted.map((habit) => {
+                                const next = settingsOn(
+                                  habit,
+                                  nextLocalDate(today),
+                                )!;
+                                const restore = (startsToday: boolean) =>
+                                  void run(() =>
+                                    perform({
+                                      type: "active",
+                                      habitId: habit.id,
+                                      active: true,
+                                      ...(startsToday ? { startsToday } : {}),
+                                      expectedToday: today,
+                                    }),
+                                  );
+                                return (
+                                  <div
+                                    key={habit.id}
+                                    className={styles.archivedRow}
+                                  >
+                                    <div>
+                                      <strong>
+                                        {habit.icon && (
+                                          <HabitIcon
+                                            value={habit.icon}
+                                            className={styles.habitIcon}
+                                          />
+                                        )}
+                                        {habit.name}
+                                      </strong>
+                                      <p className={styles.hint}>
+                                        {next.active
+                                          ? "Restores tomorrow"
+                                          : `Permanently deletes on ${deletionExpiry(settingsOn(habit, today)!.from)}.`}
+                                      </p>
+                                    </div>
+                                    <div className={styles.actions}>
+                                      {next.active ? (
+                                        <button
+                                          className={styles.button}
+                                          disabled={pending}
+                                          aria-label={`Cancel restore for ${habit.name}`}
+                                          onClick={() =>
+                                            void run(() =>
+                                              perform({
+                                                type: "active",
+                                                habitId: habit.id,
+                                                active: false,
+                                                expectedToday: today,
+                                              }),
+                                            )
+                                          }
+                                        >
+                                          Cancel restore
+                                        </button>
+                                      ) : deleteTiming === "ask" ? (
+                                        <>
+                                          <button
+                                            className={styles.button}
+                                            disabled={pending}
+                                            aria-label={`Restore ${habit.name} today`}
+                                            onClick={() => restore(true)}
+                                          >
+                                            Restore today
+                                          </button>
+                                          <button
+                                            className={styles.button}
+                                            disabled={pending}
+                                            aria-label={`Restore ${habit.name} tomorrow`}
+                                            onClick={() => restore(false)}
+                                          >
+                                            Restore tomorrow
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <button
+                                          className={styles.button}
+                                          disabled={pending}
+                                          aria-label={`Restore ${habit.name}`}
+                                          onClick={() =>
+                                            restore(deleteTiming === "now")
+                                          }
+                                        >
+                                          Restore
+                                        </button>
+                                      )}
+                                      <button
+                                        className={styles.dangerOutline}
+                                        aria-haspopup="dialog"
+                                        disabled={pending}
+                                        aria-label={`Delete ${habit.name} forever`}
+                                        onClick={() =>
+                                          setPurgeTarget([habit.id])
+                                        }
+                                      >
+                                        Delete forever…
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <p className={styles.hint}>No deleted habits.</p>
+                            )}
+                          </section>
+                        )}
+                        {visibleSettings.includes("deletedQuits") && (
+                          <DeletedQuits
+                            data={data}
+                            today={today}
+                            pending={pending}
+                            perform={act}
+                            notify={notify}
+                          />
+                        )}
+                        {visibleSettings.includes("backups") && (
+                          <Backups
+                            showHeading={Boolean(query)}
+                            cloud={cloud}
+                            data={data}
+                            pending={pending}
+                            onReplace={(value) =>
+                              run(() => replaceWithBackup(value))
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("danger") && (
+                          <DangerZone
+                            showHeading={Boolean(query)}
+                            habitCount={data.habits.length}
+                            pending={pending}
+                            onDeleteAll={() =>
+                              run(() =>
+                                perform({
+                                  type: "clearAll",
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </section>
             )}
@@ -3033,6 +3261,18 @@ export function CloudTracker({
           </div>
         )}
       </div>
+      <WhatsNewPopup
+        enabled={data.preferences?.showWhatsNew ?? true}
+        onDisable={() =>
+          run(() =>
+            perform({
+              type: "preferences",
+              showWhatsNew: false,
+              expectedToday: today,
+            }),
+          )
+        }
+      />
     </>
   );
 }

@@ -52,10 +52,17 @@ test("tracks counts, corrections and reloads through the cloud transport", async
     .getByRole("button", { name: "Start tracking", exact: true })
     .click();
   await add(page, "Read", 10);
+  await expect(score(page)).toHaveText("—");
+  await expect(page.getByRole("article", { name: "Read" })).toContainText(
+    "Starts when you first log it",
+  );
   await page
     .getByRole("button", { name: "Increase Read", exact: true })
     .click();
   await expect(score(page)).toHaveText("10.00%");
+  await expect(page.getByRole("article", { name: "Read" })).not.toContainText(
+    "Starts when you first log it",
+  );
   await add(page, "Move");
   await page.getByRole("checkbox", { name: "Mark Move complete" }).check();
   await expect(score(page)).toHaveText("55.00%");
@@ -65,7 +72,7 @@ test("tracks counts, corrections and reloads through the cloud transport", async
     .getByRole("button", { name: "Decrease Read", exact: true })
     .click();
   await page.getByRole("checkbox", { name: "Mark Move complete" }).uncheck();
-  await expect(score(page)).toHaveText("0.00%");
+  await expect(score(page)).toHaveText("—");
   expect(mutations.length).toBeGreaterThan(0);
   expect(mutations.every((url) => url.endsWith("/api/tracker"))).toBe(true);
 });
@@ -135,14 +142,24 @@ test("next-day targets, archive gaps and restore retain earlier fractions", asyn
   await expect(score(page)).toHaveText("—");
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
+  await page
     .getByRole("button", { name: "Restore Water", exact: true })
     .click();
   await expect(
     page.getByText("Restores tomorrow", { exact: true }),
   ).toBeVisible();
   await page.clock.setSystemTime(new Date("2026-12-24T18:00:00Z"));
-  await page.clock.fastForward(15_001);
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await expect(async () => {
+    await page.clock.fastForward(15_001);
+    await expect(page.getByLabel("Tracking date", { exact: true })).toHaveValue(
+      "2026-12-24",
+      { timeout: 1000 },
+    );
+  }).toPass();
   await expect(score(page)).toHaveText("0.00%");
   await page.getByRole("tab", { name: "Progress", exact: true }).click();
   await expect(
@@ -159,6 +176,10 @@ test("downloads and previews a backup before explicitly replacing cloud history"
   await add(page, "Move");
   await page.getByRole("checkbox", { name: "Mark Move complete" }).check();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Backup & restore", exact: true })
+    .click();
   const saved = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download backup", exact: true })
@@ -174,6 +195,10 @@ test("downloads and previews a backup before explicitly replacing cloud history"
   await page.getByRole("checkbox", { name: "Mark Move complete" }).uncheck();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Backup & restore", exact: true })
+    .click();
+  await page
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles(file!);
   await expect(
@@ -187,6 +212,10 @@ test("downloads and previews a backup before explicitly replacing cloud history"
     page.getByRole("checkbox", { name: "Mark Move complete" }),
   ).toBeChecked();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Backup & restore", exact: true })
+    .click();
   await page
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles({
@@ -208,7 +237,7 @@ test("serializes counter writes across two tabs", async ({ page, context }) => {
   await add(page, "Read", 3);
   const other = await context.newPage();
   await other.goto("/habits");
-  await expect(score(other)).toHaveText("0.00%");
+  await expect(score(other)).toHaveText("—");
   await Promise.all([
     page.getByRole("button", { name: "Increase Read", exact: true }).click(),
     other.getByRole("button", { name: "Increase Read", exact: true }).click(),
@@ -373,10 +402,22 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
 
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  const settingsNav = page.getByRole("navigation", {
+    name: "Settings categories",
+  });
+  await settingsNav
+    .getByRole("button", { name: "Habits", exact: true })
+    .click();
   await expect(
     page.getByRole("radio", { name: /From tomorrow/ }),
   ).toBeChecked();
+  await settingsNav
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await expect(page.getByText("No deleted habits.")).toBeVisible();
+  await settingsNav
+    .getByRole("button", { name: "Habits", exact: true })
+    .click();
   await page.getByRole("radio", { name: /Right away/ }).check();
   await expect(page.getByRole("radio", { name: /Right away/ })).toBeChecked();
 
@@ -397,15 +438,21 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
   await expect(
     page.getByRole("tab", { name: "Settings", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("heading", { name: "Deleted items" }),
+  ).toBeVisible();
   await expect(deletedToast).toHaveCount(0);
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await expect(page.getByRole("article", { name: "Water" })).toHaveCount(0);
-  await expect(score(page)).toHaveText("0.00%");
+  await expect(score(page)).toHaveText("—");
   await page.reload();
   await expect(page.getByRole("article", { name: "Water" })).toHaveCount(0);
 
   // Restore right away from Settings.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await settingsNav
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Restore Water", exact: true })
     .click();
@@ -415,6 +462,9 @@ test("delete timing is a setting: right away with a prompt, or ask each time", a
 
   // Ask each time: the prompt offers both, and Cancel keeps the habit.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await settingsNav
+    .getByRole("button", { name: "Habits", exact: true })
+    .click();
   await page.getByRole("radio", { name: /Ask me each time/ }).check();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   await habitAction(page, "Read", "Delete");
@@ -455,6 +505,10 @@ test("the danger zone confirms before logging out or deleting all habits", async
   await add(page, "Water", 3);
   await add(page, "Read", 10);
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Danger zone", exact: true })
+    .click();
   const zone = page.getByRole("region", { name: "Danger zone" });
 
   // Log out opens a pop-up; Cancel and Escape both close it.
@@ -585,6 +639,12 @@ test("deleted habits can be removed forever, one or all, after a warning", async
     await add(page, name);
   await page.getByRole("checkbox", { name: "Mark Water complete" }).check();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  const settingsNav = page.getByRole("navigation", {
+    name: "Settings categories",
+  });
+  await settingsNav
+    .getByRole("button", { name: "Habits", exact: true })
+    .click();
   await page.getByRole("radio", { name: /Right away/ }).check();
   await page.getByRole("tab", { name: "Habits", exact: true }).click();
   for (const name of ["Water", "Read", "Walk"]) {
@@ -596,6 +656,9 @@ test("deleted habits can be removed forever, one or all, after a warning", async
     await expect(page.getByRole("article", { name })).toHaveCount(0);
   }
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await settingsNav
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   const deleted = page.getByRole("region", { name: "Deleted habits" });
 
   // One habit: a warning first; Cancel keeps it.
@@ -622,6 +685,9 @@ test("deleted habits can be removed forever, one or all, after a warning", async
   await expect(deleted).toContainText("No deleted habits.");
   await page.reload();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await settingsNav
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await expect(
     page.getByRole("region", { name: "Deleted habits" }),
   ).toContainText("No deleted habits.");
@@ -695,6 +761,12 @@ test("independent PINs protect hidden cards", async ({ page }) => {
   await add(page, "Private reading", 5);
   await habitAction(page, "Private reading", "Hidden Habits");
   await page.getByRole("tab", { name: "Settings" }).click();
+  const settingsNav = page.getByRole("navigation", {
+    name: "Settings categories",
+  });
+  await settingsNav
+    .getByRole("button", { name: "PIN & lock", exact: true })
+    .click();
   const dialog = page.getByRole("dialog");
   for (const [name, pin] of [
     ["App PIN", "1234"],
@@ -710,6 +782,9 @@ test("independent PINs protect hidden cards", async ({ page }) => {
       await dialog.getByRole("button", { name: digit, exact: true }).click();
     await expect(dialog).toHaveCount(0);
   }
+  await settingsNav
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
   await page.getByText("Unlock Hidden Habits", { exact: true }).click();
   await dialog.getByLabel("4-digit PIN").fill("1234");
   await dialog.getByRole("button", { name: "Unlock" }).click();
@@ -847,6 +922,10 @@ test.describe("dated changelog", () => {
     );
     await setup(page);
     await page.getByRole("tab", { name: "Settings" }).click();
+    await page
+      .getByRole("navigation", { name: "Settings categories" })
+      .getByRole("button", { name: "Changelog", exact: true })
+      .click();
     const open = page.getByRole("button", { name: "View changelog" });
     await open.click();
     const dialog = page.getByRole("dialog");
@@ -882,6 +961,10 @@ test.describe("dated changelog", () => {
     await page.route("**/api/changelog", (route) => route.abort());
     await setup(page);
     await page.getByRole("tab", { name: "Settings" }).click();
+    await page
+      .getByRole("navigation", { name: "Settings categories" })
+      .getByRole("button", { name: "Changelog", exact: true })
+      .click();
     await page.getByRole("button", { name: "View changelog" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Dec 24, 2026");
@@ -896,6 +979,10 @@ test("PIN keypad handles corrections, mismatches, changes and removal", async ({
   await page.setViewportSize({ width: 375, height: 667 });
   await setup(page);
   await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "PIN & lock", exact: true })
+    .click();
   const app = page.getByRole("region", { name: "App PIN", exact: true });
   const dialog = page.getByRole("dialog");
   await app.getByText("Set 4-digit PIN").click();

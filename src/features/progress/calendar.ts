@@ -1,4 +1,9 @@
-import { dayView, shiftDate, type TrackerData } from "../local-tracker/model";
+import {
+  dayView,
+  habitStartedDate,
+  shiftDate,
+  type TrackerData,
+} from "../local-tracker/model";
 import { quitDaySummary } from "../quit/model";
 
 /** "YYYY-MM" month label for a local calendar date. */
@@ -95,17 +100,45 @@ export function monthSummary(days: readonly CalendarDay[]) {
   };
 }
 
-/** Earliest month worth showing: tracking start or the oldest record. */
+/**
+ * Earliest local calendar date of a real action across all habits and quits.
+ * Unstarted habits (no day with count > 0) and unconfirmed check-in quits
+ * contribute nothing so they never trigger an early birthday badge.
+ */
+export function firstHabitOrQuitDate(data: TrackerData): string | null {
+  const dates: string[] = [];
+  for (const habit of data.habits) {
+    const started = habitStartedDate(habit.id, data.progress);
+    if (started) dates.push(started);
+  }
+  for (const quit of data.quits ?? []) {
+    if (quit.mode === "automatic") {
+      dates.push(quit.start.date);
+    } else if (quit.checkins.length > 0) {
+      dates.push(quit.checkins[0]);
+    }
+    for (const reset of quit.resets) {
+      dates.push(reset.date);
+    }
+  }
+  if (!dates.length) return null;
+  return dates.reduce((earliest, current) =>
+    current < earliest ? current : earliest,
+  );
+}
+
+/** Earliest month worth showing: tracking start, first action, or quit start. */
 export function firstMonth(
   data: TrackerData,
   since: string | null,
   today: string,
 ) {
+  const firstActivity = firstHabitOrQuitDate(data);
   const dates = [
     today,
     ...(since ? [since] : []),
-    ...data.progress.map((row) => row.date),
-    ...data.habits.flatMap((habit) => habit.settings.map((item) => item.from)),
+    ...(firstActivity ? [firstActivity] : []),
+    ...(data.quits ?? []).map((quit) => quit.start.date),
   ];
   return monthOf(dates.reduce((a, b) => (b < a ? b : a)));
 }

@@ -50,12 +50,31 @@ function log(
 }
 
 describe("per-habit annual activity", () => {
-  it("distinguishes untracked dates from eligible zeroes without fabricating records", () => {
-    const data = add(emptyTracker("America/Chicago"), "2026-12-23", 4);
+  it("keeps unstarted habits untracked and distinguishes post-start zeroes", () => {
+    let data = add(emptyTracker("America/Chicago"), "2026-12-21", 4);
+    const unstarted = habitActivity(
+      data.habits[0],
+      data.progress,
+      "2026-12-23",
+    );
+    expect(unstarted.days).toHaveLength(365);
+    expect(unstarted.days.at(-1)).toMatchObject({
+      date: "2026-12-23",
+      fraction: null,
+      count: null,
+      level: null,
+      recorded: false,
+    });
+    expect(unstarted).toMatchObject({
+      tracked: 0,
+      withProgress: 0,
+      complete: 0,
+      average: null,
+    });
+    data = log(data, "2026-12-22", 1);
     const history = habitActivity(data.habits[0], data.progress, "2026-12-23");
-    expect(history.days).toHaveLength(365);
-    expect(history.days.at(-2)).toMatchObject({
-      date: "2026-12-22",
+    expect(history.days.at(-3)).toMatchObject({
+      date: "2026-12-21",
       fraction: null,
       level: null,
     });
@@ -68,12 +87,11 @@ describe("per-habit annual activity", () => {
       recorded: false,
     });
     expect(history).toMatchObject({
-      tracked: 1,
-      withProgress: 0,
+      tracked: 2,
+      withProgress: 1,
       complete: 0,
-      average: 0,
+      average: 12.5,
     });
-    expect(data.progress).toEqual([]);
     expect(describeHabitDay(history.days.at(-1)!)).toContain(
       "no progress recorded",
     );
@@ -140,8 +158,8 @@ describe("per-habit annual activity", () => {
       tracked: 5,
     });
   });
-  it("shows checkbox corrections and distinguishes tracked zero entries from missing entries", () => {
-    let data = command(emptyTracker("UTC"), "2026-12-23", {
+  it("treats unchecking the first day as unstarted again, while keeping later-started zeroes recorded", () => {
+    let data = command(emptyTracker("UTC"), "2026-12-22", {
       type: "add",
       input: {
         name: "Synthetic checkbox",
@@ -151,6 +169,34 @@ describe("per-habit annual activity", () => {
       },
     });
     const habitId = data.habits[0].id;
+    data = command(data, "2026-12-22", {
+      type: "check",
+      habitId,
+      date: "2026-12-22",
+      checked: true,
+      expectedVersion: 0,
+    });
+    expect(
+      habitActivity(data.habits[0], data.progress, "2026-12-23").complete,
+    ).toBe(1);
+    data = command(data, "2026-12-22", {
+      type: "check",
+      habitId,
+      date: "2026-12-22",
+      checked: false,
+      expectedVersion: 1,
+    });
+    expect(
+      habitActivity(data.habits[0], data.progress, "2026-12-23").days.at(-2),
+    ).toMatchObject({ fraction: null, level: null, recorded: false });
+
+    data = command(data, "2026-12-22", {
+      type: "check",
+      habitId,
+      date: "2026-12-22",
+      checked: true,
+      expectedVersion: 2,
+    });
     data = command(data, "2026-12-23", {
       type: "check",
       habitId,
@@ -158,9 +204,6 @@ describe("per-habit annual activity", () => {
       checked: true,
       expectedVersion: 0,
     });
-    expect(
-      habitActivity(data.habits[0], data.progress, "2026-12-23").complete,
-    ).toBe(1);
     data = command(data, "2026-12-23", {
       type: "check",
       habitId,

@@ -1,0 +1,315 @@
+.shell {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.rail {
+  position: sticky;
+  top: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-right: var(--space-6);
+  border-right: 1px solid var(--border);
+}
+
+.railHeading {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 28px);
+  line-height: 32px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.searchSlot {
+  min-width: 0;
+}
+
+.nav {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.group {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.groupLabel {
+  margin: 0 0 2px;
+  padding: 0 var(--space-3);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--foreground-muted);
+}
+
+.navButton {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+
+.navButton:active {
+  transform: scale(0.98);
+}
+
+.navButton:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.navButton[aria-current="page"] {
+  background: var(--surface-muted);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.navButtonDanger {
+  color: var(--danger);
+}
+
+.navButtonDanger:hover {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.navButtonDanger[aria-current="page"] {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.navIcon {
+  flex: 0 0 auto;
+}
+
+.navLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navChevron {
+  display: none;
+  flex: 0 0 auto;
+  color: var(--foreground-muted);
+}
+
+.detail {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.backButton {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 var(--space-2) 0 0;
+  margin-bottom: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.backButton:hover {
+  color: var(--foreground);
+}
+
+.detailHead {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 28px);
+  line-height: 32px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.detailTitleDanger {
+  color: var(--danger);
+}
+
+.detailSubtitle {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--foreground-muted);
+}
+
+.sections {
+  display: grid;
+  min-width: 0;
+}
+
+/* Strip card chrome inside the categorized detail pane so sections read as calm hairline-divided rows. */
+.sections > section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.sections > section + section {
+  border-top: 1px solid var(--border);
+}
+
+.sections > section:first-child {
+  padding-top: var(--space-4);
+}
+
+.sections > section > h2,
+.sections > section > fieldset > legend > h2,
+.sections > section > div > h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.sections > section > p {
+  margin: 0;
+}
+
+.emptySearch {
+  padding: var(--space-6) 0;
+  color: var(--foreground-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .rail {
+    position: static;
+    padding-right: 0;
+    border-right: 0;
+    gap: var(--space-3);
+  }
+
+  .nav {
+    gap: var(--space-4);
+  }
+
+  .group {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    overflow: hidden;
+    gap: 0;
+  }
+
+  .groupWrap {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .groupLabel {
+    padding: 0 var(--space-1);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .navButton {
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    border-radius: 0;
+    color: var(--foreground);
+  }
+
+  .navButton + .navButton {
+    border-top: 1px solid var(--border);
+  }
+
+  .navButton[aria-current="page"] {
+    background: transparent;
+    font-weight: 500;
+  }
+
+  .navButtonDanger {
+    color: var(--danger);
+  }
+
+  .navButtonDanger[aria-current="page"] {
+    background: transparent;
+    color: var(--danger);
+  }
+
+  .navChevron {
+    display: inline-flex;
+  }
+
+  .backButton {
+    display: inline-flex;
+  }
+
+  /* Keep the single search input mounted while toggling list vs detail on mobile. */
+  .layout[data-mobile-view="list"] .detail {
+    display: none;
+  }
+
+  .layout[data-mobile-view="detail"] .nav {
+    display: none;
+  }
+
+  .layout[data-mobile-view="detail"] .railHeading {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navButton {
+    transition: none;
+  }
+  .navButton:active {
+    transform: none;
+  }
+}

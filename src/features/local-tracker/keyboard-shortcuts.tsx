@@ -60,6 +60,30 @@ const shortcuts: { label: string; keys: string[][] }[] = [
   { label: "Close dialog or menu", keys: [["Esc"]] },
 ];
 
+export function KeyboardShortcutsList() {
+  return (
+    <dl className={styles.shortcutList}>
+      {shortcuts.map(({ label, keys }) => (
+        <div key={label} className={styles.shortcutRow}>
+          <dt>{label}</dt>
+          <dd className={styles.shortcutKeys}>
+            {keys.map((combo, index) => (
+              <span key={combo.join("+")} className={styles.shortcutGroup}>
+                {index > 0 && <span className={styles.shortcutOr}>or</span>}
+                <span className={styles.shortcutHint}>
+                  {combo.map((key) => (
+                    <Keycap key={key}>{key}</Keycap>
+                  ))}
+                </span>
+              </span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -112,25 +136,7 @@ export function KeyboardShortcuts() {
           </button>
         }
       >
-        <dl className={styles.shortcutList}>
-          {shortcuts.map(({ label, keys }) => (
-            <div key={label} className={styles.shortcutRow}>
-              <dt>{label}</dt>
-              <dd className={styles.shortcutKeys}>
-                {keys.map((combo, index) => (
-                  <span key={combo.join("+")} className={styles.shortcutGroup}>
-                    {index > 0 && <span className={styles.shortcutOr}>or</span>}
-                    <span className={styles.shortcutHint}>
-                      {combo.map((key) => (
-                        <Keycap key={key}>{key}</Keycap>
-                      ))}
-                    </span>
-                  </span>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <KeyboardShortcutsList />
       </ConfirmDialog>
     </div>
   );

@@ -4,6 +4,14 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Reorganized the **Settings** tab into a categorized master-detail layout with a searchable left sidebar on desktop (grouped under **Account**, **App**, **Privacy & Security**, **Data & Updates**, and **Danger zone**), hairline-divided detail panels, a new **Keyboard shortcuts** category reusing the real shortcut list, a mobile category-list drill-down with a **← Settings** back button, and direct category deep-linking from **Search all** (`⌘K`/`Ctrl+K`) and the **Restore in Settings** delete toast.
+
+- Added a single **"What’s New"** floating pop-up shown only on `main` when a new commit arrives (never on `dev`), formatted with concise date and relative age, linked commit bullets, remaining change count, contributor/change summary link to GitHub, clear **×** close button, **"Don’t show these again"** action, and a **Show “What’s New” pop-up when main updates** toggle in **Settings → Changelog** (enabled by default).
+
+- Habits now only start counting toward daily scores, the Progress calendar, and per-habit Activity charts on the first local date you log progress (`count > 0`); unstarted habits stay visible in the Habits list with a subtle `"Starts when you first log it"` hint (and unchecking/decrementing the only logged day back to `0` treats the habit as unstarted again). The Progress birthday badge uses the earliest real action across started habits and quits (automatic quit start/resets, or confirmed check-ins/resets for daily check-in quits).
+
+- Fixed the Progress calendar birthday badge and visible day range so they start from your earliest habit or quit (including backdated quits) rather than only account creation date, and show no birthday badge when you have no habits or quits yet.
+
 - Added the **Changelog** section and **View changelog** dialog to the bottom of the landing page, sharing the same date-grouped GitHub commit viewer used in Settings.
 
 - Made modal dialogs and the 4-digit PIN keypad more compact on short landscape viewports (`<= 500px` tall) so all keys and actions stay reachable without excessive scrolling, and removed leftover top dividers inside the Habit and Quit stats dialogs.

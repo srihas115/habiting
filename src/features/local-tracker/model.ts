@@ -97,6 +97,7 @@ const preferencesSchema = z.strictObject({
   quitSort: sortPreferenceSchema.optional(),
   moveCompletedToBottom: z.boolean().optional(),
   confirmQuitReset: z.boolean().optional(),
+  showWhatsNew: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
   hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
 });
@@ -144,6 +145,7 @@ export type TrackerCommand = Dated &
         deleteTiming?: DeleteTiming;
         moveCompletedToBottom?: boolean;
         confirmQuitReset?: boolean;
+        showWhatsNew?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
       }
@@ -193,6 +195,19 @@ export function settingsOn(habit: LocalHabit, day: string) {
     (item) => item.from <= day && (!item.until || day < item.until),
   );
 }
+/** Earliest local calendar date where a habit has progress > 0, or null if never started. */
+export function habitStartedDate(
+  habitId: string,
+  progress: TrackerData["progress"],
+): string | null {
+  let earliest: string | null = null;
+  for (const entry of progress) {
+    if (entry.habitId !== habitId || entry.count <= 0) continue;
+    if (earliest === null || entry.date < earliest) earliest = entry.date;
+  }
+  return earliest;
+}
+
 export function dayView(
   data: TrackerData,
   day: string,
@@ -211,10 +226,14 @@ export function dayView(
         ? { type: "boolean", count, target: 1 }
         : { type: "counter", count, target: settings.target },
     );
-    return [{ habit, settings, entry, count, fraction }];
+    const startedDate = habitStartedDate(habit.id, data.progress);
+    return [{ habit, settings, entry, count, fraction, startedDate }];
   });
+  const eligibleRows = rows.filter(
+    ({ startedDate }) => startedDate !== null && day >= startedDate,
+  );
   const summary = dailyProgress(
-    rows.map(({ settings, count }) =>
+    eligibleRows.map(({ settings, count }) =>
       settings.trackingType === "boolean"
         ? { type: "boolean" as const, target: 1 as const, count }
         : { type: "counter" as const, target: settings.target, count },
@@ -496,6 +515,9 @@ export function applyCommand(
         : {}),
       ...(command.confirmQuitReset !== undefined
         ? { confirmQuitReset: command.confirmQuitReset }
+        : {}),
+      ...(command.showWhatsNew !== undefined
+        ? { showWhatsNew: command.showWhatsNew }
         : {}),
       ...(typeof command.pinHash === "string"
         ? { pinHash: command.pinHash }

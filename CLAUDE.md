@@ -40,7 +40,7 @@ The supplied Three.js skills and hackathon-tools links are reference material, n
 
 ## Non-negotiable domain rules
 
-1. Daily score is `100 * mean(clamp(count / target, 0, 1))` over eligible habits. Every increment earns proportional credit. Keep precision internally; round only for display. Empty eligibility means no score, not 100% or a failure.
+1. Daily score is `100 * mean(clamp(count / target, 0, 1))` over eligible habits. Every increment earns proportional credit. Keep precision internally; round only for display. Empty eligibility means no score, not 100% or a failure. On 2026-12-26 the owner decided a habit only starts counting toward daily scores, calendar rings, activity charts, and the tracking birthday on its first local date with `count > 0` (unchecking/decrementing the only logged day back to `0` un-starts it again; unstarted habits stay visible in the Habits list with a muted hint).
 2. Counters stay between zero and a positive integer target. Boolean target is 1. Decrement/uncheck supports corrections even after completion. Completed habit count is separate from the fractional score.
 3. Regression fixture: `[2/3, 9/10, 1, 0]` gives 64.166666…%; reading one more page gives 66.666666…%, a 2.5-point change.
 4. UTC event times and immutable local calendar dates have different purposes. Use the user's confirmed IANA zone. Switch day records at midnight; do not delete or overwrite yesterday. Never use elapsed 24-hour division as local-day arithmetic.

@@ -34,6 +34,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     deleteTiming: z.enum(deleteTimings).optional(),
     moveCompletedToBottom: z.boolean().optional(),
     confirmQuitReset: z.boolean().optional(),
+    showWhatsNew: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
   }),

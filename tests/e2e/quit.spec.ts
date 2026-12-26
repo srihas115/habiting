@@ -131,6 +131,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   const deleted = page.getByRole("region", { name: "Deleted quits" });
   await deleted.getByRole("button", { name: "Restore Gaming" }).click();
   await expect(deleted).toHaveCount(0);
@@ -138,6 +142,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await deleted.getByRole("button", { name: "Delete Gaming forever" }).click();
   await page
     .getByRole("dialog", { name: "Delete “Gaming” forever?" })
@@ -160,7 +168,17 @@ test("the Progress calendar shows quits as an inner ring", async ({ page }) => {
   const calendar = page.getByRole("table");
   await expect(
     calendar.getByRole("button", {
-      name: "Monday, December 21: no habits tracked; quits 1 of 1 on track",
+      name: "First habit or quit, Saturday, December 19: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Sunday, December 20: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Today, Monday, December 21: no habits tracked; quits 1 of 1 on track",
     }),
   ).toBeVisible();
   await expect(
@@ -208,6 +226,10 @@ test("revealed quits retain their timer and stats", async ({ page }) => {
   await addQuit(page, "Soda", "Automatically");
   await habitAction(page, "Soda", "Hidden Habits");
   await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
   await page.getByText("View hidden items").click();
   const card = page.getByRole("article", { name: "Soda" });
   await expect(card.getByRole("timer")).toBeVisible();

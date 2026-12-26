@@ -276,7 +276,7 @@ for (const vp of auditViewports) {
       }
     }
 
-    // --- SETTINGS (every interactive control & dialog) ---
+    // --- SETTINGS (categorized navigation, interactive controls & dialogs) ---
     await page.getByRole("tab", { name: "Settings", exact: true }).click();
     await assertNoPageOverflow(page, `${vp.name} Settings`);
     if (shotsDir && vp.name === "galaxy-s24-360x780") {
@@ -285,20 +285,56 @@ for (const vp of auditViewports) {
         fullPage: true,
       });
     }
+    if (shotsDir && vp.name === "laptop-1280x720") {
+      await page.screenshot({
+        path: `${shotsDir}/desktop-settings-account.png`,
+        fullPage: true,
+      });
+    }
 
-    // Verify all main Settings sections render with no overflow.
-    for (const regionName of [
-      "App PIN",
-      "Hidden items PIN",
-      "Hidden Habits",
-      "Changelog",
-      "Danger zone",
-    ]) {
-      const heading = page.getByRole("heading", { name: regionName });
-      await expect(heading, `${vp.name} Settings ${regionName}`).toBeVisible();
+    const openSettingsCat = async (label: string) => {
+      const back = page.getByRole("button", { name: "Settings", exact: true });
+      if (vp.width < 768 && (await back.isVisible())) {
+        await back.click();
+      }
+      await page
+        .getByRole("navigation", { name: "Settings categories" })
+        .getByRole("button", { name: label, exact: true })
+        .click();
+      await assertNoPageOverflow(page, `${vp.name} Settings → ${label}`);
+      if (shotsDir && vp.name === "galaxy-s24-360x780" && label === "Account") {
+        await page.screenshot({
+          path: `${shotsDir}/galaxy-settings-detail.png`,
+          fullPage: true,
+        });
+      }
+      if (shotsDir && vp.name === "laptop-1280x720" && label === "PIN & lock") {
+        await page.screenshot({
+          path: `${shotsDir}/desktop-settings-pin.png`,
+          fullPage: true,
+        });
+      }
+    };
+
+    // Verify categorized Settings sections render with no overflow.
+    for (const [category, regionHeading] of [
+      ["Account", "Your account"],
+      ["PIN & lock", "App PIN"],
+      ["PIN & lock", "Hidden items PIN"],
+      ["Hidden items", "Hidden Habits"],
+      ["Changelog", "Changelog"],
+      ["Danger zone", "Danger zone"],
+    ] as const) {
+      await openSettingsCat(category);
+      const heading = page.getByRole("heading", { name: regionHeading });
+      await expect(
+        heading,
+        `${vp.name} Settings ${regionHeading}`,
+      ).toBeVisible();
     }
 
     // App PIN keypad dialog
+    await openSettingsCat("PIN & lock");
     await page
       .getByRole("region", { name: "App PIN", exact: true })
       .getByRole("button", { name: "Set 4-digit PIN" })
@@ -319,6 +355,7 @@ for (const vp of auditViewports) {
     await expect(pinDialog).toHaveCount(0);
 
     // Changelog dialog
+    await openSettingsCat("Changelog");
     await page
       .getByRole("button", { name: "View changelog", exact: true })
       .click();
@@ -331,6 +368,7 @@ for (const vp of auditViewports) {
     await expect(changelogDialog).toHaveCount(0);
 
     // Danger zone: Log out dialog
+    await openSettingsCat("Danger zone");
     await page.getByRole("button", { name: "Log out" }).click();
     const logoutDialog = page.getByRole("dialog");
     await assertDialogFits(logoutDialog, `${vp.name} Log out dialog`, vp);

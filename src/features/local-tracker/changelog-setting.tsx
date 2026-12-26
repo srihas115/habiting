@@ -186,16 +186,41 @@ export function ChangelogTrigger({
   );
 }
 
-export function ChangelogSetting() {
+export function ChangelogSetting({
+  showWhatsNew = true,
+  onToggleWhatsNew,
+  disabled = false,
+  showHeading = true,
+}: {
+  showWhatsNew?: boolean;
+  onToggleWhatsNew?: (enabled: boolean) => void;
+  disabled?: boolean;
+  showHeading?: boolean;
+}) {
   return (
-    <section className={styles.panel} aria-labelledby="changelog-title">
-      <h2 id="changelog-title">Changelog</h2>
+    <section
+      className={styles.panel}
+      aria-labelledby={showHeading ? "changelog-title" : undefined}
+      aria-label={showHeading ? undefined : "Changelog"}
+    >
+      {showHeading && <h2 id="changelog-title">Changelog</h2>}
       <p className={styles.hint}>
         See recent updates and improvements synced from GitHub.
       </p>
       <div className={styles.actions}>
         <ChangelogTrigger />
       </div>
+      {onToggleWhatsNew && (
+        <label className={styles.checkbox} style={{ marginTop: 12 }}>
+          <input
+            type="checkbox"
+            checked={showWhatsNew}
+            disabled={disabled}
+            onChange={(event) => onToggleWhatsNew(event.target.checked)}
+          />
+          <span>Show “What’s New” pop-up when main updates</span>
+        </label>
+      )}
     </section>
   );
 }
