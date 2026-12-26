@@ -20,6 +20,8 @@ Follow [the original specification](docs/product/specification.md) and [product 
 
 ## Read the relevant design documents
 
+For UI spacing changes, consult the [spacing checklist and audit prompt](docs/product/spacing-guide.md). Use the existing tokens in [DESIGN.md](DESIGN.md).
+
 - [Historical foundation plan](docs/archive/phase-0-plan.md): proposed stack, first deliverable, policies requiring review.
 - [Architecture](docs/engineering/architecture.md): versioned tables/RLS, dated configuration, proposed mutation protocol and identity mapping. [Database guide](docs/operations/database.md): local tests and operator-only staging application.
 - [Authentication](docs/engineering/authentication.md): evidence, caveats and live proof checklist; provider selection is provisional.

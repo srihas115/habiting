@@ -428,16 +428,18 @@ function QuitForm({
           )}
         </div>
       )}
-      <label htmlFor="quit-name">What are you quitting?</label>
-      <input
-        id="quit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        placeholder="e.g. Mindless scrolling"
-        required
-        autoFocus
-      />
+      <div>
+        <label htmlFor="quit-name">What are you quitting?</label>
+        <input
+          id="quit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          placeholder="e.g. Mindless scrolling"
+          required
+          autoFocus
+        />
+      </div>
       {initial ? (
         <p className={base.hint}>
           {initial.mode === "automatic"
@@ -568,7 +570,7 @@ function QuitForm({
                 </span>
               ))}
             </div>
-            <div className={base.actions} style={{ marginTop: 8 }}>
+            <div className={styles.milestoneControls}>
               <input
                 aria-label="Milestone amount"
                 type="number"
@@ -576,7 +578,6 @@ function QuitForm({
                 max={1000}
                 value={customAmount}
                 onChange={(event) => setCustomAmount(event.target.value)}
-                style={{ width: 80 }}
               />
               <select
                 aria-label="Milestone unit"

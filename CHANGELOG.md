@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Adjusted web dialog padding and PIN keypad spacing. Habit and quit labels sit closer to their fields, and milestone amounts and units share a row on phones.
+
 - Milestones now open like Presets in New quit and Edit quit. The collapsed section shows the selected count.
 
 - The changelog keeps the same height across pages and scrolls long lists inside the dialog.

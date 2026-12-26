@@ -1391,15 +1391,17 @@ function HabitForm({
           )}
         </div>
       )}
-      <label htmlFor="habit-name">Habit name</label>
-      <input
-        id="habit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        required
-        autoFocus
-      />
+      <div>
+        <label htmlFor="habit-name">Habit name</label>
+        <input
+          id="habit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          required
+          autoFocus
+        />
+      </div>
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>

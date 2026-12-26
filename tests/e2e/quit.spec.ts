@@ -247,3 +247,24 @@ test("milestones collapse independently and keep custom selections", async ({
   await dialog.getByText("Reset default").click();
   await expect(removed).toBeVisible();
 });
+
+test("quit editor keeps labels and milestone controls together on small phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Milestones/ }).click();
+  await expect(dialog.locator("form")).toHaveCSS("row-gap", "16px");
+  await expect(dialog.locator('label[for="quit-name"]')).toHaveCSS(
+    "margin-bottom",
+    "8px",
+  );
+  const amount = await dialog.getByLabel("Milestone amount").boundingBox();
+  const unit = await dialog.getByLabel("Milestone unit").boundingBox();
+  expect(amount!.y).toBe(unit!.y);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
