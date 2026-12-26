@@ -769,6 +769,58 @@ test("keyboard search covers all tabs without exposing hidden names", async ({
   ).toBeFocused();
 });
 
+test("shows keycap hints and opens keyboard shortcuts with Ctrl+/", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setup(page);
+  await expect(
+    page.getByRole("button", { name: "Search all", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Shortcuts", exact: true }),
+  ).toBeVisible();
+
+  const local = page.getByRole("searchbox", { name: "Search habits" });
+  const dateInput = page.getByLabel("Tracking date", { exact: true });
+  const summary = page.getByRole("region", { name: "Daily summary" });
+  const [dateBox, searchBox, summaryBox] = await Promise.all([
+    dateInput.boundingBox(),
+    local.boundingBox(),
+    summary.boundingBox(),
+  ]);
+  expect(Math.abs(searchBox!.y - dateBox!.y)).toBeLessThanOrEqual(2);
+  expect(searchBox!.x).toBeGreaterThan(dateBox!.x + dateBox!.width);
+  expect(searchBox!.y + searchBox!.height).toBeLessThan(summaryBox!.y);
+  await expect(page.locator('[role="tabpanel"] kbd')).toHaveText("/");
+  await page
+    .locator('[role="tabpanel"] button[title="Press / to search"]')
+    .click();
+  await expect(local).toBeFocused();
+  await local.fill("walk");
+  await expect(page.locator('[role="tabpanel"] kbd')).toHaveCount(0);
+  await local.clear();
+
+  await page.keyboard.press("Control+/");
+  const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Focus search in current tab");
+  await expect(dialog).toContainText("Search all habits, quits, and settings");
+  await expect(dialog).toContainText("Show keyboard shortcuts");
+  await expect(dialog).toContainText("Switch between main tabs");
+  await expect(dialog).toContainText("Close dialog or menu");
+  await page.waitForTimeout(250);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.keyboard.press("Control+/");
+  await expect(dialog).toHaveCount(0);
+
+  await page.keyboard.press("Meta+/");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
+
 test.describe("dated changelog", () => {
   test.use({ timezoneId: "America/Chicago" });
   test("groups both fall-back hours on one date and filters by keyword", async ({

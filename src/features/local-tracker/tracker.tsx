@@ -1,5 +1,6 @@
 "use client";
 import { UniversalSearch, matchingSettings } from "./universal-search";
+import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { ListSearch } from "../local-tracker/list-search";
 
 import dynamic from "next/dynamic";
@@ -1725,6 +1726,7 @@ export function CloudTracker({
     setEditor(null);
     setSearch("");
     setSection(next);
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const key = event.key;
@@ -2302,6 +2304,7 @@ export function CloudTracker({
                 });
               }}
             />
+            <KeyboardShortcuts />
             <SocialLinks className={styles.sidebarLinks} />
           </div>
         </aside>
@@ -2438,6 +2441,13 @@ export function CloudTracker({
                       Today
                     </button>
                   )}
+                  <div className={styles.dateSearch}>
+                    <ListSearch
+                      items="habits"
+                      value={search}
+                      onChange={setSearch}
+                    />
+                  </div>
                 </div>
                 <ConfirmDialog
                   open={Boolean(editor)}
@@ -2551,11 +2561,6 @@ export function CloudTracker({
                     )}
                   </svg>
                 </section>
-                <ListSearch
-                  items="habits"
-                  value={search}
-                  onChange={setSearch}
-                />
                 {view!.rows.length > 0 ? (
                   <div className={styles.habitList}>
                     {(() => {

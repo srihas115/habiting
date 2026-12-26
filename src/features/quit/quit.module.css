@@ -145,16 +145,16 @@
   grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr);
   gap: var(--space-2);
 }
-.milestoneControls button {
+.milestoneActions {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
-@media (min-width: 480px) {
-  .milestoneControls {
-    grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr) auto;
-  }
-  .milestoneControls button {
-    grid-column: auto;
-  }
+.milestoneActions button {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .milestoneChip {
   display: inline-flex;
@@ -179,8 +179,6 @@
 }
 .stats {
   margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
   color: var(--foreground-muted);
   font-size: 14px;
   line-height: 24px;
@@ -264,12 +262,7 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-press) ease;
-}
-.presetCard:active:not(:disabled) {
-  transform: scale(0.97);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .presetToggle:hover {
   background: var(--surface-muted);
@@ -299,6 +292,22 @@
 }
 .presetToggle[aria-expanded="true"] .presetChevron {
   transform: rotate(180deg);
+}
+.accordionPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.accordionPanelOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.accordionInner {
+  overflow: hidden;
+  min-height: 0;
 }
 .presetBody {
   padding: var(--space-3) var(--space-4) var(--space-4);
@@ -359,6 +368,7 @@
   .checkin,
   .statsButton,
   .presetCard,
+  .accordionPanel,
   .ringValue,
   .presetChevron {
     transition: none;

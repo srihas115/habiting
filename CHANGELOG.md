@@ -4,6 +4,16 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Made modal dialogs and the 4-digit PIN keypad more compact on short landscape viewports (`<= 500px` tall) so all keys and actions stay reachable without excessive scrolling, and removed leftover top dividers inside the Habit and Quit stats dialogs.
+
+- Reset scroll position to the top when switching between Habits, Quit, Progress, and Settings so headings and primary actions aren't left scrolled out of view on short viewports, and tightened vertical spacing on short landscape phones (`<= 500px` height).
+
+- Moved the **Search habits** bar into the date row beside the date controls on desktop/tablet (and directly above the daily summary card on phones).
+
+- Added keycap hints (`/` inside search inputs, `⌘K` / `Ctrl K` on **Search all**, and `⌘/` / `Ctrl /` on **Shortcuts**) plus a **Keyboard shortcuts** dialog toggled by `Ctrl+/` or `⌘/` listing all active tracker shortcuts.
+
+- Quit milestones now animate open and closed like an FAQ dropdown (respecting `prefers-reduced-motion`), and **Reset default** sits beside **Add** underneath the amount/unit row.
+
 - Added subtle web animations adapted from `daily-streak-counter`, all respecting `prefers-reduced-motion`:
   - Route navigation fade-in (`src/app/template.tsx`) and tab panel fade-in for Habits, Quit, Progress, and Settings (`fadeIn`, 250ms).
   - Numeral pop (`pop`, 300ms) on habit counter increments, daily score increases, and daily check-in quit confirmations.

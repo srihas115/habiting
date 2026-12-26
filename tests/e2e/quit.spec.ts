@@ -264,6 +264,14 @@ test("quit editor keeps labels and milestone controls together on small phones",
   const amount = await dialog.getByLabel("Milestone amount").boundingBox();
   const unit = await dialog.getByLabel("Milestone unit").boundingBox();
   expect(amount!.y).toBe(unit!.y);
+  const addBtn = await dialog
+    .getByRole("button", { name: "Add", exact: true })
+    .boundingBox();
+  const resetBtn = await dialog
+    .getByRole("button", { name: "Reset default", exact: true })
+    .boundingBox();
+  expect(addBtn!.y).toBe(resetBtn!.y);
+  expect(addBtn!.x).toBeLessThan(resetBtn!.x);
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
