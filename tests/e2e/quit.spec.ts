@@ -268,3 +268,30 @@ test("quit editor keeps labels and milestone controls together on small phones",
     true,
   );
 });
+
+test("backdated relapse uses tracker time and survives reload", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await addQuit(page, "Scrolling", "Automatically", {
+    date: "2026-12-10",
+    time: "09:30",
+  });
+  await page.getByRole("button", { name: "Start again…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "Now" })).toBeChecked();
+  await dialog.getByRole("radio", { name: "Earlier" }).check();
+  await dialog.getByLabel("Relapse time").fill("23:30");
+  const save = dialog.getByRole("button", { name: /i relapsed/ });
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText("future");
+  await dialog.getByLabel("Relapse date").fill("2026-12-20");
+  await save.click();
+  await expect(page.getByRole("timer")).toContainText("12h 30m");
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(page.getByRole("timer")).toContainText("12h 30m");
+  await expect(page.getByText("1 day", { exact: true })).toBeVisible();
+});

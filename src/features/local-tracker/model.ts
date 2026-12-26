@@ -5,6 +5,7 @@ import { isHabitIcon } from "../habit-icons/values";
 import { hiddenPasswordHashSchema, pinHashSchema } from "./pin";
 import {
   isQuitDeleted,
+  relapseError,
   quitInputSchema,
   quitIsConsistent,
   quitSchema,
@@ -169,7 +170,7 @@ export type TrackerCommand = Dated &
       }
     | { type: "quitEdit"; quitId: string; input: QuitInput }
     /** Log a slip: the current run ends and a new one starts now. */
-    | { type: "quitReset"; quitId: string }
+    | { type: "quitReset"; quitId: string; at?: string }
     /** Correct an accidental slip logged today. */
     | { type: "quitUndoReset"; quitId: string; at: string }
     /** Remove any logged relapse/slip from history. */
@@ -854,7 +855,13 @@ function applyQuitCommand(
     }
     case "quitReset": {
       const quit = live(order.quitId);
-      quit.resets.push({ at: now, date: today });
+      const instant = order.at === undefined ? context.now : new Date(order.at);
+      if (!Number.isFinite(instant.getTime()))
+        throw new TrackerError("Choose a valid relapse time.");
+      const date = localDateAt(instant, timeZone);
+      const error = relapseError(quit, instant, date, context.now);
+      if (error) throw new TrackerError(error);
+      quit.resets.push({ at: instant.toISOString(), date });
       return quits;
     }
     case "quitUndoReset": {
