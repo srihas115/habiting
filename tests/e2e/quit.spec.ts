@@ -283,11 +283,25 @@ test("backdated relapse uses tracker time and survives reload", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "Now" })).toBeChecked();
   await dialog.getByRole("radio", { name: "Earlier" }).check();
-  await dialog.getByLabel("Relapse time").fill("23:30");
+  const dateInput = dialog.getByLabel("Relapse date");
+  const timeInput = dialog.getByLabel("Relapse time");
+  const dialogBox = (await dialog.boundingBox())!;
+  const dateBox = (await dateInput.boundingBox())!;
+  const timeBox = (await timeInput.boundingBox())!;
+  expect(dateBox.x).toBeGreaterThanOrEqual(dialogBox.x + 16);
+  expect(timeBox.x - (dateBox.x + dateBox.width)).toBeCloseTo(12, 0);
+  expect(timeBox.x + timeBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width - 16,
+  );
+  expect(Math.abs(dateBox.height - timeBox.height)).toBeLessThanOrEqual(1);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await timeInput.fill("23:30");
   const save = dialog.getByRole("button", { name: /i relapsed/ });
   await save.click();
   await expect(dialog.getByRole("alert")).toContainText("future");
-  await dialog.getByLabel("Relapse date").fill("2026-12-20");
+  await dateInput.fill("2026-12-20");
   await save.click();
   await expect(page.getByRole("timer")).toContainText("12h 30m");
   await page.reload();

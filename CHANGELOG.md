@@ -24,6 +24,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ### Fixed
 
+- Constrained quit date and time inputs inside their grid columns with a reset native appearance so they keep their gap and stay within mobile dialogs (including iOS Safari).
+
 - Escape closes the nested habit icon picker without also closing its parent editor. Updated browser expectations for the existing landing/tracker routing and custom Tracking dropdown, and wait for the editor animation before checking contrast.
 
 ### Added

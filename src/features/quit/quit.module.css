@@ -201,6 +201,31 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
   width: 100%;
+  min-width: 0;
+}
+.startFields > div {
+  min-width: 0;
+}
+.startFields input[type="date"],
+.startFields input[type="time"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  line-height: 24px;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.startFields input[type="date"]::-webkit-date-and-time-value,
+.startFields input[type="time"]::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+  min-height: 1.5em;
 }
 .presetAccordion {
   border: 1px solid var(--border);
