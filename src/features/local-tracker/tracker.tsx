@@ -1548,6 +1548,107 @@ function Backups({
   );
 }
 
+const CONFETTI_PIECES = [
+  {
+    dx: -76,
+    dy: -46,
+    rot: -210,
+    delay: 0,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -52,
+    dy: -66,
+    rot: 140,
+    delay: 20,
+    color: "var(--warning)",
+    round: true,
+  },
+  {
+    dx: -24,
+    dy: -74,
+    rot: -160,
+    delay: 10,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  { dx: 8, dy: -78, rot: 190, delay: 30, color: "var(--primary)", round: true },
+  {
+    dx: 36,
+    dy: -70,
+    rot: -120,
+    delay: 15,
+    color: "var(--warning)",
+    round: false,
+  },
+  {
+    dx: 64,
+    dy: -56,
+    rot: 220,
+    delay: 25,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  { dx: 84, dy: -28, rot: 150, delay: 5, color: "var(--primary)", round: true },
+  {
+    dx: 82,
+    dy: 12,
+    rot: -180,
+    delay: 40,
+    color: "var(--warning)",
+    round: false,
+  },
+  {
+    dx: 56,
+    dy: 34,
+    rot: 130,
+    delay: 35,
+    color: "var(--quit-progress)",
+    round: true,
+  },
+  {
+    dx: 22,
+    dy: 42,
+    rot: -140,
+    delay: 20,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -18,
+    dy: 40,
+    rot: 170,
+    delay: 30,
+    color: "var(--warning)",
+    round: true,
+  },
+  {
+    dx: -54,
+    dy: 30,
+    rot: -200,
+    delay: 15,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  {
+    dx: -82,
+    dy: 6,
+    rot: 160,
+    delay: 35,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -86,
+    dy: -24,
+    rot: -130,
+    delay: 10,
+    color: "var(--warning)",
+    round: true,
+  },
+] as const;
+
 export type Notice = {
   id: number;
   text: string;
@@ -1577,9 +1678,11 @@ export function CloudTracker({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
   const [popScore, setPopScore] = useState(false);
+  const [confettiKey, setConfettiKey] = useState(0);
   const [popHabits, setPopHabits] = useState<Record<string, boolean>>({});
   const popScoreTimer = useRef<number | null>(null);
   const popScoreFrame = useRef<number | null>(null);
+  const confettiTimer = useRef<number | null>(null);
   const popHabitTimers = useRef<Record<string, number>>({});
   const popHabitFrames = useRef<Record<string, number>>({});
   useEffect(() => {
@@ -1590,12 +1693,32 @@ export function CloudTracker({
         window.clearTimeout(popScoreTimer.current);
       if (popScoreFrame.current !== null)
         window.cancelAnimationFrame(popScoreFrame.current);
+      if (confettiTimer.current !== null)
+        window.clearTimeout(confettiTimer.current);
       Object.values(habitTimers).forEach((id) => window.clearTimeout(id));
       Object.values(habitFrames).forEach((id) =>
         window.cancelAnimationFrame(id),
       );
     };
   }, []);
+  function triggerConfetti() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (confettiTimer.current !== null)
+      window.clearTimeout(confettiTimer.current);
+    setConfettiKey((k) => k + 1);
+    confettiTimer.current = window.setTimeout(() => {
+      confettiTimer.current = null;
+      setConfettiKey(0);
+    }, 950);
+  }
+  function maybeCelebrateToday(
+    targetDay: string,
+    previousScore: number | null,
+  ) {
+    if (targetDay !== today || previousScore === 100) return;
+    const latest = getSnapshot().data;
+    if (latest && dayView(latest, today).score === 100) triggerConfetti();
+  }
   function triggerScorePop() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (popScoreTimer.current !== null)
@@ -1935,6 +2058,8 @@ export function CloudTracker({
               checked={count === 1}
               disabled={pending}
               onChange={async (checked) => {
+                const previousScore =
+                  checked && day === today ? dayView(data!, today).score : null;
                 const ok = await run(() =>
                   perform({
                     type: "check",
@@ -1945,7 +2070,10 @@ export function CloudTracker({
                     expectedToday: today,
                   }),
                 );
-                if (ok && checked) triggerScorePop();
+                if (ok && checked) {
+                  triggerScorePop();
+                  maybeCelebrateToday(day, previousScore);
+                }
                 return ok;
               }}
             />
@@ -1979,6 +2107,8 @@ export function CloudTracker({
                 aria-label={`Increase ${habit.name}`}
                 disabled={pending || count === settings.target}
                 onClick={() => {
+                  const previousScore =
+                    day === today ? dayView(data!, today).score : null;
                   void run(() =>
                     perform({
                       type: "delta",
@@ -1991,6 +2121,7 @@ export function CloudTracker({
                     if (ok) {
                       triggerHabitPop(habit.id);
                       triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
                     }
                   });
                 }}
@@ -2458,15 +2589,45 @@ export function CloudTracker({
                 >
                   <div>
                     <p className={styles.eyebrow}>{formatDay(day)}</p>
-                    <output
-                      aria-label="Daily progress"
-                      aria-live="polite"
-                      className={`${styles.score}${popScore ? " pop" : ""}`}
-                    >
-                      {view!.score === null
-                        ? "—"
-                        : `${view!.score.toFixed(2)}%`}
-                    </output>
+                    <span className={styles.scoreWrap}>
+                      <output
+                        aria-label="Daily progress"
+                        aria-live="polite"
+                        className={`${styles.score}${popScore ? " pop" : ""}`}
+                      >
+                        {view!.score === null
+                          ? "—"
+                          : `${view!.score.toFixed(2)}%`}
+                      </output>
+                      {confettiKey > 0 && day === today && (
+                        <span
+                          key={confettiKey}
+                          className={styles.confettiBurst}
+                          aria-hidden="true"
+                          data-testid="score-confetti"
+                        >
+                          {CONFETTI_PIECES.map((piece, idx) => (
+                            <i
+                              key={idx}
+                              className={
+                                piece.round
+                                  ? `${styles.confettiPiece} ${styles.confettiDot}`
+                                  : styles.confettiPiece
+                              }
+                              style={
+                                {
+                                  "--dx": `${piece.dx}px`,
+                                  "--dy": `${piece.dy}px`,
+                                  "--rot": `${piece.rot}deg`,
+                                  "--delay": `${piece.delay}ms`,
+                                  "--piece-color": piece.color,
+                                } as React.CSSProperties
+                              }
+                            />
+                          ))}
+                        </span>
+                      )}
+                    </span>
                     <p>
                       {view!.total
                         ? `${view!.completed} of ${view!.total} habits complete.`

@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added a subtle CSS confetti burst around today’s percentage readout when completing a habit brings today’s score up to `100.00%` (uses semantic palette tokens, does not fire on reload or past days, and respects `prefers-reduced-motion`).
+
 - Moved the **Search all** (`⌘K` / `Ctrl K`) trigger in the desktop sidebar to sit directly above the **Habits** tab while keeping **Shortcuts** (`⌘/` / `Ctrl /`) and project links pinned at the bottom.
 
 - Added the **Log out…** button (with the shared confirmation dialog) to **Settings → Account** as well as **Settings → Danger zone**.

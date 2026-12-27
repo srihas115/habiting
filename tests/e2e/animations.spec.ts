@@ -61,14 +61,16 @@ test("route fade, tab fade, pop, completion wash, and button press animations wo
 
   const score = page.getByLabel("Daily progress", { exact: true });
   await expect(score).toHaveText("50.00%");
+  await expect(page.getByTestId("score-confetti")).toHaveCount(0);
   await expect(score).toHaveClass(/\bpop\b/);
   await expect(
     page.getByRole("article", { name: "Water" }).locator(".pop"),
   ).toHaveText("1");
 
-  // Complete the habit so the summary background washes to the completion tint.
+  // Complete the habit so the summary background washes to the completion tint and confetti bursts.
   await increaseBtn.click();
   await expect(score).toHaveText("100.00%");
+  await expect(page.getByTestId("score-confetti")).toBeAttached();
   await expect
     .poll(() => summary.evaluate((el) => getComputedStyle(el).backgroundColor))
     .not.toBe(initialBg);
@@ -131,6 +133,7 @@ test("animations and pop timers are disabled under prefers-reduced-motion", asyn
   await page.getByLabel("Mark Read complete").check();
   const score = page.getByLabel("Daily progress", { exact: true });
   await expect(score).toHaveText("100.00%");
+  await expect(page.getByTestId("score-confetti")).toHaveCount(0);
   await expect(score).not.toHaveClass(/\bpop\b/);
 
   const summaryDuration = await page
