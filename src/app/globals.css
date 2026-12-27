@@ -38,6 +38,8 @@
   --danger: #b43246;
   --on-danger: #fff;
   --danger-tint: #fbecee;
+  --birthday: #c8377a;
+  --on-birthday: #fff;
   --habit-tint: #eaf3ee;
   --quit-tint: #f0ecf8;
   --backdrop: rgb(0 0 0 / 0.45);
@@ -101,6 +103,8 @@
   --danger: #f292a2;
   --on-danger: #2c0d14;
   --danger-tint: #381d23;
+  --birthday: #ec6fa8;
+  --on-birthday: #240816;
   --habit-tint: #1d3027;
   --quit-tint: #2b253a;
   --backdrop: rgb(0 0 0 / 0.65);
@@ -143,6 +147,11 @@ a {
 button {
   font: inherit;
   cursor: pointer;
+}
+input,
+select,
+textarea {
+  scroll-margin-bottom: 96px;
 }
 a:focus-visible,
 button:focus-visible,
@@ -396,7 +405,11 @@ summary:focus-visible {
   color: var(--foreground-muted);
   transition:
     color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.theme-trigger:active {
+  transform: scale(0.97);
 }
 .theme-trigger:hover {
   color: var(--foreground);
@@ -408,13 +421,13 @@ summary:focus-visible {
   right: 0;
   z-index: var(--z-popover);
   min-width: 156px;
-  padding: var(--space-2);
+  padding: var(--space-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
 }
 .theme-option {
   width: 100%;
@@ -424,7 +437,7 @@ summary:focus-visible {
   align-items: center;
   gap: var(--space-2);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--foreground);
   font-size: 14px;

@@ -25,10 +25,8 @@ export default function IntegrationsPage() {
         </header>
         <main id="integrations-main">
           <div className="integration-title">
-            <p className="eyebrow">Settings / Integrations</p>
             <div className="integration-heading-row">
               <h1>Integrations</h1>
-              <span className="coming-soon-badge">Coming soon</span>
             </div>
             <p>Connect external tools to log habits automatically.</p>
           </div>

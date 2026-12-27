@@ -36,6 +36,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     confirmQuitReset: z.boolean().optional(),
     notificationsEnabled: z.boolean().optional(),
     showWhatsNew: z.boolean().optional(),
+    blurOnTabOut: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
   }),

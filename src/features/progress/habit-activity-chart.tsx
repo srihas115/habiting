@@ -13,6 +13,11 @@ import styles from "./habit-activity-chart.module.css";
 const step = 15;
 const left = 32;
 const top = 22;
+const vStep = 24;
+const vCell = 18;
+const vLeft = 34;
+const vTop = 20;
+const vDays = ["S", "M", "T", "W", "T", "F", "S"];
 const shortMonth = (date: string) =>
   new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(
     new Date(`${date}T12:00:00Z`),
@@ -37,6 +42,7 @@ export function HabitActivityChart({
   const chartTitle = useId();
   const dateId = useId();
   const scroller = useRef<HTMLDivElement>(null);
+  const vScroller = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const history = useMemo(
     () => habitActivity(habit, progress, today),
@@ -52,17 +58,27 @@ export function HabitActivityChart({
   useEffect(() => {
     const element = scroller.current;
     if (element) element.scrollLeft = element.scrollWidth;
+    const vEl = vScroller.current;
+    if (vEl) vEl.scrollTop = vEl.scrollHeight;
   }, []);
   useEffect(() => {
     const element = scroller.current;
-    if (!element) return;
-    const column = history.weeks.findIndex((week) =>
+    const weekIndex = history.weeks.findIndex((week) =>
       week.some((day) => day?.date === date),
     );
-    const x = left + column * step;
-    if (x < element.scrollLeft) element.scrollLeft = x;
-    else if (x + step > element.scrollLeft + element.clientWidth)
-      element.scrollLeft = x + step - element.clientWidth;
+    if (element) {
+      const x = left + weekIndex * step;
+      if (x < element.scrollLeft) element.scrollLeft = x;
+      else if (x + step > element.scrollLeft + element.clientWidth)
+        element.scrollLeft = x + step - element.clientWidth;
+    }
+    const vEl = vScroller.current;
+    if (vEl) {
+      const y = vTop + weekIndex * vStep;
+      if (y < vEl.scrollTop) vEl.scrollTop = y;
+      else if (y + vStep > vEl.scrollTop + vEl.clientHeight)
+        vEl.scrollTop = y + vStep - vEl.clientHeight;
+    }
   }, [date, history]);
   const months = history.weeks.flatMap((week, index) => {
     const first = week.find((day) => day?.date.endsWith("-01"));
@@ -90,7 +106,7 @@ export function HabitActivityChart({
         </p>
       </div>
       <div
-        className={styles.scroll}
+        className={`${styles.scroll} ${styles.horizontalOnly}`}
         ref={scroller}
         tabIndex={0}
         role="region"
@@ -129,6 +145,56 @@ export function HabitActivityChart({
                     width={11}
                     height={11}
                     rx={2}
+                    className={`${styles.cell} ${day.date === date ? styles.selected : ""}`}
+                    data-level={day.level ?? "untracked"}
+                  >
+                    <title>{describeHabitDay(day)}</title>
+                  </rect>
+                ),
+            ),
+          )}
+        </svg>
+      </div>
+      <div
+        className={`${styles.vScroll} ${styles.verticalOnly}`}
+        ref={vScroller}
+        tabIndex={0}
+        role="region"
+        aria-label={`${habit.name} vertical daily activity chart`}
+      >
+        <svg
+          className={styles.vChart}
+          width={vLeft + 7 * vStep + 2}
+          height={vTop + history.weeks.length * vStep + 2}
+          role="img"
+          aria-label={`${habit.name}: daily completion from ${history.start} to ${today}`}
+        >
+          {vDays.map((name, i) => (
+            <text
+              key={`${name}-${i}`}
+              x={vLeft + i * vStep + vCell / 2}
+              y={11}
+              textAnchor="middle"
+            >
+              {name}
+            </text>
+          ))}
+          {months.map((month) => (
+            <text key={month.date} x={0} y={vTop + month.column * vStep + 13}>
+              {shortMonth(month.date)}
+            </text>
+          ))}
+          {history.weeks.flatMap((week, row) =>
+            week.map(
+              (day, column) =>
+                day && (
+                  <rect
+                    key={day.date}
+                    x={vLeft + column * vStep}
+                    y={vTop + row * vStep}
+                    width={vCell}
+                    height={vCell}
+                    rx={3}
                     className={`${styles.cell} ${day.date === date ? styles.selected : ""}`}
                     data-level={day.level ?? "untracked"}
                   >

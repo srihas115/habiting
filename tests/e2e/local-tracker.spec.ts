@@ -792,11 +792,11 @@ test("independent PINs protect hidden cards", async ({ page }) => {
     .getByRole("button", { name: "Hidden items", exact: true })
     .click();
   await page.getByText("Unlock Hidden Habits", { exact: true }).click();
-  await dialog.getByLabel("4-digit PIN").fill("1234");
-  await dialog.getByRole("button", { name: "Unlock" }).click();
+  await dialog.getByLabel("Enter your hidden items PIN").fill("1234");
   await expect(dialog.getByRole("alert")).toBeVisible();
-  await dialog.getByLabel("4-digit PIN").fill("5678");
-  await dialog.getByRole("button", { name: "Unlock" }).click();
+  for (const digit of "5678")
+    await dialog.getByRole("button", { name: digit, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   const card = page.getByRole("article", { name: "Private reading" });
   await expect(card).toContainText("0 / 5 pages");
   await card.getByRole("button", { name: "Increase Private reading" }).click();

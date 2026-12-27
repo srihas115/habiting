@@ -26,6 +26,35 @@
   padding: var(--space-1) var(--space-1) var(--space-2);
   max-width: 100%;
 }
+.vScroll {
+  overflow-y: auto;
+  max-height: 260px;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.vChart {
+  display: block;
+  margin: 0 auto;
+  max-width: none;
+  overflow: visible;
+}
+.vScroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.verticalOnly {
+  display: none;
+}
+@media (max-width: 600px) {
+  .horizontalOnly {
+    display: none;
+  }
+  .verticalOnly {
+    display: block;
+  }
+}
 .chart {
   display: block;
   max-width: none;
@@ -35,7 +64,8 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.chart text {
+.chart text,
+.vChart text {
   fill: var(--foreground-muted);
   font-family: var(--font-sans);
   font-size: 10px;

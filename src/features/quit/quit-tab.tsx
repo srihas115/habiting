@@ -894,7 +894,7 @@ function QuitCard(props: CardProps & QuitActions) {
       </div>
       <ConfirmDialog
         open={showStats}
-        wide
+        size="xl"
         title={`Stats for ${quit.name}`}
         onClose={() => setShowStats(false)}
         actions={

@@ -16,12 +16,57 @@
   gap: var(--space-6);
   margin-top: var(--space-12);
 }
+.loginLayout {
+  display: grid;
+  gap: var(--space-8);
+  max-width: 460px;
+}
+.loginIntro {
+  display: grid;
+  gap: var(--space-2);
+}
+.loginActions {
+  display: grid;
+  gap: var(--space-4);
+}
+.loginFooter {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+.status {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.note {
+  margin: 0;
+  color: var(--foreground-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.unavailable {
+  display: grid;
+  gap: var(--space-2);
+}
+.signInWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.lastUsed {
+  color: var(--foreground-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
 .content h1 {
   font-size: clamp(28px, 3vw, 32px);
   font-weight: 600;
   line-height: 36px;
   letter-spacing: -0.03em;
-  margin: var(--space-3) 0;
+  margin: 0;
 }
 .content h2 {
   font-size: 18px;
@@ -29,6 +74,7 @@
   margin-top: 0;
 }
 .content p {
+  margin: 0;
   line-height: 24px;
 }
 .eyebrow {
@@ -75,14 +121,21 @@
   font: inherit;
   font-weight: 500;
   font-size: 14px;
+  width: fit-content;
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.primary:active:not(:disabled),
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .primary {
   background: var(--primary);
   color: var(--on-primary);
   border-color: var(--primary);
+  min-height: 48px;
 }
 .primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -97,6 +150,7 @@
 }
 .error {
   color: var(--danger);
+  font-size: 14px;
 }
 .content a:not(.primary, .button) {
   color: var(--primary);
@@ -114,10 +168,34 @@
     min-height: 88px;
   }
   .content {
-    margin-top: 32px;
+    margin-top: var(--space-8);
+    min-height: calc(100dvh - 140px);
+  }
+  .loginLayout {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    max-width: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .signInWrap .primary {
+    width: 100%;
+  }
+  .loginFooter .button {
+    width: 100%;
   }
   .card {
     padding: var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .button {
+    transition: none;
+  }
+  .primary:active:not(:disabled),
+  .button:active:not(:disabled) {
+    transform: none;
   }
 }
 .primary:disabled,

@@ -13,6 +13,7 @@ export function ConfirmDialog({
   title,
   destructive = false,
   wide = false,
+  size,
   onClose,
   children,
   actions,
@@ -21,6 +22,7 @@ export function ConfirmDialog({
   title: string;
   destructive?: boolean;
   wide?: boolean;
+  size?: "default" | "wide" | "xl";
   onClose: () => void;
   children: ReactNode;
   actions: ReactNode;
@@ -34,10 +36,17 @@ export function ConfirmDialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+  const resolved = size ?? (wide ? "wide" : "default");
+  const dialogClass =
+    resolved === "xl"
+      ? `${styles.dialog} ${styles.xl}`
+      : resolved === "wide"
+        ? `${styles.dialog} ${styles.wide}`
+        : styles.dialog;
   return (
     <dialog
       ref={ref}
-      className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
+      className={dialogClass}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       onClose={onClose}

@@ -58,7 +58,7 @@ import { ThemeControl } from "../../components/theme-control";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import { PinSetup } from "./pin-setup";
+import { PinSetup, PinUnlockDialog } from "./pin-setup";
 import { PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
@@ -66,6 +66,7 @@ import {
   DEFAULT_TIMER_CONFIG,
   checklistItemsEqual,
   dayView,
+  effectiveTrackingType,
   habitInputSchema,
   parseBackup,
   settingsOn,
@@ -103,8 +104,20 @@ import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ChangelogSetting } from "./changelog-setting";
 import { FocusTimer } from "./focus-timer";
+import { PrivacyBlurOverlay } from "./privacy-blur";
 import { NotificationsSetting } from "./notifications-setting";
 import { formatDuration } from "./timer";
+import {
+  defaultIntervalConfig,
+  describeIntervalSchedule,
+  intervalConfigEqual,
+  normalizeDaysOfWeek,
+  weekdayLabels,
+  type IntervalConfig,
+  type IntervalGoalType,
+  type IntervalMode,
+  type IntervalOffDayVisibility,
+} from "./interval";
 import {
   collectReminders,
   dueReminders,
@@ -284,7 +297,6 @@ function TimeZoneSetup({
   const [error, setError] = useState("");
   return (
     <section className={styles.panel} aria-labelledby="setup-title">
-      <p className={styles.eyebrow}>Getting started</p>
       <h1 id="setup-title">Set your timezone</h1>
       <p>
         {cloud
@@ -527,12 +539,14 @@ function PinGate({
 }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
   const [checking, setChecking] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!PIN_PATTERN.test(pin)) {
       setError("Enter your app PIN.");
+      setShakeKey((k) => k + 1);
       return;
     }
     setChecking(true);
@@ -542,6 +556,7 @@ function PinGate({
         onUnlock();
       } else {
         setError("Incorrect PIN. Try again.");
+        setShakeKey((k) => k + 1);
         setPin("");
       }
     } finally {
@@ -561,8 +576,12 @@ function PinGate({
           4-digit PIN
         </label>
         <input
+          key={shakeKey}
           id="pin-unlock-input"
-          className={styles.pinInput}
+          className={
+            error ? `${styles.pinInput} ${styles.pinShake}` : styles.pinInput
+          }
+          aria-invalid={error ? true : undefined}
           type="password"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -708,9 +727,6 @@ function HiddenHabitsSetting({
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [revealWithoutPin, setRevealWithoutPin] = useState(false);
   const [hiddenDayChoice, setHiddenDayChoice] = useState("today");
-  const [pin, setPin] = useState("");
-  const [error, setError] = useState("");
-  const [verifying, setVerifying] = useState(false);
 
   const hiddenHabits = data.habits.filter((habit) => habit.hidden);
   const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
@@ -722,28 +738,6 @@ function HiddenHabitsSetting({
   const hiddenInactiveHabits = hiddenHabits.filter(
     (h) => !settingsOn(h, hiddenDay)?.active,
   );
-
-  function close() {
-    setUnlockOpen(false);
-    setPin("");
-    setError("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setVerifying(true);
-    try {
-      if (!pinHash || !(await verifyPinHash(pin, pinHash))) {
-        setError("PIN is incorrect.");
-        return;
-      }
-      onUnlock(pinHash);
-      close();
-    } finally {
-      setVerifying(false);
-    }
-  }
 
   return (
     <section className={styles.panel} aria-labelledby="hidden-habits-title">
@@ -893,51 +887,19 @@ function HiddenHabitsSetting({
         </div>
       )}
 
-      <ConfirmDialog
-        open={unlockOpen}
-        title="Unlock Hidden Habits"
-        onClose={close}
-        actions={
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="hidden-pin-form"
-              className={styles.primary}
-              disabled={pending || verifying}
-            >
-              Unlock
-            </button>
-          </>
-        }
-      >
-        <form id="hidden-pin-form" className={styles.form} onSubmit={submit}>
-          <div>
-            <label htmlFor="hidden-pin-input">4-digit PIN</label>
-            <input
-              id="hidden-pin-input"
-              type="password"
-              inputMode="numeric"
-              pattern={PIN_PATTERN.source}
-              maxLength={4}
-              autoComplete="off"
-              value={pin}
-              onChange={(event) =>
-                setPin(event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-              required
-              autoFocus
-            />
-          </div>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      </ConfirmDialog>
+      {unlockOpen && pinHash && (
+        <PinUnlockDialog
+          title="Unlock Hidden Habits"
+          prompt="Enter your hidden items PIN"
+          pinHash={pinHash}
+          pending={pending}
+          onUnlock={() => {
+            onUnlock(pinHash);
+            setUnlockOpen(false);
+          }}
+          onClose={() => setUnlockOpen(false)}
+        />
+      )}
     </section>
   );
 }
@@ -1102,6 +1064,7 @@ const trackingOptions: { value: TrackingType; label: string }[] = [
   { value: "counter", label: "Counter" },
   { value: "checklist", label: "Checklist" },
   { value: "timer", label: "Timer" },
+  { value: "interval", label: "Interval" },
 ];
 
 function TrackingSelect({
@@ -1260,11 +1223,13 @@ function makeChecklistItem(label = ""): ChecklistItem {
 
 function HabitForm({
   formId,
+  today,
   initial,
   onSave,
   onCancel,
 }: {
   formId: string;
+  today: string;
   initial?: HabitInput;
   onSave: (input: HabitInput, startsToday: boolean) => Promise<boolean>;
   onCancel: () => void;
@@ -1309,6 +1274,24 @@ function HabitForm({
       ? initial.items.map((item) => ({ ...item }))
       : [makeChecklistItem("Morning"), makeChecklistItem("Evening")],
   );
+  const initialInterval = initial?.interval ?? defaultIntervalConfig(today);
+  const [intervalMode, setIntervalMode] = useState<IntervalMode>(
+    initialInterval.mode,
+  );
+  const [intervalDays, setIntervalDays] = useState(
+    String(initialInterval.intervalDays),
+  );
+  const [intervalAnchor, setIntervalAnchor] = useState(
+    initialInterval.anchorDate,
+  );
+  const [intervalWeekdays, setIntervalWeekdays] = useState<number[]>(() =>
+    normalizeDaysOfWeek(initialInterval.daysOfWeek),
+  );
+  const [intervalGoalType, setIntervalGoalType] = useState<IntervalGoalType>(
+    initialInterval.goalType,
+  );
+  const [intervalOffDays, setIntervalOffDays] =
+    useState<IntervalOffDayVisibility>(initialInterval.offDays);
   const [error, setError] = useState("");
   const selectedPreset =
     habitPresets.find(
@@ -1339,23 +1322,38 @@ function HabitForm({
     60,
     Math.min(86_400, Math.round((Number(timerMinutes) || 0) * 60)),
   );
+  const effectiveGoal = type === "interval" ? intervalGoalType : type;
+  const parsedIntervalConfig: IntervalConfig = {
+    mode: intervalMode,
+    intervalDays: Math.min(365, Math.max(1, Number(intervalDays) || 3)),
+    anchorDate: /^\d{4}-\d{2}-\d{2}$/.test(intervalAnchor)
+      ? intervalAnchor
+      : today,
+    daysOfWeek: normalizeDaysOfWeek(
+      intervalWeekdays.length > 0 ? intervalWeekdays : [1, 3, 5],
+    ),
+    goalType: intervalGoalType,
+    offDays: intervalOffDays,
+  };
   const goalChanged =
     !!initial &&
     (initial.trackingType !== type ||
-      (type === "counter" &&
+      (effectiveGoal === "counter" &&
         (String(initial.target) !== target || initial.unit !== unit)) ||
       (type === "timer" &&
         (initial.target !== parsedTimerSeconds ||
           !timerConfigEqual(initial.timer, parsedTimerConfig))) ||
-      (type !== "checklist" &&
+      (type === "interval" &&
+        !intervalConfigEqual(initial.interval, parsedIntervalConfig)) ||
+      (effectiveGoal !== "checklist" &&
         (initial.reminderTime ?? undefined) !== cleanReminderTime) ||
-      (type === "checklist" &&
+      (effectiveGoal === "checklist" &&
         !checklistItemsEqual(initial.items, trimmedItems)));
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
     if (
-      type === "checklist" &&
+      effectiveGoal === "checklist" &&
       (trimmedItems.length < 1 || trimmedItems.some((item) => !item.label))
     ) {
       setError("Give every check-in a label (or remove empty rows).");
@@ -1370,32 +1368,53 @@ function HabitForm({
       setError("Choose a goal duration between 1 and 1,440 minutes.");
       return;
     }
+    if (
+      type === "interval" &&
+      intervalMode !== "weekly" &&
+      (!Number.isInteger(Number(intervalDays)) ||
+        Number(intervalDays) < 1 ||
+        Number(intervalDays) > 365)
+    ) {
+      setError("Choose an interval between 1 and 365 days.");
+      return;
+    }
+    if (
+      type === "interval" &&
+      intervalMode === "weekly" &&
+      intervalWeekdays.length === 0
+    ) {
+      setError("Select at least one day of the week.");
+      return;
+    }
     const result = habitInputSchema.safeParse({
       name,
       ...(chosen ? { icon: chosen } : {}),
       trackingType: type,
       target:
-        type === "boolean"
+        effectiveGoal === "boolean"
           ? 1
-          : type === "checklist"
+          : effectiveGoal === "checklist"
             ? trimmedItems.length
-            : type === "timer"
+            : effectiveGoal === "timer"
               ? parsedTimerSeconds
               : Number(target),
-      unit: type === "counter" ? unit : "",
-      ...(type !== "checklist" && cleanReminderTime
+      unit: effectiveGoal === "counter" ? unit : "",
+      ...(effectiveGoal !== "checklist" && cleanReminderTime
         ? { reminderTime: cleanReminderTime }
         : {}),
-      ...(type === "checklist" ? { items: trimmedItems } : {}),
+      ...(effectiveGoal === "checklist" ? { items: trimmedItems } : {}),
       ...(type === "timer" ? { timer: parsedTimerConfig } : {}),
+      ...(type === "interval" ? { interval: parsedIntervalConfig } : {}),
     });
     if (!result.success) {
       setError(
-        type === "checklist"
+        effectiveGoal === "checklist"
           ? "Add a habit name and 1–20 labeled check-ins."
           : type === "timer"
             ? "Add a habit name, goal minutes (1–1,440), and hold duration (3–60s)."
-            : "Use a name and a positive whole-number target, up to 1,000,000.",
+            : type === "interval"
+              ? "Add a habit name and valid schedule settings."
+              : "Use a name and a positive whole-number target, up to 1,000,000.",
       );
       return;
     }
@@ -1532,10 +1551,12 @@ function HabitForm({
           <label htmlFor="habit-type">Tracking</label>
           <TrackingSelect id="habit-type" value={type} onChange={setType} />
         </div>
-        {type === "counter" && (
+        {effectiveGoal === "counter" && (
           <>
             <div>
-              <label htmlFor="habit-target">Daily target</label>
+              <label htmlFor="habit-target">
+                {type === "interval" ? "Interval target" : "Daily target"}
+              </label>
               <input
                 id="habit-target"
                 type="number"
@@ -1560,6 +1581,180 @@ function HabitForm({
           </>
         )}
       </div>
+      {type === "interval" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Interval schedule</legend>
+          <fieldset className={styles.choiceList}>
+            <legend>Schedule mode</legend>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "every_days"}
+                onChange={() => setIntervalMode("every_days")}
+              />
+              <span>
+                <strong>Every N days</strong>
+                <span className={styles.hint}>
+                  Due on a repeating fixed schedule from a start date.
+                </span>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "weekly"}
+                onChange={() => setIntervalMode("weekly")}
+              />
+              <span>
+                <strong>Weekly (specific days)</strong>
+                <span className={styles.hint}>
+                  Due on the days of the week you choose.
+                </span>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "rolling"}
+                onChange={() => setIntervalMode("rolling")}
+              />
+              <span>
+                <strong>Rolling window</strong>
+                <span className={styles.hint}>
+                  Complete it anytime in the window to cover the next N−1 days.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+          {intervalMode !== "weekly" ? (
+            <>
+              <div>
+                <label htmlFor="interval-days">
+                  {intervalMode === "rolling"
+                    ? "Window length (days)"
+                    : "Repeat every (days)"}
+                </label>
+                <input
+                  id="interval-days"
+                  type="number"
+                  min={1}
+                  max={365}
+                  step={1}
+                  value={intervalDays}
+                  onChange={(event) => setIntervalDays(event.target.value)}
+                  required
+                />
+              </div>
+              <div
+                className={styles.intervalPresets}
+                role="group"
+                aria-label="Quick interval presets"
+              >
+                {[2, 3, 4, 5, 7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={styles.intervalPresetBtn}
+                    aria-pressed={Number(intervalDays) === d}
+                    onClick={() => setIntervalDays(String(d))}
+                  >
+                    {d}d
+                  </button>
+                ))}
+              </div>
+              {intervalMode === "every_days" && (
+                <div>
+                  <label htmlFor="interval-anchor">First due date</label>
+                  <input
+                    id="interval-anchor"
+                    type="date"
+                    value={intervalAnchor}
+                    onChange={(event) => setIntervalAnchor(event.target.value)}
+                    required
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <div>
+              <p className={styles.hint} style={{ marginBottom: 8 }}>
+                Choose the days this habit is due:
+              </p>
+              <div
+                className={styles.intervalWeekdays}
+                role="group"
+                aria-label="Days of week"
+              >
+                {weekdayLabels.map((wd) => {
+                  const selected = intervalWeekdays.includes(wd.value);
+                  return (
+                    <button
+                      key={wd.value}
+                      type="button"
+                      className={styles.weekdayBtn}
+                      aria-label={wd.name}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setIntervalWeekdays((prev) =>
+                          prev.includes(wd.value)
+                            ? prev.filter((d) => d !== wd.value)
+                            : normalizeDaysOfWeek([...prev, wd.value]),
+                        )
+                      }
+                    >
+                      {wd.short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div>
+            <label htmlFor="interval-goal-type">Track each due day as</label>
+            <select
+              id="interval-goal-type"
+              value={intervalGoalType}
+              onChange={(event) =>
+                setIntervalGoalType(event.target.value as IntervalGoalType)
+              }
+            >
+              <option value="boolean">Checkbox (done / not done)</option>
+              <option value="counter">
+                Counter (custom target &amp; unit)
+              </option>
+              <option value="checklist">Checklist (named steps)</option>
+            </select>
+          </div>
+          <fieldset className={styles.choiceList}>
+            <legend>On off days</legend>
+            <label>
+              <input
+                type="radio"
+                name="interval-off-days"
+                checked={intervalOffDays === "muted"}
+                onChange={() => setIntervalOffDays("muted")}
+              />
+              <span>Show muted with next due date (lets you log early)</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-off-days"
+                checked={intervalOffDays === "hide"}
+                onChange={() => setIntervalOffDays("hide")}
+              />
+              <span>Hide from Habits list until due</span>
+            </label>
+          </fieldset>
+          <p className={styles.hint}>
+            Only due days count toward your daily score — off days never lower
+            your percentage.
+          </p>
+        </fieldset>
+      )}
       {type === "timer" && (
         <fieldset className={styles.checklistEditor}>
           <legend>Timer &amp; focus lock</legend>
@@ -1656,7 +1851,7 @@ function HabitForm({
           )}
         </fieldset>
       )}
-      {type !== "checklist" && (
+      {effectiveGoal !== "checklist" && (
         <div>
           <label htmlFor="habit-reminder">Reminder time (optional)</label>
           <input
@@ -1671,7 +1866,7 @@ function HabitForm({
           </p>
         </div>
       )}
-      {type === "checklist" && (
+      {effectiveGoal === "checklist" && (
         <fieldset className={styles.checklistEditor}>
           <legend>Check-ins</legend>
           <p className={styles.hint}>
@@ -2134,6 +2329,7 @@ export function CloudTracker({
   const [quitSearchKey, setQuitSearchKey] = useState(0);
   const [habitFolderFilter, setHabitFolderFilter] =
     useState<FolderFilter>("all");
+  const [showHiddenOffDays, setShowHiddenOffDays] = useState(false);
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
   const [movingHabitId, setMovingHabitId] = useState<string | null>(null);
   const [activeTimer, setActiveTimer] = useState<{
@@ -2265,13 +2461,39 @@ export function CloudTracker({
   );
   if (!ready)
     return (
-      <div className={styles.setup}>
-        <main id="main" className={styles.loading}>
-          <div role="status" aria-label="Opening your habits">
-            <span className={styles.spinner} aria-hidden="true" />
-            <span className="sr-only">Opening your habits…</span>
+      <div className={styles.app} aria-busy="true">
+        <div className={styles.skeletonSidebar} aria-hidden="true">
+          <div className={`${styles.skeletonBlock} ${styles.skeletonBrand}`} />
+          <div className={styles.skeletonNav}>
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
           </div>
-        </main>
+        </div>
+        <div className={styles.workspace}>
+          <main
+            id="main"
+            className={styles.main}
+            role="status"
+            aria-label="Opening your habits"
+          >
+            <span className="sr-only">Opening your habits…</span>
+            <div className={styles.skeletonStack} aria-hidden="true">
+              <div
+                className={`${styles.skeletonBlock} ${styles.skeletonTitle}`}
+              />
+              <div
+                className={`${styles.skeletonBlock} ${styles.skeletonSummary}`}
+              />
+              <div className={styles.skeletonList}>
+                <div className={styles.skeletonRow} />
+                <div className={styles.skeletonRow} />
+                <div className={styles.skeletonRow} />
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     );
   if (snapshot.locked)
@@ -2386,6 +2608,7 @@ export function CloudTracker({
       count,
       fraction,
       startedDate,
+      intervalStatus,
     }: ReturnType<typeof dayView>["rows"][number],
     day: string,
     order?: {
@@ -2397,22 +2620,25 @@ export function CloudTracker({
     unhide?: (id: string) => void,
     onOpenDayOverride?: (date: string) => void,
   ) => {
+    const goal = effectiveTrackingType(settings);
+    const isOffDay = intervalStatus !== null && !intervalStatus.due;
     const tomorrow = settingsOn(habit, nextLocalDate(today))!;
     const changing =
       tomorrow.target !== settings.target ||
       tomorrow.trackingType !== settings.trackingType ||
       tomorrow.unit !== settings.unit ||
       !checklistItemsEqual(tomorrow.items, settings.items) ||
-      !timerConfigEqual(tomorrow.timer, settings.timer);
+      !timerConfigEqual(tomorrow.timer, settings.timer) ||
+      !intervalConfigEqual(tomorrow.interval, settings.interval);
     const checklistItems =
-      settings.trackingType === "checklist"
+      goal === "checklist"
         ? (entry?.itemsSnapshot ?? settings.items ?? [])
         : [];
     const checkedIds = new Set(entry?.checkedItems ?? []);
     return (
       <article
         key={habit.id}
-        className={`${styles.habit} ${fraction === 1 ? styles.complete : ""}`}
+        className={`${styles.habit} ${fraction === 1 ? styles.complete : ""} ${isOffDay ? styles.habitOffDay : ""}`}
         aria-label={habit.name}
       >
         <div className={styles.habitInfo}>
@@ -2422,14 +2648,12 @@ export function CloudTracker({
             )}
             {habit.name}
           </h2>
-          {(settings.trackingType === "counter" ||
-            settings.trackingType === "checklist" ||
-            settings.trackingType === "timer") && (
+          {(goal === "counter" || goal === "checklist" || goal === "timer") && (
             <>
               <p>
-                {settings.trackingType === "timer"
+                {goal === "timer"
                   ? `${formatDuration(count)} / ${formatDuration(settings.target)}`
-                  : `${count} / ${settings.target}${settings.trackingType === "counter" && settings.unit ? ` ${settings.unit}` : ""}`}
+                  : `${count} / ${settings.target}${goal === "counter" && settings.unit ? ` ${settings.unit}` : ""}`}
               </p>
               <progress
                 max={settings.target}
@@ -2438,45 +2662,52 @@ export function CloudTracker({
               />
             </>
           )}
-          {settings.trackingType === "checklist" &&
-            checklistItems.length > 0 && (
-              <div className={styles.checklistItems}>
-                {checklistItems.map((item) => (
-                  <HabitChecklistItem
-                    key={`${habit.id}:${day}:${item.id}`}
-                    habitName={habit.name}
-                    label={
-                      item.reminderTime
-                        ? `${item.label} · ${formatReminderTime(item.reminderTime)}`
-                        : item.label
+          {goal === "checklist" && checklistItems.length > 0 && (
+            <div className={styles.checklistItems}>
+              {checklistItems.map((item) => (
+                <HabitChecklistItem
+                  key={`${habit.id}:${day}:${item.id}`}
+                  habitName={habit.name}
+                  label={
+                    item.reminderTime
+                      ? `${item.label} · ${formatReminderTime(item.reminderTime)}`
+                      : item.label
+                  }
+                  checked={checkedIds.has(item.id)}
+                  disabled={pending}
+                  onChange={async (checked) => {
+                    const previousScore =
+                      checked && day === today
+                        ? dayView(data!, today).score
+                        : null;
+                    const ok = await run(() =>
+                      perform({
+                        type: "checkItem",
+                        habitId: habit.id,
+                        date: day,
+                        itemId: item.id,
+                        checked,
+                        expectedVersion: entry?.version ?? 0,
+                        expectedToday: today,
+                      }),
+                    );
+                    if (ok && checked) {
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
                     }
-                    checked={checkedIds.has(item.id)}
-                    disabled={pending}
-                    onChange={async (checked) => {
-                      const previousScore =
-                        checked && day === today
-                          ? dayView(data!, today).score
-                          : null;
-                      const ok = await run(() =>
-                        perform({
-                          type: "checkItem",
-                          habitId: habit.id,
-                          date: day,
-                          itemId: item.id,
-                          checked,
-                          expectedVersion: entry?.version ?? 0,
-                          expectedToday: today,
-                        }),
-                      );
-                      if (ok && checked) {
-                        triggerScorePop();
-                        maybeCelebrateToday(day, previousScore);
-                      }
-                      return ok;
-                    }}
-                  />
-                ))}
-              </div>
+                    return ok;
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {settings.trackingType === "interval" &&
+            settings.interval &&
+            intervalStatus && (
+              <span className={styles.hint}>
+                {describeIntervalSchedule(settings.interval)} ·{" "}
+                {intervalStatus.label}
+              </span>
             )}
           {startedDate === null ? (
             <span className={styles.hint}>Starts when you first log it</span>
@@ -2505,7 +2736,7 @@ export function CloudTracker({
           )}
         </div>
         <div className={styles.habitActions}>
-          {settings.trackingType === "boolean" ? (
+          {goal === "boolean" ? (
             <HabitCheck
               key={`${habit.id}:${day}`}
               name={habit.name}
@@ -2531,7 +2762,7 @@ export function CloudTracker({
                 return ok;
               }}
             />
-          ) : settings.trackingType === "counter" ? (
+          ) : goal === "counter" ? (
             <div className={styles.counter}>
               <button
                 className={styles.iconButton}
@@ -2583,7 +2814,7 @@ export function CloudTracker({
                 <IconPlus size={19} aria-hidden="true" />
               </button>
             </div>
-          ) : settings.trackingType === "timer" ? (
+          ) : goal === "timer" ? (
             <div className={styles.counter}>
               <button
                 type="button"
@@ -2770,7 +3001,7 @@ export function CloudTracker({
         {historyId === habit.id && (
           <ConfirmDialog
             open
-            wide
+            size="xl"
             title={`Stats for ${habit.name}`}
             onClose={() => setHistoryId(null)}
             actions={
@@ -2878,6 +3109,14 @@ export function CloudTracker({
           ? { items: editInput.items.map((item) => ({ ...item })) }
           : {}),
         ...(editInput.timer ? { timer: { ...editInput.timer } } : {}),
+        ...(editInput.interval
+          ? {
+              interval: {
+                ...editInput.interval,
+                daysOfWeek: [...editInput.interval.daysOfWeek],
+              },
+            }
+          : {}),
       }
     : undefined;
   return (
@@ -3220,10 +3459,32 @@ export function CloudTracker({
                             : sortedRows.filter(
                                 (r) => r.habit.folderId === habitFolderFilter,
                               );
-                      const visibleRows = folderRows.filter((row) =>
+                      const matchedRows = folderRows.filter((row) =>
                         row.habit.name.toLowerCase().includes(query),
                       );
-                      if (visibleRows.length === 0) {
+                      const hiddenOffDayCount =
+                        query || showHiddenOffDays
+                          ? 0
+                          : matchedRows.filter(
+                              (row) =>
+                                row.settings.interval?.offDays === "hide" &&
+                                row.intervalStatus !== null &&
+                                !row.intervalStatus.due &&
+                                row.count === 0,
+                            ).length;
+                      const visibleRows =
+                        hiddenOffDayCount > 0
+                          ? matchedRows.filter(
+                              (row) =>
+                                !(
+                                  row.settings.interval?.offDays === "hide" &&
+                                  row.intervalStatus !== null &&
+                                  !row.intervalStatus.due &&
+                                  row.count === 0
+                                ),
+                            )
+                          : matchedRows;
+                      if (visibleRows.length === 0 && hiddenOffDayCount === 0) {
                         return (
                           <p className={styles.hint}>
                             {query
@@ -3232,13 +3493,43 @@ export function CloudTracker({
                           </p>
                         );
                       }
-                      return visibleRows.map((row, rowIndex) =>
-                        renderHabit(row, day, {
-                          rowIndex,
-                          orderedIds,
-                          habitSort,
-                          total: sortedRows.length,
-                        }),
+                      return (
+                        <>
+                          {visibleRows.map((row, rowIndex) =>
+                            renderHabit(row, day, {
+                              rowIndex,
+                              orderedIds,
+                              habitSort,
+                              total: sortedRows.length,
+                            }),
+                          )}
+                          {(hiddenOffDayCount > 0 ||
+                            (showHiddenOffDays &&
+                              matchedRows.some(
+                                (r) =>
+                                  r.settings.interval?.offDays === "hide" &&
+                                  r.intervalStatus !== null &&
+                                  !r.intervalStatus.due &&
+                                  r.count === 0,
+                              ))) && (
+                            <div className={styles.offDaysToggleBar}>
+                              <span>
+                                {hiddenOffDayCount > 0
+                                  ? `${hiddenOffDayCount} off-day interval ${hiddenOffDayCount === 1 ? "habit" : "habits"} hidden`
+                                  : "Showing off-day interval habits"}
+                              </span>
+                              <button
+                                type="button"
+                                className={styles.button}
+                                onClick={() =>
+                                  setShowHiddenOffDays((open) => !open)
+                                }
+                              >
+                                {showHiddenOffDays ? "Hide off-days" : "Show"}
+                              </button>
+                            </div>
+                          )}
+                        </>
                       );
                     })()}
                   </div>
@@ -3626,6 +3917,39 @@ export function CloudTracker({
                             }}
                           />
                         )}
+                        {visibleSettings.includes("blurOnTabOut") && (
+                          <section
+                            className={styles.panel}
+                            aria-labelledby="privacy-blur-title"
+                          >
+                            <h2 id="privacy-blur-title">
+                              Blur screen when tabbed out
+                            </h2>
+                            <p className={styles.hint}>
+                              Blurs the entire app and asks you to tab back in
+                              whenever you leave this tab or switch windows.
+                            </p>
+                            <label className={styles.checkbox}>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(
+                                  data.preferences?.blurOnTabOut,
+                                )}
+                                disabled={pending}
+                                onChange={(event) => {
+                                  void run(() =>
+                                    perform({
+                                      type: "preferences",
+                                      blurOnTabOut: event.target.checked,
+                                      expectedToday: today,
+                                    }),
+                                  );
+                                }}
+                              />
+                              <span>Blur screen when tabbed out</span>
+                            </label>
+                          </section>
+                        )}
                         {visibleSettings.includes("hidden") && (
                           <HiddenHabitsSetting
                             renderHabit={(row, targetDay, unhide, onOpenDay) =>
@@ -3939,6 +4263,7 @@ export function CloudTracker({
           <HabitForm
             key={editor === "new" ? "new" : editor.id}
             formId="habit-editor-form"
+            today={today}
             initial={initial}
             onCancel={closeEditor}
             onSave={(input, startsToday) =>
@@ -4109,6 +4434,7 @@ export function CloudTracker({
           )
         }
       />
+      <PrivacyBlurOverlay enabled={Boolean(data.preferences?.blurOnTabOut)} />
       {(() => {
         if (!activeTimer) return null;
         const timerHabit = data.habits.find(

@@ -4,6 +4,13 @@ import { dailyProgress, progressFraction } from "../../domain/scoring";
 import { isHabitIcon } from "../habit-icons/values";
 import { hiddenPasswordHashSchema, pinHashSchema } from "./pin";
 import {
+  intervalConfigEqual,
+  intervalConfigSchema,
+  intervalStatusOn,
+  type IntervalConfig,
+  type IntervalStatus,
+} from "./interval";
+import {
   isQuitDeleted,
   relapseError,
   quitInputSchema,
@@ -67,7 +74,17 @@ export function timerConfigEqual(a?: TimerConfig, b?: TimerConfig) {
     a.keepLockPastGoal === b.keepLockPastGoal
   );
 }
-export type TrackingType = "boolean" | "counter" | "checklist" | "timer";
+export type TrackingType =
+  "boolean" | "counter" | "checklist" | "timer" | "interval";
+
+export function effectiveTrackingType(settings: {
+  trackingType: TrackingType;
+  interval?: IntervalConfig;
+}): "boolean" | "counter" | "checklist" | "timer" {
+  return settings.trackingType === "interval"
+    ? (settings.interval?.goalType ?? "boolean")
+    : settings.trackingType;
+}
 
 function hasUniqueChecklistIds(items: readonly ChecklistItem[]) {
   return new Set(items.map((item) => item.id)).size === items.length;
@@ -77,7 +94,23 @@ function validHabitShape(value: {
   target: number;
   items?: ChecklistItem[];
   timer?: TimerConfig;
+  interval?: IntervalConfig;
 }) {
+  if (value.trackingType === "interval") {
+    if (!value.interval || value.timer !== undefined) return false;
+    if (value.interval.goalType === "boolean")
+      return value.target === 1 && value.items === undefined;
+    if (value.interval.goalType === "counter")
+      return value.items === undefined && value.target >= 1;
+    return (
+      Array.isArray(value.items) &&
+      value.items.length >= 1 &&
+      value.items.length <= 20 &&
+      value.target === value.items.length &&
+      hasUniqueChecklistIds(value.items)
+    );
+  }
+  if (value.interval !== undefined) return false;
   if (value.trackingType === "boolean")
     return (
       value.target === 1 &&
@@ -120,12 +153,19 @@ export const habitInputSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
     icon: iconSchema.optional(),
-    trackingType: z.enum(["boolean", "counter", "checklist", "timer"]),
+    trackingType: z.enum([
+      "boolean",
+      "counter",
+      "checklist",
+      "timer",
+      "interval",
+    ]),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.string().trim().max(40),
     reminderTime: reminderTimeSchema.optional(),
     items: z.array(checklistItemSchema).min(1).max(20).optional(),
     timer: timerConfigSchema.optional(),
+    interval: intervalConfigSchema.optional(),
   })
   .refine(validHabitShape);
 const settingsSchema = z
@@ -134,12 +174,19 @@ const settingsSchema = z
     from: date,
     until: date.nullable(),
     active: z.boolean(),
-    trackingType: z.enum(["boolean", "counter", "checklist", "timer"]),
+    trackingType: z.enum([
+      "boolean",
+      "counter",
+      "checklist",
+      "timer",
+      "interval",
+    ]),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.string().max(40),
     reminderTime: reminderTimeSchema.optional(),
     items: z.array(checklistItemSchema).min(1).max(20).optional(),
     timer: timerConfigSchema.optional(),
+    interval: intervalConfigSchema.optional(),
   })
   .refine(validHabitShape);
 const folderSchema = z.strictObject({
@@ -163,7 +210,13 @@ const progressSchema = z.strictObject({
   settingsId: z.uuid(),
   count: z.number().int().nonnegative(),
   targetSnapshot: z.number().int().positive(),
-  typeSnapshot: z.enum(["boolean", "counter", "checklist", "timer"]),
+  typeSnapshot: z.enum([
+    "boolean",
+    "counter",
+    "checklist",
+    "timer",
+    "interval",
+  ]),
   unitSnapshot: z.string().max(40),
   checkedItems: z.array(z.uuid()).max(20).optional(),
   itemsSnapshot: z.array(checklistItemSchema).min(1).max(20).optional(),
@@ -191,6 +244,7 @@ const preferencesSchema = z.strictObject({
   confirmQuitReset: z.boolean().optional(),
   notificationsEnabled: z.boolean().optional(),
   showWhatsNew: z.boolean().optional(),
+  blurOnTabOut: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
   hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
 });
@@ -240,6 +294,7 @@ export type TrackerCommand = Dated &
         confirmQuitReset?: boolean;
         notificationsEnabled?: boolean;
         showWhatsNew?: boolean;
+        blurOnTabOut?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
       }
@@ -329,30 +384,57 @@ export function dayView(
       (item) => item.habitId === habit.id && item.date === day,
     );
     const count = entry?.count ?? 0;
+    const goal = effectiveTrackingType(settings);
     const fraction = progressFraction(
-      settings.trackingType === "boolean"
-        ? { type: "boolean", count, target: 1 }
-        : settings.trackingType === "checklist"
-          ? { type: "checklist", count, target: settings.target }
-          : settings.trackingType === "timer"
-            ? { type: "timer", count, target: settings.target }
-            : { type: "counter", count, target: settings.target },
+      settings.trackingType === "interval"
+        ? { type: "interval", count, target: settings.target }
+        : goal === "boolean"
+          ? { type: "boolean", count, target: 1 }
+          : goal === "checklist"
+            ? { type: "checklist", count, target: settings.target }
+            : goal === "timer"
+              ? { type: "timer", count, target: settings.target }
+              : { type: "counter", count, target: settings.target },
     );
     const startedDate = habitStartedDate(habit.id, data.progress);
-    return [{ habit, settings, entry, count, fraction, startedDate }];
+    let intervalStatus: IntervalStatus | null = null;
+    if (settings.trackingType === "interval" && settings.interval) {
+      const completedPriorDates = data.progress
+        .filter(
+          (item) =>
+            item.habitId === habit.id &&
+            item.date < day &&
+            item.count >= item.targetSnapshot,
+        )
+        .map((item) => item.date);
+      intervalStatus = intervalStatusOn(
+        settings.interval,
+        day,
+        completedPriorDates,
+      );
+    }
+    return [
+      { habit, settings, entry, count, fraction, startedDate, intervalStatus },
+    ];
   });
+  // Unstarted habits stay out of the denominator; interval habits use Option B (due day only).
   const eligibleRows = rows.filter(
-    ({ startedDate }) => startedDate !== null && day >= startedDate,
+    ({ startedDate, intervalStatus }) =>
+      startedDate !== null &&
+      day >= startedDate &&
+      (intervalStatus === null || intervalStatus.due),
   );
   const summary = dailyProgress(
     eligibleRows.map(({ settings, count }) =>
-      settings.trackingType === "boolean"
-        ? { type: "boolean" as const, target: 1 as const, count }
-        : settings.trackingType === "checklist"
-          ? { type: "checklist" as const, target: settings.target, count }
-          : settings.trackingType === "timer"
-            ? { type: "timer" as const, target: settings.target, count }
-            : { type: "counter" as const, target: settings.target, count },
+      settings.trackingType === "interval"
+        ? { type: "interval" as const, target: settings.target, count }
+        : settings.trackingType === "boolean"
+          ? { type: "boolean" as const, target: 1 as const, count }
+          : settings.trackingType === "checklist"
+            ? { type: "checklist" as const, target: settings.target, count }
+            : settings.trackingType === "timer"
+              ? { type: "timer" as const, target: settings.target, count }
+              : { type: "counter" as const, target: settings.target, count },
     ),
   );
   return { rows, ...summary };
@@ -427,7 +509,7 @@ export function validateTracker(input: unknown): TrackerData {
     ) {
       throw new TrackerError("Invalid daily progress in backup.");
     }
-    if (settings.trackingType === "checklist") {
+    if (effectiveTrackingType(settings) === "checklist") {
       const validIds = new Set((settings.items ?? []).map((item) => item.id));
       const checked = entry.checkedItems;
       if (
@@ -516,7 +598,8 @@ function schedule(
     current.unit === next.unit &&
     (current.reminderTime ?? undefined) === (next.reminderTime ?? undefined) &&
     checklistItemsEqual(current.items, next.items) &&
-    timerConfigEqual(current.timer, next.timer);
+    timerConfigEqual(current.timer, next.timer) &&
+    intervalConfigEqual(current.interval, next.interval);
   current.until = same ? null : tomorrow;
   habit.settings = same
     ? past
@@ -567,7 +650,7 @@ function restartToday(
     row.targetSnapshot = next.target;
     row.typeSnapshot = next.trackingType;
     row.unitSnapshot = next.unit;
-    if (next.trackingType === "checklist") {
+    if (effectiveTrackingType(next) === "checklist") {
       const validIds = new Set((next.items ?? []).map((item) => item.id));
       const kept = (row.checkedItems ?? []).filter((itemId) =>
         validIds.has(itemId),
@@ -675,6 +758,9 @@ export function applyCommand(
         : {}),
       ...(command.showWhatsNew !== undefined
         ? { showWhatsNew: command.showWhatsNew }
+        : {}),
+      ...(command.blurOnTabOut !== undefined
+        ? { blurOnTabOut: command.blurOnTabOut }
         : {}),
       ...(typeof command.pinHash === "string"
         ? { pinHash: command.pinHash }
@@ -819,6 +905,7 @@ export function applyCommand(
   }
   if (command.type === "add") {
     const input = habitInputSchema.parse(command.input);
+    const inputGoal = effectiveTrackingType(input);
     data.habits.push({
       id: context.id(),
       name: input.name,
@@ -833,13 +920,21 @@ export function applyCommand(
           trackingType: input.trackingType,
           target: input.target,
           unit: input.unit,
-          ...(input.reminderTime && input.trackingType !== "checklist"
+          ...(input.reminderTime && inputGoal !== "checklist"
             ? { reminderTime: input.reminderTime }
             : {}),
           ...(input.items
             ? { items: input.items.map((item) => ({ ...item })) }
             : {}),
           ...(input.timer ? { timer: { ...input.timer } } : {}),
+          ...(input.interval
+            ? {
+                interval: {
+                  ...input.interval,
+                  daysOfWeek: [...input.interval.daysOfWeek],
+                },
+              }
+            : {}),
         },
       ],
     });
@@ -860,9 +955,18 @@ export function applyCommand(
         ? { items: baseline.items.map((item) => ({ ...item })) }
         : {}),
       ...(baseline.timer ? { timer: { ...baseline.timer } } : {}),
+      ...(baseline.interval
+        ? {
+            interval: {
+              ...baseline.interval,
+              daysOfWeek: [...baseline.interval.daysOfWeek],
+            },
+          }
+        : {}),
     };
     if (command.type === "edit") {
       const input = habitInputSchema.parse(command.input);
+      const inputGoal = effectiveTrackingType(input);
       habit.name = input.name;
       // Like the name, the icon is a label rather than a dated setting, so it changes now.
       if (input.icon) habit.icon = input.icon;
@@ -877,20 +981,29 @@ export function applyCommand(
           (current.reminderTime ?? undefined) !==
             (input.reminderTime ?? undefined) ||
           !checklistItemsEqual(current.items, input.items) ||
-          !timerConfigEqual(current.timer, input.timer))
+          !timerConfigEqual(current.timer, input.timer) ||
+          !intervalConfigEqual(current.interval, input.interval))
       ) {
         const nextActive: Omit<HabitSettings, "id" | "from" | "until"> = {
           active: true,
           trackingType: input.trackingType,
           target: input.target,
           unit: input.unit,
-          ...(input.reminderTime && input.trackingType !== "checklist"
+          ...(input.reminderTime && inputGoal !== "checklist"
             ? { reminderTime: input.reminderTime }
             : {}),
           ...(input.items
             ? { items: input.items.map((item) => ({ ...item })) }
             : {}),
           ...(input.timer ? { timer: { ...input.timer } } : {}),
+          ...(input.interval
+            ? {
+                interval: {
+                  ...input.interval,
+                  daysOfWeek: [...input.interval.daysOfWeek],
+                },
+              }
+            : {}),
         };
         restartToday(habit, data, today, nextActive, context);
         if (!baseline.active)
@@ -906,13 +1019,19 @@ export function applyCommand(
       next.trackingType = input.trackingType;
       next.target = input.target;
       next.unit = input.unit;
-      if (input.reminderTime && input.trackingType !== "checklist")
+      if (input.reminderTime && inputGoal !== "checklist")
         next.reminderTime = input.reminderTime;
       else delete next.reminderTime;
       if (input.items) next.items = input.items.map((item) => ({ ...item }));
       else delete next.items;
       if (input.timer) next.timer = { ...input.timer };
       else delete next.timer;
+      if (input.interval)
+        next.interval = {
+          ...input.interval,
+          daysOfWeek: [...input.interval.daysOfWeek],
+        };
+      else delete next.interval;
     } else if (
       command.startsToday &&
       settingsOn(habit, today)?.active !== command.active
@@ -933,6 +1052,14 @@ export function applyCommand(
             ? { items: baseline.items.map((item) => ({ ...item })) }
             : {}),
           ...(baseline.timer ? { timer: { ...baseline.timer } } : {}),
+          ...(baseline.interval
+            ? {
+                interval: {
+                  ...baseline.interval,
+                  daysOfWeek: [...baseline.interval.daysOfWeek],
+                },
+              }
+            : {}),
         },
         context,
       );
@@ -944,6 +1071,7 @@ export function applyCommand(
   const settings = settingsOn(habit, command.date);
   if (command.date > today || !settings?.active)
     throw new TrackerError("Choose an eligible date through today.");
+  const goal = effectiveTrackingType(settings);
   const previous = data.progress.find(
     (item) => item.habitId === habit.id && item.date === command.date,
   );
@@ -951,20 +1079,20 @@ export function applyCommand(
   let checkedItems: string[] | undefined;
   let itemsSnapshot: ChecklistItem[] | undefined;
   if (command.type === "delta") {
-    if (settings.trackingType !== "counter")
+    if (goal !== "counter")
       throw new TrackerError("This habit does not use a counter.");
     count = Math.min(
       settings.target,
       Math.max(0, (previous?.count ?? 0) + command.delta),
     );
   } else if (command.type === "setSeconds") {
-    if (settings.trackingType !== "timer")
+    if (goal !== "timer")
       throw new TrackerError("This habit does not use a timer.");
     if (!Number.isSafeInteger(command.seconds) || command.seconds < 0)
       throw new TrackerError("Enter a valid elapsed duration.");
     count = Math.min(settings.target, Math.max(0, command.seconds));
   } else if (command.type === "checkItem") {
-    if (settings.trackingType !== "checklist" || !settings.items)
+    if (goal !== "checklist" || !settings.items)
       throw new TrackerError("This habit does not use a checklist.");
     if ((previous?.version ?? 0) !== command.expectedVersion)
       throw new TrackerError(
@@ -982,7 +1110,7 @@ export function applyCommand(
     itemsSnapshot = settings.items.map((item) => ({ ...item }));
     count = checkedItems.length;
   } else {
-    if (settings.trackingType !== "boolean")
+    if (goal !== "boolean")
       throw new TrackerError("This habit does not use a single checkbox.");
     if ((previous?.version ?? 0) !== command.expectedVersion)
       throw new TrackerError(

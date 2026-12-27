@@ -295,6 +295,10 @@
   margin: 0;
 }
 .dangerOutline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--danger);
@@ -304,13 +308,14 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     transform var(--duration-press) ease;
 }
-.folderChip:active:not(:disabled) {
+.dangerOutline:active:not(:disabled) {
   transform: scale(0.97);
 }
 .dangerOutline:hover:not(:disabled) {
@@ -539,13 +544,20 @@
   left: 0;
   right: 0;
   z-index: var(--z-popover);
-  padding: var(--space-2);
+  max-height: min(240px, 42dvh);
+  overflow-y: auto;
+  padding: var(--space-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
+}
+@media (max-height: 500px) {
+  .selectMenu {
+    max-height: 148px;
+  }
 }
 .selectOption {
   width: 100%;
@@ -555,7 +567,7 @@
   align-items: center;
   gap: 8px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -738,6 +750,90 @@
 .complete {
   background: color-mix(in srgb, var(--habit-tint) 38%, var(--surface));
 }
+.habitOffDay {
+  background: color-mix(in srgb, var(--surface-muted) 45%, var(--surface));
+}
+.habitOffDay .habitInfo h2 {
+  color: var(--foreground-muted);
+}
+.intervalWeekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.weekdayBtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.weekdayBtn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.weekdayBtn:hover {
+  background: var(--surface-muted);
+}
+.weekdayBtn[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.intervalPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.intervalPresetBtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.intervalPresetBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.intervalPresetBtn:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.intervalPresetBtn[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--habit-tint);
+  color: var(--primary);
+  font-weight: 600;
+}
+.offDaysToggleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  font-size: 13px;
+  color: var(--foreground-muted);
+}
 .habitInfo {
   flex: 1;
   min-width: 0;
@@ -832,12 +928,6 @@
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
     transform var(--duration-press) ease;
-}
-.button:active:not(:disabled),
-.primary:active:not(:disabled),
-.danger:active:not(:disabled),
-.iconButton:active:not(:disabled) {
-  transform: scale(0.97);
 }
 .checkbox input:checked {
   background: var(--primary);
@@ -1048,7 +1138,7 @@
     color var(--duration-fast) var(--ease-out),
     transform var(--duration-press) ease;
 }
-.folderChip:active:not(:disabled) {
+.fileButton:active:not(:has(+ input:disabled)) {
   transform: scale(0.97);
 }
 .fileButton:hover {
@@ -1111,10 +1201,10 @@
   max-width: 460px;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--foreground);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-md);
   font-size: 14px;
   pointer-events: auto;
   animation: toastIn 180ms ease-out;
@@ -1238,8 +1328,8 @@
     margin-bottom: 0;
   }
   .eyebrow {
-    font-size: 10px;
-    letter-spacing: 1px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
   }
   .dateBar {
     gap: var(--space-2);
@@ -1357,10 +1447,96 @@
   border-radius: 50%;
   animation: trackerSpin 0.7s linear infinite;
 }
+.skeletonSidebar {
+  width: 224px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  padding: var(--space-6) var(--space-4);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+.skeletonNav {
+  display: grid;
+  gap: var(--space-2);
+}
+.skeletonNav .skeletonBlock {
+  height: 44px;
+}
+.skeletonStack {
+  display: grid;
+  gap: var(--space-6);
+}
+.skeletonBlock {
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+.skeletonBrand {
+  width: 112px;
+  height: 28px;
+}
+.skeletonTitle {
+  width: 148px;
+  height: 36px;
+}
+.skeletonSummary {
+  height: 152px;
+  border-radius: var(--radius-lg);
+}
+.skeletonList {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.skeletonRow {
+  height: 76px;
+  background: var(--surface);
+}
+.skeletonRow + .skeletonRow {
+  border-top: 1px solid var(--border);
+}
+.skeletonRow::after {
+  content: "";
+  display: block;
+  width: min(260px, 60%);
+  height: 16px;
+  margin: var(--space-6) var(--space-6) 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+@media (max-width: 1023px) {
+  .skeletonSidebar {
+    display: none;
+  }
+}
 @keyframes trackerSpin {
   to {
     transform: rotate(360deg);
   }
+}
+@keyframes pinShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.pinShake {
+  animation: pinShake 280ms var(--ease-out);
+  border-color: var(--danger);
+}
+.pinDots[data-error="true"] {
+  color: var(--danger);
 }
 .topActions {
   display: inline-flex;
@@ -1378,6 +1554,13 @@
   background: var(--surface);
   color: var(--foreground-muted);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.lockButton:active {
+  transform: scale(0.97);
 }
 .lockButton:hover {
   color: var(--foreground);
@@ -1759,6 +1942,7 @@
 }
 .pinKeys button:active {
   background: var(--border-strong);
+  transform: scale(0.95);
 }
 .pinKeys button:nth-child(10) {
   grid-column: 2;
