@@ -2,11 +2,15 @@
 
 import { IconEyeOff } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./privacy-blur.module.css";
 
 /**
  * Optional privacy shield that blurs the entire viewport whenever the user
  * switches away from the browser tab or window.
+ * Sets `data-privacy-blurred="true"` on `<html>` so real Gaussian `filter: blur()`
+ * applies across the entire app even when `backdrop-filter` is unavailable or
+ * skipped by the compositor.
  */
 export function PrivacyBlurOverlay({ enabled }: { enabled: boolean }) {
   const [away, setAway] = useState(false);
@@ -33,13 +37,25 @@ export function PrivacyBlurOverlay({ enabled }: { enabled: boolean }) {
     };
   }, [enabled]);
 
-  if (!enabled || !away) return null;
+  useEffect(() => {
+    if (!enabled || !away) {
+      delete document.documentElement.dataset.privacyBlurred;
+      return;
+    }
+    document.documentElement.dataset.privacyBlurred = "true";
+    return () => {
+      delete document.documentElement.dataset.privacyBlurred;
+    };
+  }, [enabled, away]);
 
-  return (
+  if (!enabled || !away || typeof document === "undefined") return null;
+
+  return createPortal(
     <div
       className={styles.overlay}
       role="presentation"
       data-testid="privacy-blur-overlay"
+      data-privacy-blur-overlay="true"
     >
       <div className={styles.card}>
         <div className={styles.icon} aria-hidden="true">
@@ -51,6 +67,7 @@ export function PrivacyBlurOverlay({ enabled }: { enabled: boolean }) {
           Security.
         </p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

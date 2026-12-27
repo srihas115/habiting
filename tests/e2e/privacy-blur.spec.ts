@@ -29,13 +29,30 @@ test("privacy blur setting blurs screen on tab-out and clears on focus", async (
   await expect(toggle).toBeChecked();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  // Simulating window blur displays the full-screen privacy blur message.
+  // Simulating window blur displays the full-screen privacy blur message and applies real blur to the page.
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   const overlay = page.getByTestId("privacy-blur-overlay");
   await expect(overlay).toBeVisible();
   await expect(overlay).toContainText("Tab back in to see your habiting");
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector(".page-fade")!).filter,
+    ),
+  ).toContain("blur(");
+  expect(
+    await page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector("[data-privacy-blur-overlay]")!)
+          .filter,
+    ),
+  ).toBe("none");
 
-  // Returning focus removes the overlay immediately.
+  // Returning focus removes the overlay and blur immediately.
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(overlay).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector(".page-fade")!).filter,
+    ),
+  ).toBe("none");
 });
