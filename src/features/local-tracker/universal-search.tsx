@@ -13,6 +13,7 @@ export const settingsIndex = {
   deletion: "When I delete a habit|timing tomorrow",
   habits: "Habits|move completed to bottom",
   quit: "Quit|ask before resetting streak confirmation",
+  notifications: "Notifications|reminders alerts time schedule push",
   shortcuts: "Keyboard shortcuts|hotkeys keybindings keystrokes ctrl cmd slash",
   appPin: "App PIN|lock",
   hiddenPin: "Hidden items PIN|lock",

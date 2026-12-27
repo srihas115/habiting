@@ -33,6 +33,9 @@ struct TrackerPreferences: Codable, Equatable, Sendable {
     var habitSort: SortPreference?
     var quitSort: SortPreference?
     var moveCompletedToBottom: Bool?
+    var confirmQuitReset: Bool?
+    var notificationsEnabled: Bool?
+    var showWhatsNew: Bool?
     var pinHash: String?
 }
 
@@ -77,14 +80,22 @@ struct SortPreference: Codable, Equatable, Sendable {
 
 // MARK: - Habits
 
+struct ChecklistItem: Codable, Equatable, Identifiable, Sendable {
+    let id: String
+    var label: String
+    var reminderTime: String?
+}
+
 enum TrackingType: String, Codable, CaseIterable, Sendable {
     case boolean
     case counter
+    case checklist
 
     var label: String {
         switch self {
         case .boolean: return "Check-in"
         case .counter: return "Counter"
+        case .checklist: return "Checklist"
         }
     }
 }
@@ -97,12 +108,15 @@ struct HabitSettings: Codable, Equatable, Identifiable, Sendable {
     var trackingType: TrackingType
     var target: Int
     var unit: String
+    var reminderTime: String?
+    var items: [ChecklistItem]?
 }
 
 struct LocalHabit: Codable, Equatable, Identifiable, Sendable {
     let id: String
     var name: String
     var icon: String?
+    var hidden: Bool?
     var createdAt: String
     var settings: [HabitSettings]
 }
@@ -115,6 +129,8 @@ struct HabitProgressEntry: Codable, Equatable, Sendable {
     let targetSnapshot: Int
     let typeSnapshot: TrackingType
     let unitSnapshot: String
+    var checkedItems: [String]?
+    var itemsSnapshot: [ChecklistItem]?
     let recordedTimeZone: String
     var version: Int
     var updatedAt: String

@@ -1037,3 +1037,73 @@ test("PIN keypad handles corrections, mismatches, changes and removal", async ({
   await dialog.getByLabel("Enter your current PIN").fill("5678");
   await expect(app.getByText("Set 4-digit PIN")).toBeVisible();
 });
+
+test("checklist habits distinguish each named check-in and report what was missed", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await page.getByRole("button", { name: "New habit", exact: true }).click();
+  await page.getByLabel("Habit name", { exact: true }).fill("Brush teeth");
+  await page.getByLabel("Tracking", { exact: true }).click();
+  await page.getByRole("option", { name: "Checklist", exact: true }).click();
+  await expect(page.getByLabel("Check-in 1", { exact: true })).toHaveValue(
+    "Morning",
+  );
+  await expect(page.getByLabel("Check-in 2", { exact: true })).toHaveValue(
+    "Evening",
+  );
+  await page
+    .getByLabel("Reminder time for check-in 1", { exact: true })
+    .fill("08:00");
+  await page
+    .getByLabel("Reminder time for check-in 2", { exact: true })
+    .fill("21:00");
+  await page.getByRole("button", { name: "Save habit", exact: true }).click();
+
+  const card = page.getByRole("article", { name: "Brush teeth" });
+  await expect(score(page)).toHaveText("—");
+
+  const morning = card.getByRole("checkbox", {
+    name: /Mark Brush teeth — Morning/,
+  });
+  const evening = card.getByRole("checkbox", {
+    name: /Mark Brush teeth — Evening/,
+  });
+  await morning.check();
+  await expect(morning).toBeChecked();
+  await expect(evening).not.toBeChecked();
+  await expect(card).toContainText("1 / 2");
+  await expect(score(page)).toHaveText("50.00%");
+
+  // Settings → Notifications lists both scheduled check-in reminders honestly.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Notifications", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Notifications" }),
+  ).toContainText("8:00 AM — Brush teeth (Morning) · done today");
+  await expect(
+    page.getByRole("region", { name: "Notifications" }),
+  ).toContainText("9:00 PM — Brush teeth (Evening)");
+
+  // Progress day preview explicitly calls out the missed part ("Evening").
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("button", { name: /Monday, December 21/ }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Brush teeth (1/2 — missed Evening)",
+  );
+  await page.keyboard.press("Escape");
+
+  // Completing Evening reaches 100% and persists across reload.
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await evening.check();
+  await expect(card).toContainText("2 / 2");
+  await expect(score(page)).toHaveText("100.00%");
+  await page.reload();
+  await expect(morning).toBeChecked();
+  await expect(evening).toBeChecked();
+  await expect(score(page)).toHaveText("100.00%");
+});

@@ -220,6 +220,7 @@ private fun HabitingRoot(
                     onAppearanceChange = viewModel::setAppearance,
                     onTimezoneChange = viewModel::setTimezone,
                     onMoveCompletedChange = viewModel::setMoveCompletedToBottom,
+                    onNotificationsChange = viewModel::setNotificationsEnabled,
                     onSetPin = viewModel::setPin,
                     onClearPin = viewModel::clearPin,
                     onFormatExportJson = viewModel::formatExportJson,

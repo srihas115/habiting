@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 struct SettingsView: View {
     @EnvironmentObject private var store: TrackerStore
@@ -11,6 +12,7 @@ struct SettingsView: View {
 
     @State private var showingExporter = false
     @State private var backupDocument: BackupJSONDocument?
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
 
     private var commonTimeZones: [String] {
         var zones = [
@@ -77,6 +79,37 @@ struct SettingsView: View {
                 ))
             }
 
+            Section {
+                Toggle("Habit reminders", isOn: Binding(
+                    get: { store.data?.preferences?.notificationsEnabled ?? false },
+                    set: { enabled in
+                        Task {
+                            _ = await store.setNotificationsEnabled(enabled)
+                            notificationStatus = await NotificationScheduler.authorizationStatus()
+                        }
+                    }
+                ))
+
+                let count = NotificationScheduler.scheduledCount(data: store.data, today: store.today)
+                Text(count == 0
+                    ? "No reminder times set yet. Add a time when creating or editing a habit or check-in."
+                    : "\(count) scheduled \(count == 1 ? "reminder" : "reminders") in \(store.timeZoneIdentifier).")
+                    .font(.system(size: 13))
+                    .foregroundStyle(HabitingTheme.foregroundMuted)
+
+                if notificationStatus == .denied {
+                    Text("Notifications are blocked in system Settings.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(HabitingTheme.danger)
+                } else if notificationStatus == .authorized {
+                    Button("Send test notification") {
+                        NotificationScheduler.sendTestNotification()
+                    }
+                }
+            } header: {
+                Text("Notifications")
+            }
+
             Section("Security") {
                 let hasPin = !(store.data?.preferences?.pinHash ?? "").isEmpty
                 if hasPin {
@@ -121,6 +154,9 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .task {
+            notificationStatus = await NotificationScheduler.authorizationStatus()
+        }
         .fileExporter(
             isPresented: $showingExporter,
             document: backupDocument,

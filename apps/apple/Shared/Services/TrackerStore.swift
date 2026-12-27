@@ -105,6 +105,7 @@ final class TrackerStore: ObservableObject {
         revision = 0
         isUnlocked = false
         errorMessage = nil
+        NotificationScheduler.removeAllReminders()
         KeychainStore.delete(forKey: Self.tokenKey)
         KeychainStore.delete(forKey: Self.emailKey)
     }
@@ -149,6 +150,7 @@ final class TrackerStore: ObservableObject {
         if !hadData, let tz = doc.data?.timeZone {
             self.selectedDate = LocalDate.at(instant: Date(), timeZoneIdentifier: tz)
         }
+        NotificationScheduler.sync(data: doc.data, today: today)
     }
 
     @discardableResult
@@ -202,6 +204,20 @@ final class TrackerStore: ObservableObject {
         ))
     }
 
+    func toggleChecklistItem(_ row: HabitDayRow, itemId: String) async {
+        let checkedSet = Set(row.entry?.checkedItems ?? [])
+        let nextChecked = !checkedSet.contains(itemId)
+        let version = row.entry?.version ?? 0
+        await send(.checkItem(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            itemId: itemId,
+            checked: nextChecked,
+            expectedVersion: version
+        ))
+    }
+
     func deltaHabit(_ row: HabitDayRow, delta: Int) async {
         await send(.delta(
             expectedToday: today,
@@ -246,6 +262,19 @@ final class TrackerStore: ObservableObject {
 
     func setMoveCompletedToBottom(_ enabled: Bool) async {
         await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: enabled, pinHash: nil))
+    }
+
+    func setNotificationsEnabled(_ enabled: Bool) async -> Bool {
+        if enabled {
+            let granted = await NotificationScheduler.requestAuthorization()
+            if !granted {
+                errorMessage = "Allow notifications in system Settings to receive habit reminders."
+                return false
+            }
+        }
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, notificationsEnabled: enabled, pinHash: nil))
+        NotificationScheduler.sync(data: data, today: today)
+        return ok
     }
 
     func setPin(pin: String) async -> Bool {

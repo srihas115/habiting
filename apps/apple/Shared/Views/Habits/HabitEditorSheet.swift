@@ -30,6 +30,12 @@ struct HabitEditorSheet: View {
     @State private var trackingType: TrackingType = .boolean
     @State private var target: Int = 1
     @State private var unit: String = ""
+    @State private var reminderEnabled: Bool = false
+    @State private var reminderDate: Date = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var checklistItems: [ChecklistItem] = [
+        ChecklistItem(id: UUID().uuidString.lowercased(), label: "Morning", reminderTime: "08:00"),
+        ChecklistItem(id: UUID().uuidString.lowercased(), label: "Evening", reminderTime: "21:00"),
+    ]
     @State private var startsToday: Bool = true
     @State private var isSaving = false
     @State private var validationError: String?
@@ -142,14 +148,60 @@ struct HabitEditorSheet: View {
                         if newType == .boolean {
                             target = 1
                             unit = ""
-                        } else if target < 2 {
+                        } else if newType == .counter && target < 2 {
                             target = 8
+                        } else if newType == .checklist {
+                            target = checklistItems.count
                         }
                     }
 
                     if trackingType == .counter {
                         Stepper("Target: \(target)", value: $target, in: 1...1000)
                         TextField("Unit (e.g. glasses, pages)", text: $unit)
+                    }
+
+                    if trackingType != .checklist {
+                        Toggle("Daily reminder", isOn: $reminderEnabled)
+                        if reminderEnabled {
+                            DatePicker("Reminder time", selection: $reminderDate, displayedComponents: .hourAndMinute)
+                        }
+                    }
+                }
+
+                if trackingType == .checklist {
+                    Section("Check-ins") {
+                        ForEach(Array(checklistItems.enumerated()), id: \.element.id) { index, _ in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    TextField("Label (e.g. Morning)", text: $checklistItems[index].label)
+                                    if checklistItems.count > 1 {
+                                        Button(role: .destructive) {
+                                            checklistItems.remove(at: index)
+                                        } label: {
+                                            Image(systemName: "trash")
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                TextField(
+                                    "Reminder HH:mm (optional, e.g. 08:00)",
+                                    text: Binding(
+                                        get: { checklistItems[index].reminderTime ?? "" },
+                                        set: { next in
+                                            let trimmed = next.trimmingCharacters(in: .whitespacesAndNewlines)
+                                            checklistItems[index].reminderTime = trimmed.isEmpty ? nil : trimmed
+                                        }
+                                    )
+                                )
+                                .font(.system(size: 13))
+                                .foregroundStyle(HabitingTheme.foregroundMuted)
+                            }
+                        }
+                        if checklistItems.count < 20 {
+                            Button("Add check-in") {
+                                checklistItems.append(ChecklistItem(id: UUID().uuidString.lowercased(), label: ""))
+                            }
+                        }
                     }
                 }
 
@@ -186,6 +238,17 @@ struct HabitEditorSheet: View {
                     trackingType = existing.settings.trackingType
                     target = existing.settings.target
                     unit = existing.settings.unit
+                    if let existingItems = existing.settings.items, !existingItems.isEmpty {
+                        checklistItems = existingItems
+                    }
+                    if let time = existing.settings.reminderTime {
+                        let parts = time.split(separator: ":")
+                        if parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]),
+                           let d = Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) {
+                            reminderDate = d
+                            reminderEnabled = true
+                        }
+                    }
                 }
             }
         }
@@ -201,12 +264,31 @@ struct HabitEditorSheet: View {
             return
         }
         let trimmedIcon = icon.trimmingCharacters(in: .whitespacesAndNewlines)
+        let formattedReminder: String? = {
+            guard reminderEnabled, trackingType != .checklist else { return nil }
+            let comps = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
+            return String(format: "%02d:%02d", comps.hour ?? 8, comps.minute ?? 0)
+        }()
+        let cleanedItems: [ChecklistItem]? = {
+            guard trackingType == .checklist else { return nil }
+            return checklistItems.map { item in
+                let label = item.label.trimmingCharacters(in: .whitespacesAndNewlines)
+                let time = item.reminderTime?.trimmingCharacters(in: .whitespacesAndNewlines)
+                return ChecklistItem(id: item.id, label: label, reminderTime: (time?.isEmpty == false) ? time : nil)
+            }
+        }()
+        if let cleanedItems, cleanedItems.contains(where: { $0.label.isEmpty }) {
+            validationError = "Give every check-in a label."
+            return
+        }
         let input = HabitInput(
             name: trimmedName,
             icon: trimmedIcon.isEmpty ? nil : trimmedIcon,
             trackingType: trackingType,
-            target: trackingType == .boolean ? 1 : max(1, target),
-            unit: trackingType == .boolean ? "" : unit.trimmingCharacters(in: .whitespacesAndNewlines)
+            target: trackingType == .boolean ? 1 : (trackingType == .checklist ? (cleanedItems?.count ?? 1) : max(1, target)),
+            unit: trackingType == .counter ? unit.trimmingCharacters(in: .whitespacesAndNewlines) : "",
+            reminderTime: formattedReminder,
+            items: cleanedItems
         )
         isSaving = true
         let ok: Bool

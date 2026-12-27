@@ -23,6 +23,8 @@
 		AA0001020000000000000007 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000007 /* APIClient.swift */; };
 		AA0001010000000000000008 /* PinHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000008 /* PinHasher.swift */; };
 		AA0001020000000000000008 /* PinHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000008 /* PinHasher.swift */; };
+		AA0001010000000000000022 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000022 /* NotificationScheduler.swift */; };
+		AA0001020000000000000022 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000022 /* NotificationScheduler.swift */; };
 		AA0001010000000000000009 /* TrackerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000009 /* TrackerStore.swift */; };
 		AA0001020000000000000009 /* TrackerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000009 /* TrackerStore.swift */; };
 		AA0001010000000000000010 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0002010000000000000010 /* Theme.swift */; };
@@ -60,6 +62,7 @@
 		AA0002010000000000000006 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		AA0002010000000000000007 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		AA0002010000000000000008 /* PinHasher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinHasher.swift; sourceTree = "<group>"; };
+		AA0002010000000000000022 /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 		AA0002010000000000000009 /* TrackerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerStore.swift; sourceTree = "<group>"; };
 		AA0002010000000000000010 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AA0002010000000000000011 /* ProgressRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressRing.swift; sourceTree = "<group>"; };
@@ -139,6 +142,7 @@
 				AA0002010000000000000006 /* AuthService.swift */,
 				AA0002010000000000000007 /* APIClient.swift */,
 				AA0002010000000000000008 /* PinHasher.swift */,
+				AA0002010000000000000022 /* NotificationScheduler.swift */,
 				AA0002010000000000000009 /* TrackerStore.swift */,
 			);
 			path = Services;
@@ -321,6 +325,7 @@
 				AA0001010000000000000006 /* AuthService.swift in Sources */,
 				AA0001010000000000000007 /* APIClient.swift in Sources */,
 				AA0001010000000000000008 /* PinHasher.swift in Sources */,
+				AA0001010000000000000022 /* NotificationScheduler.swift in Sources */,
 				AA0001010000000000000009 /* TrackerStore.swift in Sources */,
 				AA0001010000000000000010 /* Theme.swift in Sources */,
 				AA0001010000000000000011 /* ProgressRing.swift in Sources */,
@@ -349,6 +354,7 @@
 				AA0001020000000000000006 /* AuthService.swift in Sources */,
 				AA0001020000000000000007 /* APIClient.swift in Sources */,
 				AA0001020000000000000008 /* PinHasher.swift in Sources */,
+				AA0001020000000000000022 /* NotificationScheduler.swift in Sources */,
 				AA0001020000000000000009 /* TrackerStore.swift in Sources */,
 				AA0001020000000000000010 /* Theme.swift in Sources */,
 				AA0001020000000000000011 /* ProgressRing.swift in Sources */,

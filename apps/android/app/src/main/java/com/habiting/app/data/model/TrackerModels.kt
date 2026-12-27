@@ -35,9 +35,17 @@ object AlwaysNullableStringSerializer : KSerializer<String?> {
 }
 
 @Serializable
+data class ChecklistItem(
+    val id: String,
+    val label: String,
+    val reminderTime: String? = null,
+)
+
+@Serializable
 enum class TrackingType {
     @SerialName("boolean") BOOLEAN,
     @SerialName("counter") COUNTER,
+    @SerialName("checklist") CHECKLIST,
 }
 
 @Serializable
@@ -80,6 +88,8 @@ data class HabitInput(
     val trackingType: TrackingType,
     val target: Int,
     val unit: String = "",
+    val reminderTime: String? = null,
+    val items: List<ChecklistItem>? = null,
 )
 
 @Serializable
@@ -92,6 +102,8 @@ data class HabitSettings(
     val trackingType: TrackingType,
     val target: Int,
     val unit: String = "",
+    val reminderTime: String? = null,
+    val items: List<ChecklistItem>? = null,
 )
 
 @Serializable
@@ -99,6 +111,7 @@ data class LocalHabit(
     val id: String,
     val name: String,
     val icon: String? = null,
+    val hidden: Boolean? = null,
     val createdAt: String,
     val settings: List<HabitSettings>,
 )
@@ -112,6 +125,8 @@ data class ProgressEntry(
     val targetSnapshot: Int,
     val typeSnapshot: TrackingType,
     val unitSnapshot: String,
+    val checkedItems: List<String>? = null,
+    val itemsSnapshot: List<ChecklistItem>? = null,
     val recordedTimeZone: String,
     val version: Int,
     val updatedAt: String,
@@ -155,6 +170,9 @@ data class TrackerPreferences(
     val habitSort: SortPreference? = null,
     val quitSort: SortPreference? = null,
     val moveCompletedToBottom: Boolean? = null,
+    val confirmQuitReset: Boolean? = null,
+    val notificationsEnabled: Boolean? = null,
+    val showWhatsNew: Boolean? = null,
     val pinHash: String? = null,
 )
 
@@ -224,6 +242,7 @@ sealed interface TrackerCommand {
         override val expectedToday: String,
         val deleteTiming: DeleteTiming? = null,
         val moveCompletedToBottom: Boolean? = null,
+        val notificationsEnabled: Boolean? = null,
         val pinHash: String? = null,
     ) : TrackerCommand
 
@@ -271,6 +290,17 @@ sealed interface TrackerCommand {
         override val expectedToday: String,
         val habitId: String,
         val date: String,
+        val checked: Boolean,
+        val expectedVersion: Int,
+    ) : TrackerCommand
+
+    @Serializable
+    @SerialName("checkItem")
+    data class CheckItem(
+        override val expectedToday: String,
+        val habitId: String,
+        val date: String,
+        val itemId: String,
         val checked: Boolean,
         val expectedVersion: Int,
     ) : TrackerCommand

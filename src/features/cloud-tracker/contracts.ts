@@ -34,6 +34,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     deleteTiming: z.enum(deleteTimings).optional(),
     moveCompletedToBottom: z.boolean().optional(),
     confirmQuitReset: z.boolean().optional(),
+    notificationsEnabled: z.boolean().optional(),
     showWhatsNew: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
@@ -173,6 +174,22 @@ export const commandSchema = z.discriminatedUnion("type", [
     date: day,
     checked: z.boolean(),
     expectedVersion: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("checkItem"),
+    habitId: z.uuid(),
+    date: day,
+    itemId: z.uuid(),
+    checked: z.boolean(),
+    expectedVersion: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("setSeconds"),
+    habitId: z.uuid(),
+    date: day,
+    seconds: z.number().int().nonnegative().max(86_400),
   }),
 ]);
 const tracker = z.unknown().transform((value, ctx): TrackerData => {
