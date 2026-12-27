@@ -4,6 +4,16 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added a subtle CSS confetti burst around today’s percentage readout when completing a habit brings today’s score up to `100.00%` (uses semantic palette tokens, does not fire on reload or past days, and respects `prefers-reduced-motion`).
+
+- Moved the **Search all** (`⌘K` / `Ctrl K`) trigger in the desktop sidebar to sit directly above the **Habits** tab while keeping **Shortcuts** (`⌘/` / `Ctrl /`) and project links pinned at the bottom.
+
+- Added the **Log out…** button (with the shared confirmation dialog) to **Settings → Account** as well as **Settings → Danger zone**.
+
+- Unlocked **Settings → Hidden items** now gives full **Habits** and **Quit** controls without unhiding: hidden habits include a date switcher (to log today or past days), checkbox/counter logging, **Activity**, a **⋯** menu (**Edit**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button; hidden quits include daily check-in/undo, **Confirm yesterday too**, **Start again…** / **Earlier…**, **Stats** with **Edit history…**, a **⋯** menu (**Edit**, **Edit history…**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button.
+
+- Filtered merge commits (such as `Merge dev into main: ...`, `Merge branch ...`, `Merge dev: ...`, and multi-parent Git merges) out of `/api/changelog`, the **What’s New** pop-up, and the **Changelog** dialog so only actual changes are shown.
+
 - Reorganized the **Settings** tab into a categorized master-detail layout with a searchable left sidebar on desktop (grouped under **Account**, **App**, **Privacy & Security**, **Data & Updates**, and **Danger zone**), hairline-divided detail panels, a new **Keyboard shortcuts** category reusing the real shortcut list, a mobile category-list drill-down with a **← Settings** back button, and direct category deep-linking from **Search all** (`⌘K`/`Ctrl+K`) and the **Restore in Settings** delete toast.
 
 - Added a single **"What’s New"** floating pop-up shown only on `main` when a new commit arrives (never on `dev`), formatted with concise date and relative age, linked commit bullets, remaining change count, contributor/change summary link to GitHub, clear **×** close button, **"Don’t show these again"** action, and a **Show “What’s New” pop-up when main updates** toggle in **Settings → Changelog** (enabled by default).

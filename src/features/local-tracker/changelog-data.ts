@@ -4,6 +4,16 @@ export type ChangelogEntry = {
   items: string[];
 };
 
+const MERGE_HEADLINE_PATTERN =
+  /^Merge\s+(?:branch\b|pull request\b|remote-tracking\b|dev\b|.*\binto\s+(?:main|master|dev)\b)/i;
+
+/** Returns true for Git merge commits (multiple parents or standard merge headlines). */
+export function isMergeCommit(message: string, parentCount?: number): boolean {
+  if (typeof parentCount === "number" && parentCount > 1) return true;
+  const firstLine = message.split("\n")[0]?.trim() ?? "";
+  return MERGE_HEADLINE_PATTERN.test(firstLine);
+}
+
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
   {
     title: "Hidden Habits & new icons",

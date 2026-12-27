@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isMergeCommit } from "./changelog-data";
 import { applyCommand, emptyTracker } from "./model";
 import {
   formatConciseDate,
@@ -58,5 +59,30 @@ describe("What's New helpers", () => {
       { now, id: () => "00000000-0000-4000-8000-000000000001" },
     );
     expect(data.preferences?.showWhatsNew).toBe(true);
+  });
+
+  it("filters merge commits while keeping normal commits", () => {
+    expect(
+      isMergeCommit(
+        "Merge dev into main: categorized Settings and What's New popup",
+        2,
+      ),
+    ).toBe(true);
+    expect(isMergeCommit("Merge dev into main: UI updates")).toBe(true);
+    expect(isMergeCommit("Merge branch 'dev'")).toBe(true);
+    expect(isMergeCommit("Merge dev: shared restaurant and gym icons")).toBe(
+      true,
+    );
+    expect(
+      isMergeCommit("Merge updated README and home screen image into main"),
+    ).toBe(true);
+    expect(isMergeCommit("Merge pull request #12 from srihas115/dev")).toBe(
+      true,
+    );
+    expect(isMergeCommit("Any commit with two parents", 2)).toBe(true);
+    expect(
+      isMergeCommit("feat(web): categorize Settings and add shortcuts", 1),
+    ).toBe(false);
+    expect(isMergeCommit("Merge duplicate habit entries", 1)).toBe(false);
   });
 });

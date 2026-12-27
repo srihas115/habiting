@@ -2,6 +2,7 @@
 
 import { IconExternalLink, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { isMergeCommit } from "./changelog-data";
 import styles from "./whats-new.module.css";
 
 const SEEN_KEY = "habiting.whats-new-seen.v1";
@@ -121,10 +122,15 @@ export function WhatsNewPopup({
         if (!active) return;
         if (data.branch !== "main") return;
         if (!Array.isArray(data.commits) || data.commits.length === 0) return;
-        const latestSha = data.commits[0].sha;
+        const commits = data.commits.filter(
+          (commit) => !isMergeCommit(commit.message),
+        );
+        if (commits.length === 0) return;
+        const latestSha = commits[0].sha;
         if (!latestSha || readSeenSha() === latestSha) return;
+        const removed = data.commits.length - commits.length;
         setPayload({
-          commits: data.commits,
+          commits,
           contributorCount:
             typeof data.contributorCount === "number" &&
             data.contributorCount > 0
@@ -132,8 +138,8 @@ export function WhatsNewPopup({
               : 1,
           totalCommits:
             typeof data.totalCommits === "number" && data.totalCommits > 0
-              ? data.totalCommits
-              : data.commits.length,
+              ? Math.max(commits.length, data.totalCommits - removed)
+              : commits.length,
         });
       } catch {
         // Silently skip if offline or GitHub is unreachable.

@@ -495,6 +495,12 @@ test("Settings shows when tracking started and a live stopwatch", async ({
   await expect(timer).toHaveText(/^\d+s$/);
   await page.clock.fastForward("01:05:00");
   await expect(timer).toHaveText(/^1h 5m \d+s$/);
+  const logoutBtn = page.getByRole("button", { name: "Log out…" });
+  await logoutBtn.click();
+  const logout = page.getByRole("dialog", { name: "Log out of habiting?" });
+  await expect(logout.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await logout.getByRole("button", { name: "Cancel" }).click();
+  await expect(logout).toHaveCount(0);
 });
 
 test("the danger zone confirms before logging out or deleting all habits", async ({
@@ -795,6 +801,12 @@ test("independent PINs protect hidden cards", async ({ page }) => {
   await expect(card).toContainText("0 / 5 pages");
   await card.getByRole("button", { name: "Increase Private reading" }).click();
   await expect(card).toContainText("1 / 5 pages");
+  await expect(
+    page.getByLabel("Tracking date for hidden habits", { exact: true }),
+  ).toBeVisible();
+  await habitAction(page, "Private reading", "Edit");
+  await expect(page.getByRole("dialog", { name: "Edit habit" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByText("Lock Hidden Habits", { exact: true }).click();
   await expect(card).toHaveCount(0);
 });
@@ -849,12 +861,29 @@ test("shows keycap hints and opens keyboard shortcuts with Ctrl+/", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await setup(page);
-  await expect(
-    page.getByRole("button", { name: "Search all", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Shortcuts", exact: true }),
-  ).toBeVisible();
+  const searchAllBtn = page.getByRole("button", {
+    name: "Search all",
+    exact: true,
+  });
+  const habitsTab = page.getByRole("tab", { name: "Habits", exact: true });
+  const settingsTab = page.getByRole("tab", { name: "Settings", exact: true });
+  const shortcutsBtn = page.getByRole("button", {
+    name: "Shortcuts",
+    exact: true,
+  });
+  await expect(searchAllBtn).toBeVisible();
+  await expect(shortcutsBtn).toBeVisible();
+  const [searchAllBox, habitsBox, settingsBox, shortcutsBox] =
+    await Promise.all([
+      searchAllBtn.boundingBox(),
+      habitsTab.boundingBox(),
+      settingsTab.boundingBox(),
+      shortcutsBtn.boundingBox(),
+    ]);
+  expect(searchAllBox!.y + searchAllBox!.height).toBeLessThanOrEqual(
+    habitsBox!.y,
+  );
+  expect(shortcutsBox!.y).toBeGreaterThan(settingsBox!.y + settingsBox!.height);
 
   const local = page.getByRole("searchbox", { name: "Search habits" });
   const dateInput = page.getByLabel("Tracking date", { exact: true });

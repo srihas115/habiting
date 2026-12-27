@@ -238,7 +238,38 @@ test("revealed quits retain their timer and stats", async ({ page }) => {
     page.getByRole("dialog").locator("rect[data-state]"),
   ).toHaveCount(365);
   await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Start again…" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await habitAction(page, "Soda", "Edit");
+  await expect(page.getByRole("dialog", { name: "Edit quit" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await card.getByRole("button", { name: "Unhide Soda" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("hidden daily check-in quits can be logged and reset without unhiding", async ({
+  page,
+}) => {
+  await setup(page);
+  await addQuit(page, "Late snacks", "Daily check-in");
+  await habitAction(page, "Late snacks", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
+  await page.getByText("View hidden items").click();
+  const card = page.getByRole("article", { name: "Late snacks" });
+  await card.getByRole("button", { name: "I stayed on track today" }).click();
+  await expect(
+    card.getByRole("button", { name: "Undo today’s check-in" }),
+  ).toBeVisible();
+  await card.getByRole("button", { name: "Undo today’s check-in" }).click();
+  await expect(
+    card.getByRole("button", { name: "I stayed on track today" }),
+  ).toBeVisible();
+  await habitAction(page, "Late snacks", "Unhide");
   await expect(card).toHaveCount(0);
 });
 
