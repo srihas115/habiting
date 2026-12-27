@@ -42,6 +42,7 @@ import {
   IconMinus,
   IconMoodPlus,
   IconPencil,
+  IconPlayerPlay,
   IconPlus,
   IconSettings,
   IconShieldCheck,
@@ -62,19 +63,26 @@ import { PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
+  DEFAULT_TIMER_CONFIG,
+  checklistItemsEqual,
   dayView,
   habitInputSchema,
   parseBackup,
   settingsOn,
   shiftDate,
   deletionExpiry,
+  timerConfigEqual,
   trackingSince,
   timeZoneSchema,
+  type ChecklistItem,
   type DeleteTiming,
   type HabitInput,
   type TrackerCommand,
   type LocalHabit,
+  type TimerConfig,
+  type TimerDisplay,
   type TrackerData,
+  type TrackingType,
 } from "./model";
 import {
   currentBackup,
@@ -94,6 +102,18 @@ import { MonthRings } from "../progress/month-rings";
 import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ChangelogSetting } from "./changelog-setting";
+import { FocusTimer } from "./focus-timer";
+import { NotificationsSetting } from "./notifications-setting";
+import { formatDuration } from "./timer";
+import {
+  collectReminders,
+  dueReminders,
+  formatReminderTime,
+  localTimeHHMM,
+  readSentReminders,
+  reminderNotificationContent,
+  writeSentReminders,
+} from "./reminders";
 import { WhatsNewPopup } from "./whats-new-popup";
 import {
   FolderBar,
@@ -170,6 +190,46 @@ function HabitCheck({
         }}
       />
       <span>{requested !== null ? "Saving…" : "Done"}</span>
+    </label>
+  );
+}
+
+function HabitChecklistItem({
+  habitName,
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  habitName: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => Promise<boolean>;
+}) {
+  const [requested, setRequested] = useState<boolean | null>(null);
+  const isChecked = requested ?? checked;
+  return (
+    <label
+      className={`${styles.checklistChip}${isChecked ? ` ${styles.checklistChipDone}` : ""}`}
+    >
+      <input
+        type="checkbox"
+        aria-label={`Mark ${habitName} — ${label} complete`}
+        aria-busy={requested !== null}
+        checked={isChecked}
+        disabled={disabled || requested !== null}
+        onChange={async (event) => {
+          const next = event.target.checked;
+          setRequested(next);
+          try {
+            await onChange(next);
+          } finally {
+            setRequested(null);
+          }
+        }}
+      />
+      <span>{requested !== null ? "Saving…" : label}</span>
     </label>
   );
 }
@@ -1037,9 +1097,11 @@ const IconPicker = dynamic(() => import("../habit-icons/picker"), {
   ssr: false,
 });
 
-const trackingOptions: { value: "boolean" | "counter"; label: string }[] = [
+const trackingOptions: { value: TrackingType; label: string }[] = [
   { value: "boolean", label: "Checkbox" },
   { value: "counter", label: "Counter" },
+  { value: "checklist", label: "Checklist" },
+  { value: "timer", label: "Timer" },
 ];
 
 function TrackingSelect({
@@ -1048,8 +1110,8 @@ function TrackingSelect({
   onChange,
 }: {
   id: string;
-  value: "boolean" | "counter";
-  onChange: (next: "boolean" | "counter") => void;
+  value: TrackingType;
+  onChange: (next: TrackingType) => void;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1135,10 +1197,19 @@ function TrackingSelect({
 const habitPresets: {
   name: string;
   icon: string;
-  trackingType: "boolean" | "counter";
+  trackingType: TrackingType;
   target: number;
   unit: string;
+  itemLabels?: string[];
 }[] = [
+  {
+    name: "Brush teeth",
+    icon: "icon:droplet",
+    trackingType: "checklist",
+    target: 2,
+    unit: "",
+    itemLabels: ["Morning", "Evening"],
+  },
   {
     name: "Reading",
     icon: "icon:book",
@@ -1183,6 +1254,10 @@ const habitPresets: {
   },
 ];
 
+function makeChecklistItem(label = ""): ChecklistItem {
+  return { id: crypto.randomUUID(), label };
+}
+
 function HabitForm({
   formId,
   initial,
@@ -1200,11 +1275,40 @@ function HabitForm({
   const [picking, setPicking] = useState(false);
   const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
-  const [type, setType] = useState<"boolean" | "counter">(
+  const [type, setType] = useState<TrackingType>(
     initial?.trackingType ?? "boolean",
   );
   const [target, setTarget] = useState(String(initial?.target ?? 1));
   const [unit, setUnit] = useState(initial?.unit ?? "");
+  const [reminderTime, setReminderTime] = useState(initial?.reminderTime ?? "");
+  const [timerMinutes, setTimerMinutes] = useState(() =>
+    initial?.trackingType === "timer"
+      ? String(Math.max(1, Math.round(initial.target / 60)))
+      : "20",
+  );
+  const [timerDisplay, setTimerDisplay] = useState<TimerDisplay>(
+    initial?.timer?.display ?? DEFAULT_TIMER_CONFIG.display,
+  );
+  const [focusLock, setFocusLock] = useState(
+    initial?.timer?.focusLock ?? DEFAULT_TIMER_CONFIG.focusLock,
+  );
+  const [holdSeconds, setHoldSeconds] = useState(
+    String(
+      initial?.timer?.holdToExitSeconds ??
+        DEFAULT_TIMER_CONFIG.holdToExitSeconds,
+    ),
+  );
+  const [pauseOnHidden, setPauseOnHidden] = useState(
+    initial?.timer?.pauseOnHidden ?? DEFAULT_TIMER_CONFIG.pauseOnHidden,
+  );
+  const [keepLockPastGoal, setKeepLockPastGoal] = useState(
+    initial?.timer?.keepLockPastGoal ?? DEFAULT_TIMER_CONFIG.keepLockPastGoal,
+  );
+  const [items, setItems] = useState<ChecklistItem[]>(() =>
+    initial?.items?.length
+      ? initial.items.map((item) => ({ ...item }))
+      : [makeChecklistItem("Morning"), makeChecklistItem("Evening")],
+  );
   const [error, setError] = useState("");
   const selectedPreset =
     habitPresets.find(
@@ -1213,26 +1317,85 @@ function HabitForm({
         icon === preset.icon &&
         type === preset.trackingType &&
         (type === "boolean" ||
-          (target === String(preset.target) && unit === preset.unit)),
+          (type === "checklist"
+            ? preset.itemLabels?.length === items.length &&
+              preset.itemLabels.every((label, i) => items[i]?.label === label)
+            : target === String(preset.target) && unit === preset.unit)),
     )?.name ?? "";
+  const trimmedItems = items.map((item) => ({
+    id: item.id,
+    label: item.label.trim(),
+    ...(item.reminderTime ? { reminderTime: item.reminderTime } : {}),
+  }));
+  const cleanReminderTime = reminderTime.trim() || undefined;
+  const parsedTimerConfig: TimerConfig = {
+    display: timerDisplay,
+    focusLock,
+    holdToExitSeconds: Math.min(60, Math.max(3, Number(holdSeconds) || 15)),
+    pauseOnHidden,
+    keepLockPastGoal,
+  };
+  const parsedTimerSeconds = Math.max(
+    60,
+    Math.min(86_400, Math.round((Number(timerMinutes) || 0) * 60)),
+  );
   const goalChanged =
     !!initial &&
     (initial.trackingType !== type ||
       (type === "counter" &&
-        (String(initial.target) !== target || initial.unit !== unit)));
+        (String(initial.target) !== target || initial.unit !== unit)) ||
+      (type === "timer" &&
+        (initial.target !== parsedTimerSeconds ||
+          !timerConfigEqual(initial.timer, parsedTimerConfig))) ||
+      (type !== "checklist" &&
+        (initial.reminderTime ?? undefined) !== cleanReminderTime) ||
+      (type === "checklist" &&
+        !checklistItemsEqual(initial.items, trimmedItems)));
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
+    if (
+      type === "checklist" &&
+      (trimmedItems.length < 1 || trimmedItems.some((item) => !item.label))
+    ) {
+      setError("Give every check-in a label (or remove empty rows).");
+      return;
+    }
+    if (
+      type === "timer" &&
+      (!Number.isFinite(Number(timerMinutes)) ||
+        Number(timerMinutes) < 1 ||
+        Number(timerMinutes) > 1440)
+    ) {
+      setError("Choose a goal duration between 1 and 1,440 minutes.");
+      return;
+    }
     const result = habitInputSchema.safeParse({
       name,
       ...(chosen ? { icon: chosen } : {}),
       trackingType: type,
-      target: type === "boolean" ? 1 : Number(target),
-      unit: type === "boolean" ? "" : unit,
+      target:
+        type === "boolean"
+          ? 1
+          : type === "checklist"
+            ? trimmedItems.length
+            : type === "timer"
+              ? parsedTimerSeconds
+              : Number(target),
+      unit: type === "counter" ? unit : "",
+      ...(type !== "checklist" && cleanReminderTime
+        ? { reminderTime: cleanReminderTime }
+        : {}),
+      ...(type === "checklist" ? { items: trimmedItems } : {}),
+      ...(type === "timer" ? { timer: parsedTimerConfig } : {}),
     });
     if (!result.success) {
       setError(
-        "Use a name and a positive whole-number target, up to 1,000,000.",
+        type === "checklist"
+          ? "Add a habit name and 1–20 labeled check-ins."
+          : type === "timer"
+            ? "Add a habit name, goal minutes (1–1,440), and hold duration (3–60s)."
+            : "Use a name and a positive whole-number target, up to 1,000,000.",
       );
       return;
     }
@@ -1308,6 +1471,10 @@ function HabitForm({
                     setType("boolean");
                     setTarget("1");
                     setUnit("");
+                    setItems([
+                      makeChecklistItem("Morning"),
+                      makeChecklistItem("Evening"),
+                    ]);
                   }}
                 >
                   <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
@@ -1330,6 +1497,13 @@ function HabitForm({
                         setType(preset.trackingType);
                         setTarget(String(preset.target));
                         setUnit(preset.unit);
+                        if (preset.itemLabels?.length) {
+                          setItems(
+                            preset.itemLabels.map((label) =>
+                              makeChecklistItem(label),
+                            ),
+                          );
+                        }
                       }}
                     >
                       <HabitIcon value={preset.icon} size={18} />
@@ -1386,6 +1560,191 @@ function HabitForm({
           </>
         )}
       </div>
+      {type === "timer" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Timer &amp; focus lock</legend>
+          <div className={styles.formColumns}>
+            <div>
+              <label htmlFor="timer-minutes">Goal (minutes)</label>
+              <input
+                id="timer-minutes"
+                type="number"
+                min={1}
+                max={1440}
+                step={1}
+                value={timerMinutes}
+                onChange={(event) => setTimerMinutes(event.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="timer-display">Default view</label>
+              <select
+                id="timer-display"
+                value={timerDisplay}
+                onChange={(event) =>
+                  setTimerDisplay(event.target.value as TimerDisplay)
+                }
+              >
+                <option value="countdown">Countdown timer</option>
+                <option value="stopwatch">Stopwatch</option>
+                <option value="clock">Clock + progress</option>
+              </select>
+            </div>
+          </div>
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={focusLock}
+              onChange={(event) => setFocusLock(event.target.checked)}
+            />
+            <span>Focus lock (hold to exit in hard mode)</span>
+          </label>
+          {focusLock && (
+            <>
+              <div>
+                <label htmlFor="timer-hold-seconds">
+                  Hold to exit (seconds)
+                </label>
+                <input
+                  id="timer-hold-seconds"
+                  type="number"
+                  min={3}
+                  max={60}
+                  step={1}
+                  value={holdSeconds}
+                  onChange={(event) => setHoldSeconds(event.target.value)}
+                />
+              </div>
+              <label className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={keepLockPastGoal}
+                  onChange={(event) =>
+                    setKeepLockPastGoal(event.target.checked)
+                  }
+                />
+                <span>Keep hard lock active after reaching goal</span>
+              </label>
+              <fieldset className={styles.choiceList}>
+                <legend>When you leave this tab</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="timer-hidden-mode"
+                    checked={!pauseOnHidden}
+                    onChange={() => setPauseOnHidden(false)}
+                  />
+                  <span>Keep counting in background</span>
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="timer-hidden-mode"
+                    checked={pauseOnHidden}
+                    onChange={() => setPauseOnHidden(true)}
+                  />
+                  <span>Pause automatically when tab is hidden</span>
+                </label>
+              </fieldset>
+              <p className={styles.hint}>
+                Browsers can’t lock your OS, so Focus Lock uses fullscreen, Wake
+                Lock, and a hold-to-exit ring. After reaching the goal, it keeps
+                counting extra time until you tap Done (score caps at 100%).
+              </p>
+            </>
+          )}
+        </fieldset>
+      )}
+      {type !== "checklist" && (
+        <div>
+          <label htmlFor="habit-reminder">Reminder time (optional)</label>
+          <input
+            id="habit-reminder"
+            type="time"
+            value={reminderTime}
+            onChange={(event) => setReminderTime(event.target.value)}
+          />
+          <p className={styles.hint}>
+            Uses your account timezone. Turn on alerts in Settings →
+            Notifications.
+          </p>
+        </div>
+      )}
+      {type === "checklist" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Check-ins</legend>
+          <p className={styles.hint}>
+            Name each part of the habit so you can see which one you completed
+            or missed, with an optional reminder time for each. Each check-in
+            earns equal credit toward today’s score.
+          </p>
+          <div className={styles.checklistEditorList}>
+            {items.map((item, idx) => (
+              <div key={item.id} className={styles.checklistEditorRow}>
+                <input
+                  value={item.label}
+                  aria-label={`Check-in ${idx + 1}`}
+                  placeholder={
+                    idx === 0
+                      ? "Morning"
+                      : idx === 1
+                        ? "Evening"
+                        : "Check-in label"
+                  }
+                  maxLength={60}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setItems((prev) =>
+                      prev.map((row) =>
+                        row.id === item.id ? { ...row, label: value } : row,
+                      ),
+                    );
+                  }}
+                />
+                <input
+                  type="time"
+                  aria-label={`Reminder time for check-in ${idx + 1}`}
+                  value={item.reminderTime ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value || undefined;
+                    setItems((prev) =>
+                      prev.map((row) =>
+                        row.id === item.id
+                          ? { ...row, reminderTime: value }
+                          : row,
+                      ),
+                    );
+                  }}
+                />
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={`Remove check-in ${idx + 1}`}
+                  disabled={items.length <= 1}
+                  onClick={() =>
+                    setItems((prev) => prev.filter((row) => row.id !== item.id))
+                  }
+                >
+                  <IconTrash size={18} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+          {items.length < 20 && (
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() =>
+                setItems((prev) => [...prev, makeChecklistItem("")])
+              }
+            >
+              <IconPlus size={18} aria-hidden="true" />
+              Add check-in
+            </button>
+          )}
+        </fieldset>
+      )}
       {goalChanged && (
         <fieldset className={styles.startChoice}>
           <legend>Start this change</legend>
@@ -1777,12 +2136,50 @@ export function CloudTracker({
     useState<FolderFilter>("all");
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
   const [movingHabitId, setMovingHabitId] = useState<string | null>(null);
+  const [activeTimer, setActiveTimer] = useState<{
+    habitId: string;
+    date: string;
+  } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+  const notificationsEnabled = data?.preferences?.notificationsEnabled ?? false;
+  useEffect(() => {
+    if (
+      !data ||
+      !notificationsEnabled ||
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    ) {
+      return;
+    }
+    const check = () => {
+      if (Notification.permission !== "granted") return;
+      const now = new Date();
+      const todayLocal = localDateAt(now, data.timeZone);
+      const nowHHMM = localTimeHHMM(now, data.timeZone);
+      const reminders = collectReminders(data, todayLocal);
+      const sent = readSentReminders(todayLocal);
+      const due = dueReminders(reminders, todayLocal, nowHHMM, sent);
+      if (!due.length) return;
+      for (const reminder of due) {
+        const content = reminderNotificationContent(reminder);
+        new Notification(content.title, {
+          body: content.body,
+          tag: `${reminder.id}:${todayLocal}`,
+        });
+        sent.add(`${reminder.id}:${todayLocal}:${reminder.time}`);
+      }
+      writeSentReminders(sent);
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    return () => window.clearInterval(timer);
+  }, [data, notificationsEnabled]);
   const pending = saving || snapshot.uncertain;
   const today = data
     ? localDateAt(new Date(snapshot.clock), data.timeZone)
@@ -2004,7 +2401,14 @@ export function CloudTracker({
     const changing =
       tomorrow.target !== settings.target ||
       tomorrow.trackingType !== settings.trackingType ||
-      tomorrow.unit !== settings.unit;
+      tomorrow.unit !== settings.unit ||
+      !checklistItemsEqual(tomorrow.items, settings.items) ||
+      !timerConfigEqual(tomorrow.timer, settings.timer);
+    const checklistItems =
+      settings.trackingType === "checklist"
+        ? (entry?.itemsSnapshot ?? settings.items ?? [])
+        : [];
+    const checkedIds = new Set(entry?.checkedItems ?? []);
     return (
       <article
         key={habit.id}
@@ -2018,10 +2422,14 @@ export function CloudTracker({
             )}
             {habit.name}
           </h2>
-          {settings.trackingType === "counter" && (
+          {(settings.trackingType === "counter" ||
+            settings.trackingType === "checklist" ||
+            settings.trackingType === "timer") && (
             <>
               <p>
-                {`${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
+                {settings.trackingType === "timer"
+                  ? `${formatDuration(count)} / ${formatDuration(settings.target)}`
+                  : `${count} / ${settings.target}${settings.trackingType === "counter" && settings.unit ? ` ${settings.unit}` : ""}`}
               </p>
               <progress
                 max={settings.target}
@@ -2030,6 +2438,46 @@ export function CloudTracker({
               />
             </>
           )}
+          {settings.trackingType === "checklist" &&
+            checklistItems.length > 0 && (
+              <div className={styles.checklistItems}>
+                {checklistItems.map((item) => (
+                  <HabitChecklistItem
+                    key={`${habit.id}:${day}:${item.id}`}
+                    habitName={habit.name}
+                    label={
+                      item.reminderTime
+                        ? `${item.label} · ${formatReminderTime(item.reminderTime)}`
+                        : item.label
+                    }
+                    checked={checkedIds.has(item.id)}
+                    disabled={pending}
+                    onChange={async (checked) => {
+                      const previousScore =
+                        checked && day === today
+                          ? dayView(data!, today).score
+                          : null;
+                      const ok = await run(() =>
+                        perform({
+                          type: "checkItem",
+                          habitId: habit.id,
+                          date: day,
+                          itemId: item.id,
+                          checked,
+                          expectedVersion: entry?.version ?? 0,
+                          expectedToday: today,
+                        }),
+                      );
+                      if (ok && checked) {
+                        triggerScorePop();
+                        maybeCelebrateToday(day, previousScore);
+                      }
+                      return ok;
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           {startedDate === null ? (
             <span className={styles.hint}>Starts when you first log it</span>
           ) : (
@@ -2046,7 +2494,13 @@ export function CloudTracker({
             <span className={styles.hint}>
               Tomorrow: {tomorrow.target}{" "}
               {tomorrow.unit ||
-                (tomorrow.trackingType === "boolean" ? "check-in" : "steps")}
+                (tomorrow.trackingType === "boolean"
+                  ? "check-in"
+                  : tomorrow.trackingType === "checklist"
+                    ? tomorrow.target === 1
+                      ? "check-in"
+                      : "check-ins"
+                    : "steps")}
             </span>
           )}
         </div>
@@ -2077,7 +2531,7 @@ export function CloudTracker({
                 return ok;
               }}
             />
-          ) : (
+          ) : settings.trackingType === "counter" ? (
             <div className={styles.counter}>
               <button
                 className={styles.iconButton}
@@ -2129,7 +2583,65 @@ export function CloudTracker({
                 <IconPlus size={19} aria-hidden="true" />
               </button>
             </div>
-          )}
+          ) : settings.trackingType === "timer" ? (
+            <div className={styles.counter}>
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Remove 1 minute from ${habit.name}`}
+                disabled={pending || count === 0}
+                onClick={() =>
+                  void run(() =>
+                    perform({
+                      type: "setSeconds",
+                      habitId: habit.id,
+                      date: day,
+                      seconds: Math.max(0, count - 60),
+                      expectedToday: today,
+                    }),
+                  )
+                }
+              >
+                <IconMinus size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={styles.primary}
+                aria-label={`${count > 0 && count < settings.target ? "Resume" : "Start"} ${habit.name}`}
+                disabled={pending}
+                onClick={() => setActiveTimer({ habitId: habit.id, date: day })}
+              >
+                <IconPlayerPlay size={17} aria-hidden="true" />
+                {count > 0 && count < settings.target ? "Resume" : "Start"}
+              </button>
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Add 1 minute to ${habit.name}`}
+                disabled={pending || count >= settings.target}
+                onClick={() => {
+                  const previousScore =
+                    day === today ? dayView(data!, today).score : null;
+                  void run(() =>
+                    perform({
+                      type: "setSeconds",
+                      habitId: habit.id,
+                      date: day,
+                      seconds: Math.min(settings.target, count + 60),
+                      expectedToday: today,
+                    }),
+                  ).then((ok) => {
+                    if (ok) {
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
+                    }
+                  });
+                }}
+              >
+                <IconPlus size={19} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
           <button
             type="button"
             className={`${styles.iconButton} ${styles.activityToggle}`}
@@ -2359,6 +2871,13 @@ export function CloudTracker({
         trackingType: editInput.trackingType,
         target: editInput.target,
         unit: editInput.unit,
+        ...(editInput.reminderTime
+          ? { reminderTime: editInput.reminderTime }
+          : {}),
+        ...(editInput.items
+          ? { items: editInput.items.map((item) => ({ ...item })) }
+          : {}),
+        ...(editInput.timer ? { timer: { ...editInput.timer } } : {}),
       }
     : undefined;
   return (
@@ -3033,6 +3552,24 @@ export function CloudTracker({
                             </div>
                           </section>
                         )}
+                        {visibleSettings.includes("notifications") && (
+                          <NotificationsSetting
+                            showHeading={Boolean(query)}
+                            data={data}
+                            today={today}
+                            enabled={notificationsEnabled}
+                            pending={pending}
+                            onToggle={(enabled) =>
+                              run(() =>
+                                perform({
+                                  type: "preferences",
+                                  notificationsEnabled: enabled,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
                         {visibleSettings.includes("shortcuts") && (
                           <section
                             className={styles.panel}
@@ -3572,6 +4109,56 @@ export function CloudTracker({
           )
         }
       />
+      {(() => {
+        if (!activeTimer) return null;
+        const timerHabit = data.habits.find(
+          (item) => item.id === activeTimer.habitId,
+        );
+        const timerSettings =
+          timerHabit && settingsOn(timerHabit, activeTimer.date);
+        if (
+          !timerHabit ||
+          !timerSettings?.active ||
+          timerSettings.trackingType !== "timer" ||
+          !timerSettings.timer
+        ) {
+          return null;
+        }
+        const existingEntry = data.progress.find(
+          (row) =>
+            row.habitId === timerHabit.id && row.date === activeTimer.date,
+        );
+        return (
+          <FocusTimer
+            key={`${timerHabit.id}:${activeTimer.date}`}
+            habitId={timerHabit.id}
+            habitName={timerHabit.name}
+            date={activeTimer.date}
+            timeZone={data.timeZone}
+            targetSeconds={timerSettings.target}
+            initialSeconds={existingEntry?.count ?? 0}
+            config={timerSettings.timer}
+            onSaveAndClose={async (elapsedSeconds) => {
+              const previousScore =
+                activeTimer.date === today ? dayView(data, today).score : null;
+              const ok = await run(() =>
+                perform({
+                  type: "setSeconds",
+                  habitId: timerHabit.id,
+                  date: activeTimer.date,
+                  seconds: Math.min(timerSettings.target, elapsedSeconds),
+                  expectedToday: today,
+                }),
+              );
+              setActiveTimer(null);
+              if (ok) {
+                triggerScorePop();
+                maybeCelebrateToday(activeTimer.date, previousScore);
+              }
+            }}
+          />
+        );
+      })()}
     </>
   );
 }

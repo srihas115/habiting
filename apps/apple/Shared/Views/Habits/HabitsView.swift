@@ -199,7 +199,11 @@ struct HabitsView: View {
         HStack(spacing: 14) {
             HabitIconView(
                 icon: row.habit.icon,
-                fallbackSymbol: row.settings.trackingType == .boolean ? "checkmark.circle" : "number.circle",
+                fallbackSymbol: row.settings.trackingType == .boolean
+                    ? "checkmark.circle"
+                    : row.settings.trackingType == .checklist
+                        ? "checklist"
+                        : "number.circle",
                 accent: row.isCompleted ? HabitingTheme.primary : HabitingTheme.foregroundMuted
             )
 
@@ -208,8 +212,8 @@ struct HabitsView: View {
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(HabitingTheme.foreground)
 
-                if row.settings.trackingType == .counter {
-                    let unitText = row.settings.unit.isEmpty ? "" : " \(row.settings.unit)"
+                if row.settings.trackingType == .counter || row.settings.trackingType == .checklist {
+                    let unitText = row.settings.trackingType == .counter && !row.settings.unit.isEmpty ? " \(row.settings.unit)" : ""
                     Text("\(row.count) / \(row.settings.target)\(unitText)")
                         .font(.system(size: 13))
                         .monospacedDigit()
@@ -226,10 +230,48 @@ struct HabitsView: View {
                     }
                     .frame(height: 4)
                     .frame(maxWidth: 180)
+
+                    if row.settings.trackingType == .checklist {
+                        let items = row.entry?.itemsSnapshot ?? row.settings.items ?? []
+                        let checked = Set(row.entry?.checkedItems ?? [])
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(items) { item in
+                                let isDone = checked.contains(item.id)
+                                Button {
+                                    Task { await store.toggleChecklistItem(row, itemId: item.id) }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: isDone ? "checkmark.square.fill" : "square")
+                                            .foregroundStyle(isDone ? HabitingTheme.primary : HabitingTheme.borderStrong)
+                                        Text(item.label)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(HabitingTheme.foreground)
+                                        if let time = item.reminderTime {
+                                            Text(time)
+                                                .font(.system(size: 12))
+                                                .monospacedDigit()
+                                                .foregroundStyle(HabitingTheme.foregroundMuted)
+                                        }
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 8)
+                                    .background(isDone ? HabitingTheme.habitTint : HabitingTheme.surfaceMuted)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top, 4)
+                    }
                 } else {
                     Text(row.isCompleted ? "Done" : "Not done")
                         .font(.system(size: 13))
                         .foregroundStyle(row.isCompleted ? HabitingTheme.primary : HabitingTheme.foregroundMuted)
+                }
+                if let time = row.settings.reminderTime, row.settings.trackingType != .checklist {
+                    Text("Reminder \(time)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(HabitingTheme.foregroundMuted)
                 }
             }
 
@@ -246,7 +288,7 @@ struct HabitsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(row.isCompleted ? "Mark \(row.habit.name) incomplete" : "Mark \(row.habit.name) complete")
-            } else {
+            } else if row.settings.trackingType == .counter {
                 HStack(spacing: 6) {
                     Button {
                         Task { await store.deltaHabit(row, delta: -1) }

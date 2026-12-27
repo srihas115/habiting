@@ -854,6 +854,112 @@
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+.checklistItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.checklistChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.checklistChip:active {
+  transform: scale(0.97);
+}
+.checklistChip:hover {
+  background: var(--surface-muted);
+}
+.checklistChip input {
+  appearance: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  margin: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+.checklistChip input:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.checklistChip input:checked::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.checklistChipDone {
+  background: var(--habit-tint);
+  border-color: var(--primary);
+}
+.checklistChipDone:hover {
+  background: color-mix(in srgb, var(--habit-tint) 85%, var(--primary));
+}
+.checklistEditor {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-3);
+}
+.checklistEditor legend {
+  padding: 0 var(--space-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+.checklistEditor p {
+  margin: 0;
+}
+.checklistEditorList {
+  display: grid;
+  gap: var(--space-2);
+}
+.checklistEditorRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px 44px;
+  gap: var(--space-2);
+  align-items: center;
+}
+.checklistEditorRow input[type="time"] {
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+@media (max-width: 440px) {
+  .checklistEditorRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .checklistEditorRow input[type="time"] {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
 .empty {
   text-align: center;
   padding: var(--space-8) var(--space-6);
@@ -1413,11 +1519,16 @@
   .habit,
   .checkbox,
   .checkbox input,
+  .checklistChip,
+  .checklistChip input,
   .ringValue,
   .spinner,
   .presetChevron {
     transition: none;
     animation: none;
+  }
+  .checklistChip:active {
+    transform: none;
   }
   .toast {
     animation: none;

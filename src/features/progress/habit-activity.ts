@@ -49,7 +49,11 @@ export function habitActivity(
     const fraction = progressFraction(
       settings.trackingType === "boolean"
         ? { type: "boolean", count, target: 1 }
-        : { type: "counter", count, target: settings.target },
+        : settings.trackingType === "checklist"
+          ? { type: "checklist", count, target: settings.target }
+          : settings.trackingType === "timer"
+            ? { type: "timer", count, target: settings.target }
+            : { type: "counter", count, target: settings.target },
     );
     return {
       date,

@@ -7,6 +7,7 @@ import {
 } from "@tabler/icons-react";
 import { useState } from "react";
 import { localDateAt } from "../../domain/dates";
+import { formatDuration } from "../local-tracker/timer";
 import { ConfirmDialog } from "../local-tracker/confirm-dialog";
 import { dayView, type TrackerData } from "../local-tracker/model";
 import { quitDayState } from "../quit/model";
@@ -431,14 +432,27 @@ export function MonthRings({
                       What went well
                     </strong>
                     <ul style={{ margin: 0, paddingLeft: 16 }}>
-                      {completedHabits.map(({ habit, count, settings }) => (
-                        <li key={habit.id}>
-                          {habit.name}
-                          {settings.trackingType === "counter"
-                            ? ` (${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""})`
-                            : ""}
-                        </li>
-                      ))}
+                      {completedHabits.map(
+                        ({ habit, count, settings, entry }) => {
+                          const items =
+                            settings.trackingType === "checklist"
+                              ? (entry?.itemsSnapshot ?? settings.items ?? [])
+                              : [];
+                          return (
+                            <li key={habit.id}>
+                              {habit.name}
+                              {settings.trackingType === "counter"
+                                ? ` (${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""})`
+                                : settings.trackingType === "timer"
+                                  ? ` (${formatDuration(count)} / ${formatDuration(settings.target)})`
+                                  : settings.trackingType === "checklist" &&
+                                      items.length > 0
+                                    ? ` (${items.map((item) => item.label).join(", ")})`
+                                    : ""}
+                            </li>
+                          );
+                        },
+                      )}
                       {onTrackQuits.map(({ quit }) => (
                         <li key={quit.id}>{quit.name} — on track</li>
                       ))}
@@ -451,12 +465,36 @@ export function MonthRings({
                       What didn’t go well
                     </strong>
                     <ul style={{ margin: 0, paddingLeft: 16 }}>
-                      {incompleteHabits.map(({ habit, count, settings }) => (
-                        <li key={habit.id}>
-                          {habit.name} ({count}/{settings.target}
-                          {settings.unit ? ` ${settings.unit}` : ""})
-                        </li>
-                      ))}
+                      {incompleteHabits.map(
+                        ({ habit, count, settings, entry }) => {
+                          if (settings.trackingType === "checklist") {
+                            const items =
+                              entry?.itemsSnapshot ?? settings.items ?? [];
+                            const checked = new Set(entry?.checkedItems ?? []);
+                            const missed = items
+                              .filter((item) => !checked.has(item.id))
+                              .map((item) => item.label);
+                            return (
+                              <li key={habit.id}>
+                                {habit.name} ({count}/{settings.target}
+                                {missed.length > 0
+                                  ? ` — missed ${missed.join(", ")}`
+                                  : ""}
+                                )
+                              </li>
+                            );
+                          }
+                          return (
+                            <li key={habit.id}>
+                              {habit.name} (
+                              {settings.trackingType === "timer"
+                                ? `${formatDuration(count)} / ${formatDuration(settings.target)}`
+                                : `${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
+                              )
+                            </li>
+                          );
+                        },
+                      )}
                       {relapsedQuits.map(({ quit }) => (
                         <li key={quit.id}>{quit.name} — relapsed</li>
                       ))}

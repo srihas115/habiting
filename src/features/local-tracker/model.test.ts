@@ -1094,3 +1094,239 @@ describe("quit commands", () => {
     expect(data.quits![0].folderId).toBeUndefined();
   });
 });
+
+describe("checklist habits", () => {
+  const morningId = "00000000-0000-4000-8000-000000000101";
+  const eveningId = "00000000-0000-4000-8000-000000000102";
+  const lunchId = "00000000-0000-4000-8000-000000000103";
+
+  it("tracks distinct named check-ins with proportional credit and unstarted rules", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Unstarted checklist stays out of the score denominator.
+    expect(dayView(data, day).score).toBeNull();
+
+    // Checking Evening only distinguishes Evening from Morning and gives 50%.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: eveningId,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(50);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      eveningId,
+    ]);
+
+    // Checking Morning completes 2/2 (100%).
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: true,
+        expectedVersion: 1,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      morningId,
+      eveningId,
+    ]);
+
+    // Unchecking both returns count to 0 and un-starts the habit again.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: eveningId,
+        checked: false,
+        expectedVersion: 2,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: false,
+        expectedVersion: 3,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBeNull();
+    expect(dayView(data, day).rows[0]!.startedDate).toBeNull();
+  });
+
+  it("keeps historical checklist labels immutable when editing from tomorrow or today", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    // Editing from tomorrow leaves today's settings and snapshot untouched.
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 3,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: lunchId, label: "Afternoon" },
+            { id: eveningId, label: "Before bed" },
+          ],
+        },
+        startsToday: false,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).rows[0]!.settings.target).toBe(2);
+    expect(dayView(data, day).rows[0]!.entry?.itemsSnapshot?.[1].label).toBe(
+      "Evening",
+    );
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.target).toBe(3);
+
+    // Editing from today preserves matching checked IDs and updates target/snapshot.
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 3,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: lunchId, label: "Afternoon" },
+            { id: eveningId, label: "Before bed" },
+          ],
+        },
+        startsToday: true,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).rows[0]!.count).toBe(1);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      morningId,
+    ]);
+    expect(dayView(data, day).score).toBeCloseTo(33.3333, 3);
+    expect(dayView(data, day).rows[0]!.entry?.itemsSnapshot?.[2].label).toBe(
+      "Before bed",
+    );
+  });
+
+  it("rejects checklist mismatches in validation and wrong commands", () => {
+    const data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Vitamins",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    expect(() =>
+      applyCommand(
+        data,
+        { type: "delta", habitId, date: day, delta: 1, expectedToday: day },
+        { now, id },
+      ),
+    ).toThrow("counter");
+    expect(() =>
+      applyCommand(
+        data,
+        {
+          type: "checkItem",
+          habitId,
+          date: day,
+          itemId: lunchId,
+          checked: true,
+          expectedVersion: 0,
+          expectedToday: day,
+        },
+        { now, id },
+      ),
+    ).toThrow("no longer available");
+  });
+});

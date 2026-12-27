@@ -4,6 +4,16 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added **Timer** as a fourth habit tracking type with an iOS-style fullscreen focus view (`Countdown`, `Stopwatch`, and `Clock` modes), optional **Focus Lock** hard mode with customizable hold-to-exit duration (default `15s`, pointer/touch and keyboard `Space`/`Enter`), per-habit **tab-hidden behavior** (`Keep counting` vs `Pause automatically`), silent extra-time tracking past the goal (with an optional **Keep hard lock active after reaching goal** toggle), Screen Wake Lock + fullscreen + `beforeunload` guard, `localStorage` session persistence, `− 1m` / `+ 1m` quick corrections, and proportional second-level scoring.
+
+- Added opt-in **Notifications** and **Checklist** support across Web, iOS/macOS, and Android:
+  - Added optional `reminderTime` (`HH:mm` in the account timezone) per habit (Checkbox/Counter) and per check-in item (Checklist), plus `preferences.notificationsEnabled` (default off). Hidden habits are excluded from reminders on every platform.
+  - **Web:** Added **Settings → Notifications** with live permission status, opt-in toggle, test button, scheduled reminder list, and deduplicated local browser `Notification` API checks while the tab is open (clearly noting background delivery requires the iOS/Android app).
+  - **iOS / macOS (`apps/apple`):** Added `NotificationScheduler` using `UNUserNotificationCenter` with repeating daily timezone-aware triggers, test notification, and full **Checklist** UI/commands.
+  - **Android (`apps/android`):** Added `NotificationScheduler` using `AlarmManager` (`POST_NOTIFICATIONS`, notification channel, `BOOT_COMPLETED` reschedule receiver), test notification, **Settings → Notifications** toggle, and `Checklist` / `CheckItem` model support.
+
+- Added **Checklist** as a new habit tracking type alongside **Checkbox** and **Counter**: define named check-ins (e.g., **Brush teeth** with **Morning** and **Evening**), check each part independently with proportional daily credit (`1/2 = 50%`), preserve historical check-in labels across edits, and see which specific check-in was missed in the **Progress** day preview.
+
 - Added a subtle CSS confetti burst around today’s percentage readout when completing a habit brings today’s score up to `100.00%` (uses semantic palette tokens, does not fire on reload or past days, and respects `prefers-reduced-motion`).
 
 - Moved the **Search all** (`⌘K` / `Ctrl K`) trigger in the desktop sidebar to sit directly above the **Habits** tab while keeping **Shortcuts** (`⌘/` / `Ctrl /`) and project links pinned at the bottom.

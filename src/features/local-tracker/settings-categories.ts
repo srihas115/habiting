@@ -1,5 +1,6 @@
 import {
   IconAlertTriangle,
+  IconBell,
   IconCircleCheck,
   IconDatabaseExport,
   IconEyeOff,
@@ -19,6 +20,7 @@ export type SettingsCategoryId =
   | "appearance"
   | "habits"
   | "quit"
+  | "notifications"
   | "shortcuts"
   | "security"
   | "hidden"
@@ -80,6 +82,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         description: "Configure confirmation prompts for quit streaks.",
         Icon: IconShieldCheck,
         settings: ["quit"],
+      },
+      {
+        id: "notifications",
+        label: "Notifications",
+        description: "Opt in to habit and check-in reminder times.",
+        Icon: IconBell,
+        settings: ["notifications"],
       },
       {
         id: "shortcuts",
