@@ -40,6 +40,10 @@
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
+.menu[data-placement="top"] {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
 .menu button {
   display: flex;
   align-items: center;

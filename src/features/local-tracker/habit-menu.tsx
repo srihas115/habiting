@@ -30,6 +30,7 @@ export function HabitMenu({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -77,6 +78,20 @@ export function HabitMenu({
       focusItem(event.key === "Home" ? enabled[0] : enabled.at(-1)!);
     } else if (event.key === "Tab") setOpen(false);
   }
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = trigger.current?.getBoundingClientRect();
+    const estimatedHeight = items.length * 44 + 12;
+    const spaceBelow = rect
+      ? window.innerHeight - rect.bottom
+      : estimatedHeight;
+    const spaceAbove = rect ? rect.top : 0;
+    setOpenUp(spaceBelow < estimatedHeight && spaceAbove > spaceBelow);
+    setOpen(true);
+  }
   return (
     <div ref={root} className={styles.root} onKeyDown={onKeyDown}>
       <button
@@ -87,7 +102,7 @@ export function HabitMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
       >
         <IconDotsVertical size={18} aria-hidden="true" />
       </button>
@@ -95,6 +110,7 @@ export function HabitMenu({
         <div
           id={menuId}
           className={styles.menu}
+          data-placement={openUp ? "top" : "bottom"}
           role="menu"
           aria-label={`Actions for ${name}`}
         >

@@ -748,6 +748,48 @@ test("edit and delete live in a keyboard-friendly ⋯ menu", async ({ page }) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("completed habit ⋯ menu is not clipped at the bottom of the list", async ({
+  page,
+}) => {
+  await setup(page);
+  await add(page, "Walk");
+  await add(page, "Retainers");
+  await page.getByRole("checkbox", { name: "Mark Retainers complete" }).check();
+  await page
+    .getByRole("button", { name: "More actions for Retainers", exact: true })
+    .click();
+  const menu = page.getByRole("menu", { name: "Actions for Retainers" });
+  await expect(menu).toBeVisible();
+  const clipped = await menu.evaluate((node) => {
+    const issues: string[] = [];
+    const items = [...node.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      let parent = node.parentElement;
+      while (parent && parent !== document.body) {
+        const s = getComputedStyle(parent);
+        if (s.overflowY !== "visible" && s.overflowY !== "clip") {
+          const pr = parent.getBoundingClientRect();
+          if (r.bottom > pr.bottom + 1 || r.top < pr.top - 1) {
+            issues.push(`${item.textContent} clipped by ${parent.className}`);
+          }
+        }
+        parent = parent.parentElement;
+      }
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      if (!hit || !item.contains(hit)) {
+        issues.push(`${item.textContent} covered by ${hit?.tagName}`);
+      }
+    }
+    return issues;
+  });
+  expect(clipped).toEqual([]);
+  await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+});
+
 test("searches habits by name", async ({ page }) => {
   await setup(page);
   await add(page, "Walking");
