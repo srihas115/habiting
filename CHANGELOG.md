@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Updated the Habits list (and matching skeleton loader and **Settings → Hidden items** habits list) so each habit renders as its own separate rounded card with `var(--space-4)` spacing, matching the **Quit** tab layout.
+
+- Fixed the habit and settings row **⋮** action menu (`HabitMenu`) getting clipped on completed or bottom-row habits: removed `overflow: hidden` from `.settingsList` (preserving concentric rounded corners on first/last rows), switched `.habitList` to separate rounded cards, and flipped the menu upward automatically when there is more room above the trigger than below.
+
 - Removed the active **Blur screen when tabbed out** / **Blur window when unfocused** privacy blur overlay, Settings toggle, universal search entry, CSS rules, and E2E test from web and `apps/apple/` and tabled it as **ENH-26** in [ROADMAP.md](ROADMAP.md) to fix later (`preferences.blurOnTabOut` stays accepted as an inert optional field for backwards compatibility with existing saved accounts).
 
 - Upgraded the native **macOS (`HabitingMac`) and shared iOS (`Habiting`)** SwiftUI apps in `apps/apple/` to match the latest web features:
