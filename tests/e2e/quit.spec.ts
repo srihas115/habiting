@@ -34,6 +34,30 @@ async function addQuit(
   await expect(page.getByRole("article", { name })).toBeVisible();
 }
 
+test("quit rings match the active theme accent", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await addQuit(page, "Scrolling", "Automatically", {
+    date: "2026-12-20",
+    time: "09:30",
+  });
+  const ring = page
+    .getByRole("article", { name: "Scrolling" })
+    .locator("circle[stroke-dasharray]");
+  for (const [theme, palette, accent] of [
+    ["dark", "titanium", "rgb(167, 176, 186)"],
+    ["light", "ocean", "rgb(50, 105, 199)"],
+  ]) {
+    await page.evaluate(
+      ([theme, palette]) => {
+        Object.assign(document.documentElement.dataset, { theme, palette });
+      },
+      [theme, palette],
+    );
+    await expect(ring).toHaveCSS("stroke", accent);
+  }
+});
+
 test("an automatic quit counts up, and starting again keeps the best", async ({
   page,
 }) => {
