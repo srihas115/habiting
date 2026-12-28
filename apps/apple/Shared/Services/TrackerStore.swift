@@ -31,6 +31,7 @@ final class TrackerStore: ObservableObject {
 
     // PIN Lock
     @Published var isUnlocked = false
+    @Published var isHiddenUnlocked = false
 
     private let api = APIClient()
     private let authService = AuthService()
@@ -104,6 +105,7 @@ final class TrackerStore: ObservableObject {
         data = nil
         revision = 0
         isUnlocked = false
+        isHiddenUnlocked = false
         errorMessage = nil
         NotificationScheduler.removeAllReminders()
         KeychainStore.delete(forKey: Self.tokenKey)
@@ -227,8 +229,26 @@ final class TrackerStore: ObservableObject {
         ))
     }
 
+    func setTimerSeconds(_ row: HabitDayRow, seconds: Int) async {
+        let clamped = max(0, min(row.settings.target, seconds))
+        await send(.setSeconds(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            seconds: clamped
+        ))
+    }
+
     func setHabitSort(_ sort: SortPreference) async {
         await send(.sort(expectedToday: today, target: .habits, sort: sort))
+    }
+
+    func setHabitHidden(habitId: String, hidden: Bool) async {
+        await send(.habitHidden(expectedToday: today, habitId: habitId, hidden: hidden))
+    }
+
+    func clearAllHabits() async {
+        await send(.clearAll(expectedToday: today))
     }
 
     // MARK: - Quit Actions
@@ -254,6 +274,14 @@ final class TrackerStore: ObservableObject {
         await send(.quitDelete(expectedToday: today, quitId: quitId))
     }
 
+    func setQuitHidden(quitId: String, hidden: Bool) async {
+        await send(.quitHidden(expectedToday: today, quitId: quitId, hidden: hidden))
+    }
+
+    func deleteQuitReset(quitId: String, at: String, date: String) async {
+        await send(.quitDeleteReset(expectedToday: today, quitId: quitId, at: at, date: date))
+    }
+
     // MARK: - Settings & Preferences
 
     func updateTimeZone(_ identifier: String) async {
@@ -275,6 +303,43 @@ final class TrackerStore: ObservableObject {
         let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, notificationsEnabled: enabled, pinHash: nil))
         NotificationScheduler.sync(data: data, today: today)
         return ok
+    }
+
+    func setConfirmQuitReset(_ enabled: Bool) async {
+        await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, confirmQuitReset: enabled, pinHash: nil))
+    }
+
+    func setShowWhatsNew(_ enabled: Bool) async {
+        await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, showWhatsNew: enabled, pinHash: nil))
+    }
+
+    func lockApp() {
+        isUnlocked = false
+        isHiddenUnlocked = false
+    }
+
+    func setHiddenPin(pin: String) async -> Bool {
+        guard let hash = PinHasher.createHash(pin: pin) else { return false }
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: nil, hiddenPasswordHash: .some(hash)))
+        if ok { isHiddenUnlocked = false }
+        return ok
+    }
+
+    func clearHiddenPin() async -> Bool {
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: nil, hiddenPasswordHash: .some(nil)))
+        if ok { isHiddenUnlocked = false }
+        return ok
+    }
+
+    func verifyHiddenPin(_ pin: String) -> Bool {
+        let stored = data?.preferences?.hiddenPasswordHash ?? data?.preferences?.pinHash
+        guard let stored, !stored.isEmpty else {
+            isHiddenUnlocked = true
+            return true
+        }
+        let valid = PinHasher.verify(pin: pin, stored: stored)
+        if valid { isHiddenUnlocked = true }
+        return valid
     }
 
     func setPin(pin: String) async -> Bool {

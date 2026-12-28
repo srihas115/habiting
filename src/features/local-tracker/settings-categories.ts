@@ -108,7 +108,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         label: "PIN & lock",
         description: "Protect your app and hidden items with 4-digit PINs.",
         Icon: IconLock,
-        settings: ["appPin", "hiddenPin", "blurOnTabOut"],
+        settings: ["appPin", "hiddenPin"],
       },
       {
         id: "hidden",

@@ -104,7 +104,6 @@ import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ChangelogSetting } from "./changelog-setting";
 import { FocusTimer } from "./focus-timer";
-import { PrivacyBlurOverlay } from "./privacy-blur";
 import { NotificationsSetting } from "./notifications-setting";
 import { formatDuration } from "./timer";
 import {
@@ -3917,39 +3916,6 @@ export function CloudTracker({
                             }}
                           />
                         )}
-                        {visibleSettings.includes("blurOnTabOut") && (
-                          <section
-                            className={styles.panel}
-                            aria-labelledby="privacy-blur-title"
-                          >
-                            <h2 id="privacy-blur-title">
-                              Blur screen when tabbed out
-                            </h2>
-                            <p className={styles.hint}>
-                              Blurs the entire app and asks you to tab back in
-                              whenever you leave this tab or switch windows.
-                            </p>
-                            <label className={styles.checkbox}>
-                              <input
-                                type="checkbox"
-                                checked={Boolean(
-                                  data.preferences?.blurOnTabOut,
-                                )}
-                                disabled={pending}
-                                onChange={(event) => {
-                                  void run(() =>
-                                    perform({
-                                      type: "preferences",
-                                      blurOnTabOut: event.target.checked,
-                                      expectedToday: today,
-                                    }),
-                                  );
-                                }}
-                              />
-                              <span>Blur screen when tabbed out</span>
-                            </label>
-                          </section>
-                        )}
                         {visibleSettings.includes("hidden") && (
                           <HiddenHabitsSetting
                             renderHabit={(row, targetDay, unhide, onOpenDay) =>
@@ -4434,7 +4400,6 @@ export function CloudTracker({
           )
         }
       />
-      <PrivacyBlurOverlay enabled={Boolean(data.preferences?.blurOnTabOut)} />
       {(() => {
         if (!activeTimer) return null;
         const timerHabit = data.habits.find(

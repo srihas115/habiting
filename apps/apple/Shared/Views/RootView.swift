@@ -47,18 +47,46 @@ struct RootView: View {
                 await store.refresh()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .habitingSelectTab)) { note in
+            if let raw = note.object as? String, let tab = AppTab(rawValue: raw) {
+                selectedTab = tab
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .habitingSyncNow)) { _ in
+            Task { await store.refresh() }
+        }
     }
 
     @ViewBuilder
     private var mainWorkspace: some View {
         #if os(macOS)
         NavigationSplitView {
-            List(AppTab.allCases, selection: $selectedTab) { tab in
-                Label(tab.title, systemImage: tab.systemImage)
-                    .tag(tab)
+            VStack(spacing: 0) {
+                List(AppTab.allCases, selection: $selectedTab) { tab in
+                    Label(tab.title, systemImage: tab.systemImage)
+                        .tag(tab)
+                }
+                .listStyle(.sidebar)
+
+                Divider()
+
+                HStack {
+                    Text(store.email?.isEmpty == false ? store.email! : "Signed in")
+                        .font(.system(size: 12))
+                        .foregroundStyle(HabitingTheme.foregroundMuted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    if store.isSyncing {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
             }
             .navigationTitle("habiting")
-            .frame(minWidth: 190)
+            .frame(minWidth: 205)
         } detail: {
             tabContent(selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

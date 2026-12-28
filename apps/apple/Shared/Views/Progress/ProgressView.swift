@@ -121,9 +121,16 @@ struct ProgressCalendarView: View {
         let today = store.today
         let habitSummary = store.data.map { HabitScoring.dayView(data: $0, day: day) }
         let quitSummary = store.data.map { QuitScoring.daySummary(quits: $0.quits ?? [], day: day, today: today) }
+        let eligibleHabits = (habitSummary?.rows ?? []).filter { row in
+            guard let start = row.startedDate, day >= start else { return false }
+            if let status = row.intervalStatus { return status.due }
+            return true
+        }
+        let completedHabits = eligibleHabits.filter { $0.fraction >= 1.0 }
+        let incompleteHabits = eligibleHabits.filter { $0.fraction < 1.0 }
 
         return PaperPanel {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 EyebrowLabel(LocalDate.displayLabel(day, today: today))
                 Text(day)
                     .font(.system(size: 13))
@@ -138,7 +145,7 @@ struct ProgressCalendarView: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(HabitingTheme.foregroundMuted)
                         if let score = habitSummary?.score {
-                            Text("\(Int(score.rounded()))%")
+                            Text(String(format: "%.2f%%", score))
                                 .font(.system(size: 22, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(HabitingTheme.habitProgress)
@@ -157,7 +164,7 @@ struct ProgressCalendarView: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(HabitingTheme.foregroundMuted)
                         if let qScore = quitSummary?.score {
-                            Text("\(Int(qScore.rounded()))%")
+                            Text(String(format: "%.2f%%", qScore))
                                 .font(.system(size: 22, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(HabitingTheme.quitProgress)
@@ -173,9 +180,56 @@ struct ProgressCalendarView: View {
 
                     Spacer()
                 }
+
+                if !completedHabits.isEmpty {
+                    HairlineDivider()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What went well")
+                            .font(.system(size: 13, weight: .semibold))
+                        ForEach(completedHabits) { row in
+                            Text(habitDetailLine(row))
+                                .font(.system(size: 13))
+                                .foregroundStyle(HabitingTheme.foregroundMuted)
+                        }
+                    }
+                }
+
+                if !incompleteHabits.isEmpty {
+                    HairlineDivider()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("What didn't go well")
+                            .font(.system(size: 13, weight: .semibold))
+                        ForEach(incompleteHabits) { row in
+                            Text(habitDetailLine(row))
+                                .font(.system(size: 13))
+                                .foregroundStyle(HabitingTheme.foregroundMuted)
+                        }
+                    }
+                }
             }
             .padding(16)
         }
+    }
+
+    private func habitDetailLine(_ row: HabitDayRow) -> String {
+        let goal = row.settings.effectiveType
+        if goal == .timer {
+            return "\(row.habit.name) (\(LocalDate.formatDuration(row.count)) / \(LocalDate.formatDuration(row.settings.target)))"
+        }
+        if goal == .counter {
+            let unitText = row.settings.unit.isEmpty ? "" : " \(row.settings.unit)"
+            return "\(row.habit.name) (\(row.count)/\(row.settings.target)\(unitText))"
+        }
+        if goal == .checklist {
+            let items = row.entry?.itemsSnapshot ?? row.settings.items ?? []
+            let checked = Set(row.entry?.checkedItems ?? [])
+            let missed = items.filter { !checked.contains($0.id) }.map(\.label)
+            if row.fraction < 1.0 && !missed.isEmpty {
+                return "\(row.habit.name) (\(row.count)/\(row.settings.target) — missed \(missed.joined(separator: ", ")))"
+            }
+            return "\(row.habit.name) (\(row.count)/\(row.settings.target))"
+        }
+        return row.habit.name
     }
 
     private func shiftMonth(by delta: Int) {

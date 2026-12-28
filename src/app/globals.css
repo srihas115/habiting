@@ -279,14 +279,6 @@ summary:focus-visible {
     line-height: 24px;
   }
 }
-html[data-privacy-blurred="true"] body > *:not([data-privacy-blur-overlay]) {
-  filter: blur(20px);
-  pointer-events: none;
-  user-select: none;
-}
-html[data-privacy-blurred="true"] dialog {
-  filter: blur(20px);
-}
 ::selection {
   background: var(--habit-tint);
   color: var(--foreground);

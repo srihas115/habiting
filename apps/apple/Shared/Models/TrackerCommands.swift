@@ -10,9 +10,11 @@ struct HabitInput: Codable, Sendable {
     let unit: String
     let reminderTime: String?
     let items: [ChecklistItem]?
+    let timer: TimerConfig?
+    let interval: IntervalConfig?
 
     enum CodingKeys: String, CodingKey {
-        case name, icon, trackingType, target, unit, reminderTime, items
+        case name, icon, trackingType, target, unit, reminderTime, items, timer, interval
     }
 
     init(
@@ -22,7 +24,9 @@ struct HabitInput: Codable, Sendable {
         target: Int,
         unit: String,
         reminderTime: String? = nil,
-        items: [ChecklistItem]? = nil
+        items: [ChecklistItem]? = nil,
+        timer: TimerConfig? = nil,
+        interval: IntervalConfig? = nil
     ) {
         self.name = name
         self.icon = icon
@@ -31,10 +35,13 @@ struct HabitInput: Codable, Sendable {
         self.unit = unit
         self.reminderTime = reminderTime
         self.items = items
+        self.timer = timer
+        self.interval = interval
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        let isChecklist = trackingType == .checklist || (trackingType == .interval && interval?.goalType == .checklist)
         try container.encode(name, forKey: .name)
         if let icon, !icon.isEmpty {
             try container.encode(icon, forKey: .icon)
@@ -42,11 +49,17 @@ struct HabitInput: Codable, Sendable {
         try container.encode(trackingType, forKey: .trackingType)
         try container.encode(target, forKey: .target)
         try container.encode(unit, forKey: .unit)
-        if let reminderTime, !reminderTime.isEmpty, trackingType != .checklist {
+        if let reminderTime, !reminderTime.isEmpty, !isChecklist {
             try container.encode(reminderTime, forKey: .reminderTime)
         }
-        if let items, trackingType == .checklist {
+        if let items, isChecklist {
             try container.encode(items, forKey: .items)
+        }
+        if let timer, trackingType == .timer {
+            try container.encode(timer, forKey: .timer)
+        }
+        if let interval, trackingType == .interval {
+            try container.encode(interval, forKey: .interval)
         }
     }
 }
@@ -106,8 +119,21 @@ enum TrackerCommand: Encodable, Sendable {
     case delta(expectedToday: String, habitId: String, date: String, delta: Int)
     case check(expectedToday: String, habitId: String, date: String, checked: Bool, expectedVersion: Int)
     case checkItem(expectedToday: String, habitId: String, date: String, itemId: String, checked: Bool, expectedVersion: Int)
+    case setSeconds(expectedToday: String, habitId: String, date: String, seconds: Int)
     case timezone(expectedToday: String, timeZone: String)
-    case preferences(expectedToday: String, deleteTiming: DeleteTiming?, moveCompletedToBottom: Bool?, notificationsEnabled: Bool? = nil, pinHash: String??)
+    case preferences(
+        expectedToday: String,
+        deleteTiming: DeleteTiming?,
+        moveCompletedToBottom: Bool?,
+        confirmQuitReset: Bool? = nil,
+        notificationsEnabled: Bool? = nil,
+        showWhatsNew: Bool? = nil,
+        blurOnTabOut: Bool? = nil,
+        pinHash: String??,
+        hiddenPasswordHash: String?? = nil
+    )
+    case habitHidden(expectedToday: String, habitId: String, hidden: Bool)
+    case quitHidden(expectedToday: String, quitId: String, hidden: Bool)
     case sort(expectedToday: String, target: SortTarget, sort: SortPreference)
     case reorder(expectedToday: String, target: SortTarget, ids: [String])
     case clearAll(expectedToday: String)
@@ -116,6 +142,7 @@ enum TrackerCommand: Encodable, Sendable {
     case quitEdit(expectedToday: String, quitId: String, input: QuitInput)
     case quitReset(expectedToday: String, quitId: String)
     case quitUndoReset(expectedToday: String, quitId: String, at: String)
+    case quitDeleteReset(expectedToday: String, quitId: String, at: String, date: String)
     case quitCheckin(expectedToday: String, quitId: String, date: String, checked: Bool)
     case quitDelete(expectedToday: String, quitId: String)
     case quitRestore(expectedToday: String, quitId: String)
@@ -128,9 +155,9 @@ enum TrackerCommand: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case type, expectedToday, input, habitId, startsToday, active
-        case date, delta, checked, itemId, expectedVersion, timeZone
-        case deleteTiming, moveCompletedToBottom, notificationsEnabled, pinHash
-        case target, sort, ids, habitIds
+        case date, delta, checked, itemId, seconds, expectedVersion, timeZone
+        case deleteTiming, moveCompletedToBottom, confirmQuitReset, notificationsEnabled, showWhatsNew, blurOnTabOut, pinHash, hiddenPasswordHash
+        case target, sort, ids, habitIds, hidden
         case mode, startedAt, quitId, at, quitIds
     }
 
@@ -174,16 +201,25 @@ enum TrackerCommand: Encodable, Sendable {
             try c.encode(itemId, forKey: .itemId)
             try c.encode(checked, forKey: .checked)
             try c.encode(expectedVersion, forKey: .expectedVersion)
+        case .setSeconds(let expectedToday, let habitId, let date, let seconds):
+            try c.encode("setSeconds", forKey: .type)
+            try c.encode(expectedToday, forKey: .expectedToday)
+            try c.encode(habitId, forKey: .habitId)
+            try c.encode(date, forKey: .date)
+            try c.encode(seconds, forKey: .seconds)
         case .timezone(let expectedToday, let timeZone):
             try c.encode("timezone", forKey: .type)
             try c.encode(expectedToday, forKey: .expectedToday)
             try c.encode(timeZone, forKey: .timeZone)
-        case .preferences(let expectedToday, let deleteTiming, let moveCompletedToBottom, let notificationsEnabled, let pinHash):
+        case .preferences(let expectedToday, let deleteTiming, let moveCompletedToBottom, let confirmQuitReset, let notificationsEnabled, let showWhatsNew, let blurOnTabOut, let pinHash, let hiddenPasswordHash):
             try c.encode("preferences", forKey: .type)
             try c.encode(expectedToday, forKey: .expectedToday)
             if let deleteTiming { try c.encode(deleteTiming, forKey: .deleteTiming) }
             if let moveCompletedToBottom { try c.encode(moveCompletedToBottom, forKey: .moveCompletedToBottom) }
+            if let confirmQuitReset { try c.encode(confirmQuitReset, forKey: .confirmQuitReset) }
             if let notificationsEnabled { try c.encode(notificationsEnabled, forKey: .notificationsEnabled) }
+            if let showWhatsNew { try c.encode(showWhatsNew, forKey: .showWhatsNew) }
+            if let blurOnTabOut { try c.encode(blurOnTabOut, forKey: .blurOnTabOut) }
             if let pinHash {
                 if let value = pinHash {
                     try c.encode(value, forKey: .pinHash)
@@ -191,6 +227,23 @@ enum TrackerCommand: Encodable, Sendable {
                     try c.encodeNil(forKey: .pinHash)
                 }
             }
+            if let hiddenPasswordHash {
+                if let value = hiddenPasswordHash {
+                    try c.encode(value, forKey: .hiddenPasswordHash)
+                } else {
+                    try c.encodeNil(forKey: .hiddenPasswordHash)
+                }
+            }
+        case .habitHidden(let expectedToday, let habitId, let hidden):
+            try c.encode("habitHidden", forKey: .type)
+            try c.encode(expectedToday, forKey: .expectedToday)
+            try c.encode(habitId, forKey: .habitId)
+            try c.encode(hidden, forKey: .hidden)
+        case .quitHidden(let expectedToday, let quitId, let hidden):
+            try c.encode("quitHidden", forKey: .type)
+            try c.encode(expectedToday, forKey: .expectedToday)
+            try c.encode(quitId, forKey: .quitId)
+            try c.encode(hidden, forKey: .hidden)
         case .sort(let expectedToday, let target, let sort):
             try c.encode("sort", forKey: .type)
             try c.encode(expectedToday, forKey: .expectedToday)
@@ -228,6 +281,12 @@ enum TrackerCommand: Encodable, Sendable {
             try c.encode(expectedToday, forKey: .expectedToday)
             try c.encode(quitId, forKey: .quitId)
             try c.encode(at, forKey: .at)
+        case .quitDeleteReset(let expectedToday, let quitId, let at, let date):
+            try c.encode("quitDeleteReset", forKey: .type)
+            try c.encode(expectedToday, forKey: .expectedToday)
+            try c.encode(quitId, forKey: .quitId)
+            try c.encode(at, forKey: .at)
+            try c.encode(date, forKey: .date)
         case .quitCheckin(let expectedToday, let quitId, let date, let checked):
             try c.encode("quitCheckin", forKey: .type)
             try c.encode(expectedToday, forKey: .expectedToday)

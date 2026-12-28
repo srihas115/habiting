@@ -6,6 +6,11 @@ struct SettingsView: View {
     @EnvironmentObject private var store: TrackerStore
 
     @State private var showingPinSheet = false
+    @State private var editingHiddenPin = false
+    @State private var showingHiddenUnlockSheet = false
+    @State private var unlockPinInput = ""
+    @State private var unlockPinError: String?
+    @State private var confirmingClearAll = false
     @State private var newPin = ""
     @State private var confirmPin = ""
     @State private var pinError: String?
@@ -77,6 +82,20 @@ struct SettingsView: View {
                         Task { await store.setMoveCompletedToBottom(enabled) }
                     }
                 ))
+
+                Toggle("Ask before resetting quit streak", isOn: Binding(
+                    get: { store.data?.preferences?.confirmQuitReset ?? true },
+                    set: { enabled in
+                        Task { await store.setConfirmQuitReset(enabled) }
+                    }
+                ))
+
+                Toggle("Show What’s New popup", isOn: Binding(
+                    get: { store.data?.preferences?.showWhatsNew ?? true },
+                    set: { enabled in
+                        Task { await store.setShowWhatsNew(enabled) }
+                    }
+                ))
             }
 
             Section {
@@ -113,7 +132,11 @@ struct SettingsView: View {
             Section("Security") {
                 let hasPin = !(store.data?.preferences?.pinHash ?? "").isEmpty
                 if hasPin {
+                    Button("Lock app now") {
+                        store.lockApp()
+                    }
                     Button("Change 4-digit PIN") {
+                        editingHiddenPin = false
                         newPin = ""
                         confirmPin = ""
                         pinError = nil
@@ -124,10 +147,77 @@ struct SettingsView: View {
                     }
                 } else {
                     Button("Set 4-digit PIN lock") {
+                        editingHiddenPin = false
                         newPin = ""
                         confirmPin = ""
                         pinError = nil
                         showingPinSheet = true
+                    }
+                }
+
+                let hasHiddenPin = !(store.data?.preferences?.hiddenPasswordHash ?? "").isEmpty
+                if hasHiddenPin {
+                    Button("Change Hidden items PIN") {
+                        editingHiddenPin = true
+                        newPin = ""
+                        confirmPin = ""
+                        pinError = nil
+                        showingPinSheet = true
+                    }
+                    Button("Remove Hidden items PIN", role: .destructive) {
+                        Task { await store.clearHiddenPin() }
+                    }
+                } else {
+                    Button("Set Hidden items PIN") {
+                        editingHiddenPin = true
+                        newPin = ""
+                        confirmPin = ""
+                        pinError = nil
+                        showingPinSheet = true
+                    }
+                }
+            }
+
+            Section("Hidden items") {
+                let hiddenHabits = (store.data?.habits ?? []).filter { $0.hidden == true }
+                let hiddenQuits = (store.data?.quits ?? []).filter { $0.hidden == true }
+                let needsUnlock = !(store.data?.preferences?.hiddenPasswordHash ?? "").isEmpty || !(store.data?.preferences?.pinHash ?? "").isEmpty
+                if hiddenHabits.isEmpty && hiddenQuits.isEmpty {
+                    Text("No hidden habits or quits.")
+                        .foregroundStyle(HabitingTheme.foregroundMuted)
+                } else if needsUnlock && !store.isHiddenUnlocked {
+                    Button("Unlock Hidden Habits") {
+                        unlockPinInput = ""
+                        unlockPinError = nil
+                        showingHiddenUnlockSheet = true
+                    }
+                } else {
+                    ForEach(hiddenHabits) { habit in
+                        HStack {
+                            Text(habit.name)
+                            Spacer()
+                            Button("Unhide") {
+                                Task { await store.setHabitHidden(habitId: habit.id, hidden: false) }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(HabitingTheme.primary)
+                        }
+                    }
+                    ForEach(hiddenQuits) { quit in
+                        HStack {
+                            Text(quit.name)
+                            Spacer()
+                            Button("Unhide") {
+                                Task { await store.setQuitHidden(quitId: quit.id, hidden: false) }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(HabitingTheme.quitProgress)
+                        }
+                    }
+                    if needsUnlock {
+                        Button("Lock Hidden Habits") {
+                            store.isHiddenUnlocked = false
+                        }
                     }
                 }
             }
@@ -152,8 +242,17 @@ struct SettingsView: View {
                     store.baseURL = TrackerStore.defaultBaseURL
                 }
             }
+
+            Section("Danger zone") {
+                Button("Delete all habits…", role: .destructive) {
+                    confirmingClearAll = true
+                }
+            }
         }
         .navigationTitle("Settings")
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
         .task {
             notificationStatus = await NotificationScheduler.authorizationStatus()
         }
@@ -184,7 +283,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .navigationTitle("PIN Lock")
+                .navigationTitle(editingHiddenPin ? "Hidden Items PIN" : "App PIN")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { showingPinSheet = false }
@@ -200,7 +299,10 @@ struct SettingsView: View {
                                     pinError = "PINs do not match."
                                     return
                                 }
-                                if await store.setPin(pin: newPin) {
+                                let saved = editingHiddenPin
+                                    ? await store.setHiddenPin(pin: newPin)
+                                    : await store.setPin(pin: newPin)
+                                if saved {
                                     showingPinSheet = false
                                 } else {
                                     pinError = store.errorMessage ?? "Unable to save PIN."
@@ -213,6 +315,58 @@ struct SettingsView: View {
             #if os(macOS)
             .frame(minWidth: 360, minHeight: 260)
             #endif
+        }
+        .sheet(isPresented: $showingHiddenUnlockSheet) {
+            NavigationStack {
+                Form {
+                    Section("Enter your Hidden items PIN") {
+                        SecureField("4-digit PIN", text: $unlockPinInput)
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                            .onChange(of: unlockPinInput) { _, next in
+                                let filtered = String(next.filter(\.isNumber).prefix(4))
+                                if filtered != next { unlockPinInput = filtered }
+                                if filtered.count == 4 {
+                                    if store.verifyHiddenPin(filtered) {
+                                        showingHiddenUnlockSheet = false
+                                    } else {
+                                        unlockPinError = "Incorrect PIN. Try again."
+                                        unlockPinInput = ""
+                                    }
+                                }
+                            }
+                    }
+                    if let unlockPinError {
+                        Section {
+                            Text(unlockPinError)
+                                .foregroundStyle(HabitingTheme.danger)
+                                .font(.system(size: 13))
+                        }
+                    }
+                }
+                .navigationTitle("Unlock Hidden Habits")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { showingHiddenUnlockSheet = false }
+                    }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 340, minHeight: 220)
+            #endif
+        }
+        .confirmationDialog(
+            "Delete all habits permanently?",
+            isPresented: $confirmingClearAll,
+            titleVisibility: .visible
+        ) {
+            Button("Delete all habits", role: .destructive) {
+                Task { await store.clearAllHabits() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes every habit and all recorded habit history.")
         }
     }
 }
