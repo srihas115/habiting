@@ -4,6 +4,14 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Removed the active **Blur screen when tabbed out** / **Blur window when unfocused** privacy blur overlay, Settings toggle, universal search entry, CSS rules, and E2E test from web and `apps/apple/` and tabled it as **ENH-26** in [ROADMAP.md](ROADMAP.md) to fix later (`preferences.blurOnTabOut` stays accepted as an inert optional field for backwards compatibility with existing saved accounts).
+
+- Upgraded the native **macOS (`HabitingMac`) and shared iOS (`Habiting`)** SwiftUI apps in `apps/apple/` to match the latest web features:
+  - Added **Timer** habits and native **`FocusTimerView`** (`Timer`, `Stopwatch`, and `Clock` modes, progress ring, silent extra time, and **Focus Lock** hold-to-exit ring) plus `− 1m` / `+ 1m` quick corrections.
+  - Added **Interval** habits (`Every N days` with presets and first due date, `Weekly` weekday buttons, `Rolling window`, inner `Checkbox`/`Counter`/`Checklist` goals, off-day visibility, and **Option B** due-day-only scoring).
+  - Synced the unstarted-habit scoring rule (`startedDate`), hidden-habit filtering, and decimal score display (`%.2f%`).
+  - Added macOS menu bar keyboard shortcuts (`⌘1`–`⌘4` navigation, `⌘N` New Habit, `⌘R` Sync Now), upgraded 4-dot circular keypad **PIN lock** with wrong-PIN shake, grouped macOS Settings form style, sidebar account footer, and static skeleton loading rows.
+
 - Added an opt-in **Blur screen when tabbed out** privacy setting in **Settings → Privacy & Security → PIN & lock** (`preferences.blurOnTabOut`, default off) that blurs the entire app when you switch tabs or windows and shows _"Tab back in to see your habiting"_.
 
 - Updated **Unlock Hidden Habits** to use the shared 4-dot + circular numeric keypad UI with wrong-PIN shake feedback, widened the desktop **Stats** popup (`900px`) so the full 53-week **Jan–Dec** activity chart fits without clipping, added a vertical mobile heatmap (`<= 600px`), and fixed `.dangerOutline` icon alignment so the trash icon sits to the left of **Delete**.

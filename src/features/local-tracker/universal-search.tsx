@@ -17,7 +17,6 @@ export const settingsIndex = {
   shortcuts: "Keyboard shortcuts|hotkeys keybindings keystrokes ctrl cmd slash",
   appPin: "App PIN|lock",
   hiddenPin: "Hidden items PIN|lock",
-  blurOnTabOut: "Blur screen when tabbed out|privacy shield away hide",
   hidden: "Hidden Habits|and quits unlock unhide",
   changelog: "Changelog|updates what's new release notes",
   deleted: "Deleted habits|restore",

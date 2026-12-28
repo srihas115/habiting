@@ -14,9 +14,12 @@ private let habitPresets: [HabitPreset] = [
     HabitPreset(name: "Gym", icon: "icon:barbell", trackingType: .boolean, target: 1, unit: ""),
     HabitPreset(name: "Drink water", icon: "icon:droplet", trackingType: .counter, target: 8, unit: "glasses"),
     HabitPreset(name: "Walk", icon: "icon:walk", trackingType: .counter, target: 30, unit: "minutes"),
-    HabitPreset(name: "Meditate", icon: "icon:yoga", trackingType: .counter, target: 10, unit: "minutes"),
+    HabitPreset(name: "Meditate", icon: "icon:yoga", trackingType: .timer, target: 600, unit: ""),
     HabitPreset(name: "Journal", icon: "icon:pencil", trackingType: .boolean, target: 1, unit: ""),
 ]
+
+private let weekdayShort = ["S", "M", "T", "W", "T", "F", "S"]
+private let weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 struct HabitEditorSheet: View {
     @EnvironmentObject private var store: TrackerStore
@@ -36,12 +39,40 @@ struct HabitEditorSheet: View {
         ChecklistItem(id: UUID().uuidString.lowercased(), label: "Morning", reminderTime: "08:00"),
         ChecklistItem(id: UUID().uuidString.lowercased(), label: "Evening", reminderTime: "21:00"),
     ]
+
+    // Timer config
+    @State private var timerMinutes: Int = 20
+    @State private var timerDisplay: TimerDisplay = .countdown
+    @State private var focusLock: Bool = true
+    @State private var holdToExitSeconds: Int = 15
+    @State private var pauseOnHidden: Bool = false
+    @State private var keepLockPastGoal: Bool = false
+
+    // Interval config
+    @State private var intervalMode: IntervalMode = .every_days
+    @State private var intervalDays: Int = 3
+    @State private var intervalAnchor: Date = Date()
+    @State private var intervalWeekdays: Set<Int> = [1, 3, 5]
+    @State private var intervalGoalType: IntervalGoalType = .boolean
+    @State private var intervalOffDays: IntervalOffDayVisibility = .muted
+
     @State private var startsToday: Bool = true
     @State private var isSaving = false
     @State private var validationError: String?
 
     init(existing: HabitDayRow?) {
         self.existing = existing
+    }
+
+    private var effectiveGoal: TrackingType {
+        if trackingType == .interval {
+            switch intervalGoalType {
+            case .boolean: return .boolean
+            case .counter: return .counter
+            case .checklist: return .checklist
+            }
+        }
+        return trackingType
     }
 
     var body: some View {
@@ -81,7 +112,11 @@ struct HabitEditorSheet: View {
                                     name = preset.name
                                     icon = preset.icon
                                     trackingType = preset.trackingType
-                                    target = preset.target
+                                    if preset.trackingType == .timer {
+                                        timerMinutes = max(1, preset.target / 60)
+                                    } else {
+                                        target = preset.target
+                                    }
                                     unit = preset.unit
                                 } label: {
                                     HStack(spacing: 8) {
@@ -143,7 +178,6 @@ struct HabitEditorSheet: View {
                             Text(type.label).tag(type)
                         }
                     }
-                    .pickerStyle(.segmented)
                     .onChange(of: trackingType) { _, newType in
                         if newType == .boolean {
                             target = 1
@@ -155,12 +189,16 @@ struct HabitEditorSheet: View {
                         }
                     }
 
-                    if trackingType == .counter {
-                        Stepper("Target: \(target)", value: $target, in: 1...1000)
+                    if effectiveGoal == .counter {
+                        Stepper(
+                            trackingType == .interval ? "Interval target: \(target)" : "Target: \(target)",
+                            value: $target,
+                            in: 1...1000
+                        )
                         TextField("Unit (e.g. glasses, pages)", text: $unit)
                     }
 
-                    if trackingType != .checklist {
+                    if effectiveGoal != .checklist {
                         Toggle("Daily reminder", isOn: $reminderEnabled)
                         if reminderEnabled {
                             DatePicker("Reminder time", selection: $reminderDate, displayedComponents: .hourAndMinute)
@@ -168,7 +206,97 @@ struct HabitEditorSheet: View {
                     }
                 }
 
-                if trackingType == .checklist {
+                if trackingType == .timer {
+                    Section("Timer & focus lock") {
+                        Stepper("Goal: \(timerMinutes) min", value: $timerMinutes, in: 1...1440)
+                        Picker("Default view", selection: $timerDisplay) {
+                            ForEach(TimerDisplay.allCases, id: \.self) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }
+                        Toggle("Focus lock (hold to exit)", isOn: $focusLock)
+                        if focusLock {
+                            Stepper("Hold to exit: \(holdToExitSeconds)s", value: $holdToExitSeconds, in: 3...60)
+                            Toggle("Keep lock active past goal", isOn: $keepLockPastGoal)
+                            Toggle("Pause automatically when unfocused", isOn: $pauseOnHidden)
+                        }
+                    }
+                }
+
+                if trackingType == .interval {
+                    Section("Interval schedule") {
+                        Picker("Schedule mode", selection: $intervalMode) {
+                            ForEach(IntervalMode.allCases, id: \.self) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }
+
+                        if intervalMode != .weekly {
+                            Stepper(
+                                intervalMode == .rolling ? "Window: \(intervalDays) days" : "Every \(intervalDays) days",
+                                value: $intervalDays,
+                                in: 1...365
+                            )
+                            HStack(spacing: 6) {
+                                ForEach([2, 3, 4, 5, 7, 14, 30], id: \.self) { preset in
+                                    Button("\(preset)d") {
+                                        intervalDays = preset
+                                    }
+                                    .buttonStyle(.plain)
+                                    .font(.system(size: 12, weight: intervalDays == preset ? .semibold : .regular))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(intervalDays == preset ? HabitingTheme.habitTint : HabitingTheme.surfaceMuted)
+                                    .foregroundStyle(intervalDays == preset ? HabitingTheme.primary : HabitingTheme.foregroundMuted)
+                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                }
+                            }
+                            if intervalMode == .every_days {
+                                DatePicker("First due date", selection: $intervalAnchor, displayedComponents: .date)
+                            }
+                        } else {
+                            HStack(spacing: 6) {
+                                ForEach(0..<7, id: \.self) { day in
+                                    let selected = intervalWeekdays.contains(day)
+                                    Button {
+                                        if selected {
+                                            intervalWeekdays.remove(day)
+                                        } else {
+                                            intervalWeekdays.insert(day)
+                                        }
+                                    } label: {
+                                        Text(weekdayShort[day])
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .frame(width: 34, height: 34)
+                                            .background(selected ? HabitingTheme.primary : HabitingTheme.surfaceMuted)
+                                            .foregroundStyle(selected ? HabitingTheme.onPrimary : HabitingTheme.foreground)
+                                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(weekdayNames[day])
+                                }
+                            }
+                        }
+
+                        Picker("Track each due day as", selection: $intervalGoalType) {
+                            ForEach(IntervalGoalType.allCases, id: \.self) { goal in
+                                Text(goal.label).tag(goal)
+                            }
+                        }
+
+                        Picker("On off days", selection: $intervalOffDays) {
+                            ForEach(IntervalOffDayVisibility.allCases, id: \.self) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }
+
+                        Text("Only due days count toward your daily score — off days never lower your percentage.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(HabitingTheme.foregroundMuted)
+                    }
+                }
+
+                if effectiveGoal == .checklist {
                     Section("Check-ins") {
                         ForEach(Array(checklistItems.enumerated()), id: \.element.id) { index, _ in
                             VStack(alignment: .leading, spacing: 6) {
@@ -219,6 +347,9 @@ struct HabitEditorSheet: View {
                     }
                 }
             }
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .navigationTitle(existing == nil ? "New Habit" : "Edit Habit")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -241,6 +372,24 @@ struct HabitEditorSheet: View {
                     if let existingItems = existing.settings.items, !existingItems.isEmpty {
                         checklistItems = existingItems
                     }
+                    if let timer = existing.settings.timer {
+                        timerMinutes = max(1, existing.settings.target / 60)
+                        timerDisplay = timer.display
+                        focusLock = timer.focusLock
+                        holdToExitSeconds = timer.holdToExitSeconds
+                        pauseOnHidden = timer.pauseOnHidden
+                        keepLockPastGoal = timer.keepLockPastGoal
+                    }
+                    if let interval = existing.settings.interval {
+                        intervalMode = interval.mode
+                        intervalDays = interval.intervalDays
+                        intervalWeekdays = Set(interval.daysOfWeek)
+                        intervalGoalType = interval.goalType
+                        intervalOffDays = interval.offDays
+                        if let parsed = LocalDate.parseUTCNoon(interval.anchorDate) {
+                            intervalAnchor = parsed
+                        }
+                    }
                     if let time = existing.settings.reminderTime {
                         let parts = time.split(separator: ":")
                         if parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]),
@@ -253,7 +402,7 @@ struct HabitEditorSheet: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 420)
+        .frame(minWidth: 460, minHeight: 500)
         #endif
     }
 
@@ -263,14 +412,18 @@ struct HabitEditorSheet: View {
             validationError = "Please enter a habit name."
             return
         }
+        if trackingType == .interval && intervalMode == .weekly && intervalWeekdays.isEmpty {
+            validationError = "Select at least one day of the week."
+            return
+        }
         let trimmedIcon = icon.trimmingCharacters(in: .whitespacesAndNewlines)
         let formattedReminder: String? = {
-            guard reminderEnabled, trackingType != .checklist else { return nil }
+            guard reminderEnabled, effectiveGoal != .checklist else { return nil }
             let comps = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
             return String(format: "%02d:%02d", comps.hour ?? 8, comps.minute ?? 0)
         }()
         let cleanedItems: [ChecklistItem]? = {
-            guard trackingType == .checklist else { return nil }
+            guard effectiveGoal == .checklist else { return nil }
             return checklistItems.map { item in
                 let label = item.label.trimmingCharacters(in: .whitespacesAndNewlines)
                 let time = item.reminderTime?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -281,14 +434,43 @@ struct HabitEditorSheet: View {
             validationError = "Give every check-in a label."
             return
         }
+        let timerCfg: TimerConfig? = trackingType == .timer
+            ? TimerConfig(
+                display: timerDisplay,
+                focusLock: focusLock,
+                holdToExitSeconds: max(3, min(60, holdToExitSeconds)),
+                pauseOnHidden: pauseOnHidden,
+                keepLockPastGoal: keepLockPastGoal
+            )
+            : nil
+        let intervalCfg: IntervalConfig? = trackingType == .interval
+            ? IntervalConfig(
+                mode: intervalMode,
+                intervalDays: max(1, min(365, intervalDays)),
+                anchorDate: LocalDate.at(instant: intervalAnchor, timeZoneIdentifier: store.timeZoneIdentifier),
+                daysOfWeek: Array(intervalWeekdays).sorted(),
+                goalType: intervalGoalType,
+                offDays: intervalOffDays
+            )
+            : nil
+        let resolvedTarget: Int = {
+            switch effectiveGoal {
+            case .boolean: return 1
+            case .checklist: return cleanedItems?.count ?? 1
+            case .timer: return max(60, min(86_400, timerMinutes * 60))
+            default: return max(1, target)
+            }
+        }()
         let input = HabitInput(
             name: trimmedName,
             icon: trimmedIcon.isEmpty ? nil : trimmedIcon,
             trackingType: trackingType,
-            target: trackingType == .boolean ? 1 : (trackingType == .checklist ? (cleanedItems?.count ?? 1) : max(1, target)),
-            unit: trackingType == .counter ? unit.trimmingCharacters(in: .whitespacesAndNewlines) : "",
+            target: resolvedTarget,
+            unit: effectiveGoal == .counter ? unit.trimmingCharacters(in: .whitespacesAndNewlines) : "",
             reminderTime: formattedReminder,
-            items: cleanedItems
+            items: cleanedItems,
+            timer: timerCfg,
+            interval: intervalCfg
         )
         isSaving = true
         let ok: Bool

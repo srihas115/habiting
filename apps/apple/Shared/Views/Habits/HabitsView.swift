@@ -5,6 +5,9 @@ struct HabitsView: View {
     @State private var showingNewSheet = false
     @State private var editingHabit: HabitDayRow?
     @State private var deletingHabit: HabitDayRow?
+    @State private var activeTimerRow: HabitDayRow?
+    @State private var showHiddenOffDays = false
+    @State private var searchText = ""
 
     private var summary: DaySummary {
         guard let data = store.data else {
@@ -19,6 +22,24 @@ struct HabitsView: View {
             sort: store.data?.preferences?.habitSort,
             moveCompletedToBottom: store.data?.preferences?.moveCompletedToBottom ?? false
         )
+    }
+
+    private var hiddenOffDayCount: Int {
+        if showHiddenOffDays { return 0 }
+        return sortedRows.filter {
+            $0.settings.interval?.offDays == .hide && $0.isOffDay && $0.count == 0
+        }.count
+    }
+
+    private var visibleRows: [HabitDayRow] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let base = (showHiddenOffDays || !query.isEmpty)
+            ? sortedRows
+            : sortedRows.filter {
+                !($0.settings.interval?.offDays == .hide && $0.isOffDay && $0.count == 0)
+            }
+        guard !query.isEmpty else { return base }
+        return base.filter { $0.habit.name.lowercased().contains(query) }
     }
 
     private var canGoForward: Bool {
@@ -37,9 +58,8 @@ struct HabitsView: View {
                 scoreSummaryPanel
 
                 if store.isLoading && store.data == nil {
-                    ProgressView("Loading habits...")
-                        .frame(maxWidth: .infinity, minHeight: 160)
-                } else if sortedRows.isEmpty {
+                    skeletonPanel
+                } else if visibleRows.isEmpty && hiddenOffDayCount == 0 {
                     emptyStatePanel
                 } else {
                     habitsListPanel
@@ -51,6 +71,7 @@ struct HabitsView: View {
         }
         .background(HabitingTheme.background)
         .navigationTitle("Habits")
+        .searchable(text: $searchText, prompt: "Search habits")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 sortMenu
@@ -64,11 +85,31 @@ struct HabitsView: View {
         .refreshable {
             await store.refresh()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .habitingNewHabit)) { _ in
+            showingNewSheet = true
+        }
         .sheet(isPresented: $showingNewSheet) {
             HabitEditorSheet(existing: nil)
         }
         .sheet(item: $editingHabit) { row in
             HabitEditorSheet(existing: row)
+        }
+        .sheet(item: $activeTimerRow) { row in
+            FocusTimerView(
+                habitName: row.habit.name,
+                targetSeconds: row.settings.target,
+                initialSeconds: row.count,
+                config: row.settings.timer ?? .default,
+                onSave: { seconds in
+                    await store.setTimerSeconds(row, seconds: seconds)
+                },
+                onClose: {
+                    activeTimerRow = nil
+                }
+            )
+            #if os(macOS)
+            .frame(minWidth: 560, minHeight: 520)
+            #endif
         }
         .confirmationDialog(
             "Delete \"\(deletingHabit?.habit.name ?? "")\"?",
@@ -155,9 +196,8 @@ struct HabitsView: View {
                 HabitDailyRing(score: summary.score, size: 104, lineWidth: 6)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    EyebrowLabel("Daily Progress")
                     if let score = summary.score {
-                        Text("\(Int(score.rounded()))%")
+                        Text(String(format: "%.2f%%", score))
                             .font(.system(size: 44, weight: .medium))
                             .monospacedDigit()
                             .tracking(-1.2)
@@ -169,7 +209,7 @@ struct HabitsView: View {
                         Text("—")
                             .font(.system(size: 44, weight: .medium))
                             .foregroundStyle(HabitingTheme.foregroundMuted)
-                        Text("No habits scheduled for this day")
+                        Text("No habits tracked on this date")
                             .font(.system(size: 14))
                             .foregroundStyle(HabitingTheme.foregroundMuted)
                     }
@@ -181,40 +221,90 @@ struct HabitsView: View {
         }
     }
 
+    private var skeletonPanel: some View {
+        PaperPanel {
+            VStack(spacing: 0) {
+                ForEach(0..<3, id: \.self) { idx in
+                    HStack(spacing: 14) {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(HabitingTheme.surfaceMuted)
+                            .frame(width: 36, height: 36)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(HabitingTheme.surfaceMuted)
+                            .frame(maxWidth: 220, maxHeight: 16)
+                        Spacer()
+                    }
+                    .padding(16)
+                    if idx < 2 { HairlineDivider() }
+                }
+            }
+        }
+    }
+
     private var habitsListPanel: some View {
         PaperPanel {
             LazyVStack(spacing: 0) {
-                ForEach(Array(sortedRows.enumerated()), id: \.element.id) { index, row in
+                ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
                     habitRow(row)
-                    if index < sortedRows.count - 1 {
+                    if index < visibleRows.count - 1 {
                         HairlineDivider()
                             .padding(.leading, 16)
                     }
+                }
+
+                let hasHiddenOffDayItems = sortedRows.contains {
+                    $0.settings.interval?.offDays == .hide && $0.isOffDay && $0.count == 0
+                }
+                if hiddenOffDayCount > 0 || (showHiddenOffDays && hasHiddenOffDayItems) {
+                    if !visibleRows.isEmpty { HairlineDivider() }
+                    HStack {
+                        Text(hiddenOffDayCount > 0
+                            ? "\(hiddenOffDayCount) off-day interval \(hiddenOffDayCount == 1 ? "habit" : "habits") hidden"
+                            : "Showing off-day interval habits")
+                            .font(.system(size: 13))
+                            .foregroundStyle(HabitingTheme.foregroundMuted)
+                        Spacer()
+                        Button(showHiddenOffDays ? "Hide off-days" : "Show") {
+                            showHiddenOffDays.toggle()
+                        }
+                        .font(.system(size: 13, weight: .medium))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                 }
             }
         }
     }
 
     private func habitRow(_ row: HabitDayRow) -> some View {
-        HStack(spacing: 14) {
+        let goal = row.settings.effectiveType
+        return HStack(spacing: 14) {
             HabitIconView(
                 icon: row.habit.icon,
-                fallbackSymbol: row.settings.trackingType == .boolean
+                fallbackSymbol: goal == .boolean
                     ? "checkmark.circle"
-                    : row.settings.trackingType == .checklist
+                    : goal == .checklist
                         ? "checklist"
-                        : "number.circle",
+                        : goal == .timer
+                            ? "timer"
+                            : "number.circle",
                 accent: row.isCompleted ? HabitingTheme.primary : HabitingTheme.foregroundMuted
             )
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(row.habit.name)
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(HabitingTheme.foreground)
+                    .foregroundStyle(row.isOffDay ? HabitingTheme.foregroundMuted : HabitingTheme.foreground)
 
-                if row.settings.trackingType == .counter || row.settings.trackingType == .checklist {
-                    let unitText = row.settings.trackingType == .counter && !row.settings.unit.isEmpty ? " \(row.settings.unit)" : ""
-                    Text("\(row.count) / \(row.settings.target)\(unitText)")
+                if goal == .counter || goal == .checklist || goal == .timer {
+                    let progressLabel: String = {
+                        if goal == .timer {
+                            return "\(LocalDate.formatDuration(row.count)) / \(LocalDate.formatDuration(row.settings.target))"
+                        }
+                        let unitText = goal == .counter && !row.settings.unit.isEmpty ? " \(row.settings.unit)" : ""
+                        return "\(row.count) / \(row.settings.target)\(unitText)"
+                    }()
+                    Text(progressLabel)
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .foregroundStyle(row.isCompleted ? HabitingTheme.primary : HabitingTheme.foregroundMuted)
@@ -231,7 +321,7 @@ struct HabitsView: View {
                     .frame(height: 4)
                     .frame(maxWidth: 180)
 
-                    if row.settings.trackingType == .checklist {
+                    if goal == .checklist {
                         let items = row.entry?.itemsSnapshot ?? row.settings.items ?? []
                         let checked = Set(row.entry?.checkedItems ?? [])
                         VStack(alignment: .leading, spacing: 6) {
@@ -268,7 +358,20 @@ struct HabitsView: View {
                         .font(.system(size: 13))
                         .foregroundStyle(row.isCompleted ? HabitingTheme.primary : HabitingTheme.foregroundMuted)
                 }
-                if let time = row.settings.reminderTime, row.settings.trackingType != .checklist {
+
+                if let status = row.intervalStatus {
+                    Text("\(status.scheduleLabel) · \(status.label)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(HabitingTheme.foregroundMuted)
+                }
+
+                if row.startedDate == nil {
+                    Text("Starts when you first log it")
+                        .font(.system(size: 12))
+                        .foregroundStyle(HabitingTheme.foregroundMuted)
+                }
+
+                if let time = row.settings.reminderTime, goal != .checklist {
                     Text("Reminder \(time)")
                         .font(.system(size: 12))
                         .foregroundStyle(HabitingTheme.foregroundMuted)
@@ -277,7 +380,7 @@ struct HabitsView: View {
 
             Spacer(minLength: 8)
 
-            if row.settings.trackingType == .boolean {
+            if goal == .boolean {
                 Button {
                     Task { await store.toggleBooleanHabit(row) }
                 } label: {
@@ -288,7 +391,7 @@ struct HabitsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(row.isCompleted ? "Mark \(row.habit.name) incomplete" : "Mark \(row.habit.name) complete")
-            } else if row.settings.trackingType == .counter {
+            } else if goal == .counter {
                 HStack(spacing: 6) {
                     Button {
                         Task { await store.deltaHabit(row, delta: -1) }
@@ -320,11 +423,59 @@ struct HabitsView: View {
                     .opacity(row.count >= row.settings.target ? 0.5 : 1)
                     .accessibilityLabel("Increase \(row.habit.name)")
                 }
+            } else if goal == .timer {
+                HStack(spacing: 6) {
+                    Button {
+                        Task { await store.setTimerSeconds(row, seconds: max(0, row.count - 60)) }
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 14, weight: .semibold))
+                            .frame(width: 36, height: 40)
+                            .background(HabitingTheme.surfaceMuted)
+                            .foregroundStyle(HabitingTheme.foreground)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(row.count <= 0)
+                    .opacity(row.count <= 0 ? 0.4 : 1)
+                    .accessibilityLabel("Remove 1 minute from \(row.habit.name)")
+
+                    Button {
+                        activeTimerRow = row
+                    } label: {
+                        Label(row.count > 0 && row.count < row.settings.target ? "Resume" : "Start", systemImage: "play.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .padding(.horizontal, 12)
+                            .frame(height: 40)
+                            .background(HabitingTheme.primary)
+                            .foregroundStyle(HabitingTheme.onPrimary)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        Task { await store.setTimerSeconds(row, seconds: min(row.settings.target, row.count + 60)) }
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 14, weight: .semibold))
+                            .frame(width: 36, height: 40)
+                            .background(HabitingTheme.surfaceMuted)
+                            .foregroundStyle(HabitingTheme.foreground)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(row.count >= row.settings.target)
+                    .opacity(row.count >= row.settings.target ? 0.4 : 1)
+                    .accessibilityLabel("Add 1 minute to \(row.habit.name)")
+                }
             }
 
             Menu {
                 Button("Edit") {
                     editingHabit = row
+                }
+                Button("Hide") {
+                    Task { await store.setHabitHidden(habitId: row.habit.id, hidden: true) }
                 }
                 Button("Delete", role: .destructive) {
                     deletingHabit = row
@@ -340,9 +491,11 @@ struct HabitsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .background(row.isOffDay ? HabitingTheme.surfaceMuted.opacity(0.35) : Color.clear)
         .contentShape(Rectangle())
         .contextMenu {
             Button("Edit") { editingHabit = row }
+            Button("Hide") { Task { await store.setHabitHidden(habitId: row.habit.id, hidden: true) } }
             Button("Delete", role: .destructive) { deletingHabit = row }
         }
     }
@@ -353,7 +506,7 @@ struct HabitsView: View {
                 Text("No habits for this day")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(HabitingTheme.foreground)
-                Text("Add a checkbox or counter habit to start tracking proportional daily progress.")
+                Text("Add a habit to start tracking proportional daily progress.")
                     .font(.system(size: 14))
                     .foregroundStyle(HabitingTheme.foregroundMuted)
                     .multilineTextAlignment(.center)
