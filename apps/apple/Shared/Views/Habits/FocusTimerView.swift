@@ -125,7 +125,7 @@ struct FocusTimerView: View {
                     Circle()
                         .trim(from: 0, to: ringProgress)
                         .stroke(
-                            Color(red: 0.39, green: 0.84, blue: 0.63),
+                            Color(red: 0.655, green: 0.788, blue: 0.341),
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .frame(width: 280, height: 280)
@@ -136,7 +136,7 @@ struct FocusTimerView: View {
                         if goalReached {
                             Label("Goal reached", systemImage: "checkmark.circle.fill")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.39, green: 0.84, blue: 0.63))
+                                .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.341))
                         }
 
                         Text(primaryReadout)
@@ -200,8 +200,8 @@ struct FocusTimerView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .padding(.horizontal, 24)
                                     .padding(.vertical, 12)
-                                    .background(Color(red: 0.39, green: 0.84, blue: 0.63))
-                                    .foregroundStyle(Color(red: 0.06, green: 0.15, blue: 0.11))
+                                    .background(Color(red: 0.655, green: 0.788, blue: 0.341))
+                                    .foregroundStyle(Color(red: 0.102, green: 0.165, blue: 0.067))
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
@@ -268,7 +268,7 @@ struct FocusTimerView: View {
                     .frame(width: 28, height: 28)
                 Circle()
                     .trim(from: 0, to: holdProgress)
-                    .stroke(Color(red: 0.39, green: 0.84, blue: 0.63), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(Color(red: 0.655, green: 0.788, blue: 0.341), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .frame(width: 28, height: 28)
                     .rotationEffect(.degrees(-90))
             }

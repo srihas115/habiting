@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WidgetKit
 
 struct Entry: TimelineEntry {
@@ -27,6 +28,12 @@ struct Provider: TimelineProvider {
     }
 }
 
+private let widgetAccent = Color(UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 0xA7 / 255.0, green: 0xC9 / 255.0, blue: 0x57 / 255.0, alpha: 1.0)
+        : UIColor(red: 0x38 / 255.0, green: 0x66 / 255.0, blue: 0x41 / 255.0, alpha: 1.0)
+})
+
 struct SummaryView: View {
     let entry: Entry
     let weekly: Bool
@@ -46,7 +53,7 @@ struct SummaryView: View {
                                     GeometryReader { proxy in
                                         Capsule().fill(.secondary.opacity(0.14))
                                             .overlay(alignment: .bottom) {
-                                                Capsule().fill(i == 6 ? Color.teal : Color.teal.opacity(0.65))
+                                                Capsule().fill(i == 6 ? widgetAccent : widgetAccent.opacity(0.65))
                                                     .frame(height: proxy.size.height * (score ?? 0) / 100)
                                             }
                                     }.frame(width: 12)
@@ -59,7 +66,7 @@ struct SummaryView: View {
                         ZStack {
                             Circle().stroke(.secondary.opacity(0.15), lineWidth: 7)
                             Circle().trim(from: 0, to: (score ?? 0) / 100)
-                                .stroke(.teal, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                                .stroke(widgetAccent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             Text(score.map { "\(Int($0.rounded()))%" } ?? "–")
                                 .font(.headline.monospacedDigit())

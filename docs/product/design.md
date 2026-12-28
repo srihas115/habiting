@@ -18,14 +18,14 @@ These values are starting points for implementation and contrast testing, not cl
 | foreground               | #191B22 | #F2F3F5 |
 | foreground-muted         | #606774 | #A8AFBC |
 | border                   | #DEE2E8 | #343840 |
-| primary / habit-progress | #16734B | #63D6A0 |
-| primary-hover            | #115D3C | #87E3B7 |
-| on-primary               | #FFFFFF | #10271C |
+| primary / habit-progress | #386641 | #A7C957 |
+| primary-hover            | #2D5334 | #BAD674 |
+| on-primary               | #FFFFFF | #1A2A11 |
 | quit-progress            | #7153B7 | #B39AE9 |
-| focus                    | #16734B | #63D6A0 |
-| success                  | #16734B | #63D6A0 |
+| focus                    | #386641 | #A7C957 |
+| success                  | #386641 | #A7C957 |
 | warning                  | #8A5900 | #E8BA67 |
-| danger                   | #B43246 | #F292A2 |
+| danger                   | #BC4749 | #E38688 |
 
 Focus rings use the theme green (changed from purple on 2026-12-23 at the owner's request), keeping purple for quit tracking.
 

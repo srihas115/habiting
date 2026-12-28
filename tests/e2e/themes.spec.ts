@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+import { cloudFixture } from "../fixtures/cloud";
+
+test.beforeEach(async ({ context }) => {
+  await cloudFixture().attach(context);
+});
+
+async function setup(page: Page) {
+  await page.goto("/habits");
+  await page
+    .getByLabel("Your timezone", { exact: true })
+    .selectOption("America/Chicago");
+  await page
+    .getByRole("button", { name: "Start tracking", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "New habit", exact: true }),
+  ).toBeVisible();
+}
+
+test("switches color palette themes while keeping neutral gray surfaces and persists on reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setup(page);
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Themes", exact: true }),
+  ).toBeVisible();
+
+  for (const name of [
+    "Hunter Green",
+    "Sage & Cream",
+    "Midnight & Lime",
+    "Lavender & Indigo",
+    "Ocean Blue",
+    "Terracotta & Sand",
+    "Mint & Charcoal",
+  ]) {
+    await expect(
+      page.getByRole("radio", { name: new RegExp(name) }),
+    ).toBeVisible();
+  }
+
+  // Explicitly choose Light mode first, then Ocean Blue.
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await page.getByRole("radio", { name: "Light" }).check();
+  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await page.getByRole("radio", { name: /Ocean Blue/ }).check();
+
+  const lightVars = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement);
+    return {
+      palette: document.documentElement.dataset.palette,
+      primary: s.getPropertyValue("--primary").trim(),
+      bg: s.getPropertyValue("--background").trim(),
+    };
+  });
+  expect(lightVars.palette).toBe("ocean");
+  expect(lightVars.primary.toLowerCase()).toBe("#3269c7");
+  expect(lightVars.bg.toLowerCase()).toBe("#f7f8fa");
+
+  // Reload preserves Ocean Blue via the pre-paint initializer.
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.dataset.palette ?? ""),
+    )
+    .toBe("ocean");
+
+  // Switch to Dark mode + Midnight & Lime; background stays neutral dark gray.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await page.getByRole("radio", { name: /Midnight & Lime/ }).check();
+
+  const darkVars = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement);
+    return {
+      palette: document.documentElement.dataset.palette,
+      theme: document.documentElement.dataset.theme,
+      primary: s.getPropertyValue("--primary").trim(),
+      bg: s.getPropertyValue("--background").trim(),
+    };
+  });
+  expect(darkVars.palette).toBe("midnight");
+  expect(darkVars.theme).toBe("dark");
+  expect(darkVars.primary.toLowerCase()).toBe("#c5f467");
+  expect(darkVars.bg.toLowerCase()).toBe("#101113");
+
+  // No horizontal overflow on narrow 320px phones.
+  await page.setViewportSize({ width: 320, height: 700 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
+});
