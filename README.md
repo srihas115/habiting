@@ -21,6 +21,15 @@
 
 Press `/` to search the current list or settings. Use `⌘K` on Mac or `Ctrl+K` on Windows to search across tabs. Hidden items stay out of search.
 
+## Install the web app on Android
+
+1. Open [habiting](https://habiting.vercel.app/habits) in a regular Chrome tab.
+2. Choose your preferred icon color under **Settings → Themes** before installing.
+3. Open Chrome’s **⋮** menu and tap **Install and create shortcut** (or **Add to Home screen**).
+4. Choose **Install** and confirm. **Create shortcut** opens the site in a Chrome tab instead.
+
+The installed web app opens directly to Habits in its own window. Keep an internet connection for tracking and sync. The launcher icon may keep the theme you selected at installation. Native Android releases remain paused.
+
 ## Privacy and data
 
 Set separate optional PINs for the web app and hidden items. Export a JSON backup from Settings or restore deleted habits and quits within 30 days. Expired items and their history are permanently removed the next time the tracker is accessed.

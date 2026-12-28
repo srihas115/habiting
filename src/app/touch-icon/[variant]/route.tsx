@@ -38,17 +38,22 @@ export async function GET(
   const colors = variants.find((item) => item.variant === variant);
   if (!colors) return new Response(null, { status: 404 });
   if (colors.width === null) {
-    // Keep the bookmarked URL and normal browser navigation.
+    // All palette variants identify the same installed web app.
     return Response.json(
       {
         name: brand.name,
         short_name: brand.name,
-        display: "browser",
+        id: "/",
+        start_url: "/habits",
+        scope: "/",
+        display: "standalone",
+        theme_color: colors.background,
+        background_color: colors.key.endsWith("-dark") ? "#101113" : "#f7f8fa",
         icons: androidSizes.map((width) => ({
           src: `/touch-icon/${colors.key}-${width}.png`,
           sizes: `${width}x${width}`,
           type: "image/png",
-          purpose: width === 512 ? "maskable" : "any",
+          purpose: width === 512 ? "any maskable" : "any",
         })),
       },
       { headers: { "Content-Type": "application/manifest+json" } },
