@@ -39,3 +39,9 @@ Open [the local app](http://127.0.0.1:3000). The tracker requires [Google sign-i
 Run `npm run check` for formatting, lint, types, unit tests, and a production build. Then run `npm run test:e2e` for browser tests.
 
 [Contributing](CONTRIBUTING.md) · [Native apps](docs/operations/native-apps-handoff.md) · [GitHub Sponsors](https://github.com/sponsors/srihas115) · [Buy Me a Coffee](https://buymeacoffee.com/srihas)
+
+### Testing iOS Home Screen widgets
+
+Open `apps/apple/Habiting.xcodeproj` in Xcode. For a signed device build, select the same development team for Habiting and HabitingWidgets and provision the App Group `group.app.habiting.ios` for both identifiers. Run Habiting on iOS 17 or later, sign in and sync. Long-press the Home Screen, open the widget gallery and search for Habiting. Choose **Today** (small) or **Last 7 Days** (medium).
+
+Widgets show aggregate progress only. An app PIN disables progress display. Open the app after midnight to refresh the summary. Native releases remain paused.

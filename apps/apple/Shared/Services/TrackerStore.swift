@@ -1,5 +1,8 @@
 import Combine
 import Foundation
+#if os(iOS)
+import WidgetKit
+#endif
 
 @MainActor
 final class TrackerStore: ObservableObject {
@@ -21,7 +24,37 @@ final class TrackerStore: ObservableObject {
 
     // Tracker state
     @Published var document: CloudDocument?
-    @Published var data: TrackerData?
+    @Published var data: TrackerData? {
+        didSet {
+            #if os(iOS)
+            updateWidgets()
+            #endif
+        }
+    }
+
+    #if os(iOS)
+    func updateWidgets() {
+        guard isSignedIn, let data, data.preferences?.pinHash?.isEmpty != false else {
+            HabitSnapshot.save(nil)
+            WidgetCenter.shared.reloadAllTimelines()
+            return
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier) ?? .current
+        let now = Date()
+        guard let midnight = calendar.dateInterval(of: .day, for: now)?.end else { return }
+        let day = LocalDate.at(instant: now, timeZoneIdentifier: calendar.timeZone.identifier)
+        let dates = (-6...0).map { LocalDate.shift(day, by: $0) }
+        let summaries = dates.map { HabitScoring.dayView(data: data, day: $0) }
+        guard let latest = summaries.last else { return }
+        let labels = calendar.veryShortWeekdaySymbols
+        HabitSnapshot.save(HabitSnapshot(
+            expires: midnight, completed: latest.completed, total: latest.total,
+            scores: summaries.map(\.score), weekdays: dates.map { labels[LocalDate.weekdayIndex($0)] }
+        ))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+    #endif
     @Published var revision: Int = 0
     @Published var selectedDate: String
     @Published var isLoading = false
@@ -92,6 +125,7 @@ final class TrackerStore: ObservableObject {
     }
 
     private func saveCredentials(token: String, email: String) {
+        if self.token != token { data = nil }
         self.token = token
         self.email = email
         KeychainStore.save(token, forKey: Self.tokenKey)
@@ -126,12 +160,14 @@ final class TrackerStore: ObservableObject {
 
         do {
             let doc = try await api.fetchTracker(baseURL: baseURL, token: token)
+            guard self.token == token else { return }
             if doc.data == nil {
                 let initMutation = CloudMutation.initialize(
                     requestId: UUID().uuidString.lowercased(),
                     timeZone: TimeZone.current.identifier
                 )
                 let initialized = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: initMutation)
+                guard self.token == token else { return }
                 applyDocument(initialized)
             } else {
                 applyDocument(doc)
@@ -168,6 +204,7 @@ final class TrackerStore: ObservableObject {
         )
         do {
             let doc = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: mutation)
+            guard self.token == token else { return false }
             applyDocument(doc)
             return true
         } catch APIError.unauthorized {

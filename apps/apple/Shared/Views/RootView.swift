@@ -29,6 +29,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 struct RootView: View {
     @EnvironmentObject private var store: TrackerStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: AppTab = .habits
 
     var body: some View {
@@ -41,6 +42,13 @@ struct RootView: View {
                 mainWorkspace
             }
         }
+        #if os(iOS)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active && (!store.isSignedIn || store.data != nil) {
+                store.updateWidgets()
+            }
+        }
+        #endif
         .preferredColorScheme(store.appearance.colorScheme)
         .task(id: store.token) {
             if store.isSignedIn && store.data == nil {

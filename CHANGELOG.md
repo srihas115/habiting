@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added small **Today** and medium **Last 7 Days** iOS Home Screen widgets. They show aggregate progress for visible habits and clear the saved summary on sign-out or when an app PIN is configured.
+
 - Added a new **Yearly** progress tab (`src/features/yearly/`) for annual target goals (such as reading 20 books by the end of the year):
   - Includes a year switcher (`‹ 2026 ›`), overall year completion ring and decimal score, separate equal-height rounded goal cards, inline optional icons, progress bars with a current-year **today pace marker** (`Ahead of pace`, `On pace`, `Behind pace`, `Goal reached`), `−` / direct count editor / `+` controls, optional notes, search (`/` and **Search all** `⌘K`), and `⋯` **Edit** / **Delete** actions.
   - Can be hidden or shown anytime via **Settings → Yearly → Show Yearly tab in navigation** (`preferences.showYearlyTab`, enabled by default).
