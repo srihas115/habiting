@@ -17,7 +17,7 @@ export const iconGroups = [
   ],
   [
     "Health",
-    "heartbeat heart brain pill vaccine dental toothbrush eye ear lungs bed zzz bath droplet stretching yoga smoking-no",
+    "heartbeat heart brain pill vaccine dental toothbrush nail-biting back-of-hand eye ear lungs bed zzz bath droplet stretching yoga smoking-no",
   ],
   [
     "Food",

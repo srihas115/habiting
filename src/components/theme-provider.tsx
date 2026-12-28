@@ -15,13 +15,23 @@ function HomeScreenIcon() {
   );
   const { resolvedTheme } = useTheme();
   const mode = resolvedTheme === "dark" ? "dark" : "light";
+  const base = `/touch-icon/${palette}-${mode}`;
   return (
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      type="image/png"
-      href={`/touch-icon/${palette}-${mode}.png`}
-    />
+    <>
+      <link rel="manifest" href={`${base}.webmanifest`} />
+      <link
+        rel="icon"
+        sizes="192x192"
+        type="image/png"
+        href={`${base}-192.png`}
+      />
+      <link
+        rel="apple-touch-icon"
+        sizes="180x180"
+        type="image/png"
+        href={`${base}.png`}
+      />
+    </>
   );
 }
 

@@ -2,15 +2,27 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
+import { brand } from "@/config/brand";
 import { COLOR_PALETTES, iconColors } from "@/config/palettes";
 
-const variants = COLOR_PALETTES.flatMap(({ id }) => {
+const themes = COLOR_PALETTES.flatMap(({ id }) => {
   const [light, dark, ink] = iconColors[id];
   return [
-    { variant: id + "-light.png", background: light, arrow: "#fff" },
-    { variant: id + "-dark.png", background: dark, arrow: ink },
+    { key: id + "-light", background: light, arrow: "#fff" },
+    { key: id + "-dark", background: dark, arrow: ink },
   ];
 });
+
+const androidSizes = [192, 512];
+const variants = themes.flatMap((theme) => [
+  { ...theme, variant: theme.key + ".png", width: 180 },
+  ...androidSizes.map((width) => ({
+    ...theme,
+    variant: `${theme.key}-${width}.png`,
+    width,
+  })),
+  { ...theme, variant: theme.key + ".webmanifest", width: null },
+]);
 
 export const dynamicParams = false;
 export const dynamic = "force-static";
@@ -25,7 +37,24 @@ export async function GET(
   const { variant } = await params;
   const colors = variants.find((item) => item.variant === variant);
   if (!colors) return new Response(null, { status: 404 });
-  const size = { width: 180, height: 180 };
+  if (colors.width === null) {
+    // Keep the bookmarked URL and normal browser navigation.
+    return Response.json(
+      {
+        name: brand.name,
+        short_name: brand.name,
+        display: "browser",
+        icons: androidSizes.map((width) => ({
+          src: `/touch-icon/${colors.key}-${width}.png`,
+          sizes: `${width}x${width}`,
+          type: "image/png",
+          purpose: width === 512 ? "maskable" : "any",
+        })),
+      },
+      { headers: { "Content-Type": "application/manifest+json" } },
+    );
+  }
+  const size = { width: colors.width, height: colors.width };
   const source = await readFile(
     join(process.cwd(), "public", "home-screen-icon.svg"),
     "utf8",

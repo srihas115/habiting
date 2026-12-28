@@ -182,6 +182,8 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   vaccine: IconVaccine,
   dental: IconDental,
   toothbrush: IconToothbrush,
+  "nail-biting": IconNailBiting,
+  "back-of-hand": IconBackOfHand,
   eye: IconEye,
   ear: IconEar,
   lungs: IconLungs,
@@ -328,12 +330,14 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   ban: IconBan,
 };
 
-function IconToothbrush({
+function OutlineIcon({
+  children,
   size = 24,
   stroke = 1.75,
   className,
   "aria-hidden": ariaHidden,
 }: {
+  children: React.ReactNode;
   size?: number | string;
   stroke?: number | string;
   className?: string;
@@ -353,13 +357,60 @@ function IconToothbrush({
       className={className}
       aria-hidden={ariaHidden}
     >
+      {children}
+    </svg>
+  );
+}
+
+type OutlineProps = Omit<Parameters<typeof OutlineIcon>[0], "children">;
+
+function IconToothbrush(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props}>
+      {" "}
       <path d="M 6.56 20.98 A 1.6 1.6 0 0 1 6.56 18.72 L 10.37 14.90 A 1.6 1.6 0 0 1 12.64 17.16 L 8.82 20.98 A 1.6 1.6 0 0 1 6.56 20.98 Z" />
       <path d="M 12.57 14.97 L 13.77 12.35" />
       <path d="M 13.77 12.35 L 20.13 5.99" />
       <path d="M 11.65 7.69 L 14.90 10.94" strokeWidth={1.6} />
       <path d="M 13.84 5.49 L 17.09 8.75" strokeWidth={1.6} />
       <path d="M 16.03 3.30 L 19.28 6.56" strokeWidth={1.6} />
-    </svg>
+    </OutlineIcon>
+  );
+}
+
+function IconNailBiting(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props}>
+      {" "}
+      <g transform="translate(0.5 0.8) rotate(32 12 12)">
+        <path d="M 6.5 21 L 7 11.2 C 7.2 8.2 8 6.4 8.6 5.6" />
+        <path d="M 17.5 21 L 17 11.2 C 16.8 8.2 16 6.4 15.4 5.6" />
+        <path d="M 8.3 11.2 L 8.6 5.6 C 8.8 3.6 10.1 2.7 12 2.7 C 13.9 2.7 15.2 3.6 15.4 5.6 L 15.7 11.2 C 15.7 13.2 14.2 14.3 12 14.3 C 9.8 14.3 8.3 13.2 8.3 11.2 Z" />
+        <path d="M 8.7 6.8 Q 12 5.2 15.3 6.8" strokeWidth="1.4" />
+        <path d="M 9.6 17.9 H 14.4" strokeWidth="1.5" />
+      </g>
+    </OutlineIcon>
+  );
+}
+
+function IconBackOfHand(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props} stroke={1.5}>
+      {" "}
+      <path d="M 7.1 13.5 L 3.8 10.9 A 1.65 1.65 0 0 0 1.8 13.5 L 6 18 C 7.7 19.9 9.7 21.4 12.7 21.4 H 14 C 17.9 21.4 20.5 18.5 21.1 14.6 L 22.1 8.5 A 1.55 1.55 0 0 0 19.1 8 L 18 12" />
+      <path d="M 18 12 L 18.5 5.1 A 1.65 1.65 0 0 0 15.2 4.8 L 14.6 11" />
+      <path d="M 14.6 11 L 14.2 3.5 A 1.7 1.7 0 0 0 10.8 3.6 L 11.1 11" />
+      <path d="M 11.1 11 L 9.5 4.8 A 1.65 1.65 0 0 0 6.3 5.6 L 7.8 12.5" />
+      <path d="M 7.05 6.35 Q 8.05 7.4 8.95 5.9" strokeWidth="1" />
+      <path d="M 11.55 4.8 Q 12.5 5.95 13.45 4.7" strokeWidth="1" />
+      <path d="M 15.9 6.0 Q 16.8 7.2 17.75 6.1" strokeWidth="1" />
+      <path d="M 19.75 9.15 Q 20.45 10.2 21.3 9.35" strokeWidth="1" />
+      <path d="M 2.9 13.0 Q 4.1 13.25 4.05 12.05" strokeWidth="1" />
+      <path
+        d="M 10.9 17.8 L 10.2 15.2 M 13.2 17.8 L 13.1 15 M 15.5 17.8 L 16.2 15.3"
+        strokeWidth="1.05"
+      />
+    </OutlineIcon>
   );
 }
 

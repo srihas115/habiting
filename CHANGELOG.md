@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added fingernail and back-of-hand icons to Health in the habit and quit pickers.
+
+- Android Home Screen shortcuts and the browser icon now use the selected palette and appearance.
+
 - New iOS Home Screen shortcuts use the selected web palette and light or dark appearance.
 
 - Added LinkedIn to the web icon picker for habits and quits.
