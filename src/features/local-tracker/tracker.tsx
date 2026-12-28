@@ -46,6 +46,7 @@ import {
   IconPlus,
   IconSettings,
   IconShieldCheck,
+  IconTargetArrow,
   IconUpload,
   IconTrash,
   IconRefresh,
@@ -141,11 +142,13 @@ import { BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
 
 import { HiddenQuitsList, DeletedQuits, QuitTab } from "../quit/quit-tab";
+import { YearlyTab } from "../yearly/yearly-tab";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
   { id: "quit", label: "Quit", Icon: IconShieldCheck },
   { id: "progress", label: "Progress", Icon: IconChartBar },
+  { id: "yearly", label: "Yearly", Icon: IconTargetArrow },
   { id: "settings", label: "Settings", Icon: IconSettings },
 ] as const;
 type Section = (typeof sections)[number]["id"];
@@ -2326,6 +2329,8 @@ export function CloudTracker({
     ? settings
     : activeSettingsCategory.settings;
   const [quitSearchKey, setQuitSearchKey] = useState(0);
+  const [searchYear, setSearchYear] = useState<number>();
+  const [yearlySearchKey, setYearlySearchKey] = useState(0);
   const [habitFolderFilter, setHabitFolderFilter] =
     useState<FolderFilter>("all");
   const [showHiddenOffDays, setShowHiddenOffDays] = useState(false);
@@ -2401,6 +2406,7 @@ export function CloudTracker({
     window.requestAnimationFrame(() => returnFocusRef.current?.focus());
   }
   function selectSection(next: Section) {
+    setSearchYear(undefined);
     setEditor(null);
     setSearch("");
     setSection(next);
@@ -2411,15 +2417,19 @@ export function CloudTracker({
     const key = event.key;
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
     event.preventDefault();
+    const visibleTabs =
+      data?.preferences?.showYearlyTab === false
+        ? sections.filter((item) => item.id !== "yearly")
+        : sections;
     const next =
       key === "Home"
         ? 0
         : key === "End"
-          ? sections.length - 1
-          : (index + (key === "ArrowRight" ? 1 : -1) + sections.length) %
-            sections.length;
-    selectSection(sections[next].id);
-    document.getElementById(`tab-${sections[next].id}`)?.focus();
+          ? visibleTabs.length - 1
+          : (index + (key === "ArrowRight" ? 1 : -1) + visibleTabs.length) %
+            visibleTabs.length;
+    selectSection(visibleTabs[next].id);
+    document.getElementById(`tab-${visibleTabs[next].id}`)?.focus();
   }
   // Setup, loading and error screens keep Sign out in the header; in the
   // tracker itself it lives in Settings.
@@ -3157,11 +3167,14 @@ export function CloudTracker({
                   return;
                 }
                 setSearch(result.label);
+                setSearchYear(result.year);
                 if (result.section === "habits") {
                   setDayChoice("today");
                   setHabitFolderFilter("all");
                 }
                 if (result.section === "quit") setQuitSearchKey((k) => k + 1);
+                if (result.section === "yearly")
+                  setYearlySearchKey((k) => k + 1);
                 requestAnimationFrame(() => {
                   const field = document.querySelector<HTMLInputElement>(
                     '[role="tabpanel"] input[type="search"]',
@@ -3178,7 +3191,10 @@ export function CloudTracker({
             role="tablist"
             aria-label="Tracker sections"
           >
-            {sections.map(({ id, label, Icon }, index) => (
+            {(data.preferences?.showYearlyTab === false
+              ? sections.filter((item) => item.id !== "yearly")
+              : sections
+            ).map(({ id, label, Icon }, index) => (
               <button
                 key={id}
                 role="tab"
@@ -3601,6 +3617,19 @@ export function CloudTracker({
                 />
               </section>
             )}
+            {section === "yearly" &&
+              data.preferences?.showYearlyTab !== false && (
+                <YearlyTab
+                  key={yearlySearchKey}
+                  initialYear={searchYear}
+                  initialSearch={search}
+                  data={data}
+                  today={today}
+                  pending={pending}
+                  perform={act}
+                  notify={(text) => notify({ text })}
+                />
+              )}
             {section === "settings" && (
               <section
                 role="tabpanel"
@@ -3838,6 +3867,36 @@ export function CloudTracker({
                                   }
                                 />
                                 <span>Ask before resetting a quit streak</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("yearly") && (
+                          <section
+                            className={styles.panel}
+                            aria-label={query ? undefined : "Yearly"}
+                          >
+                            <div className={styles.choiceList}>
+                              {Boolean(query) && <h2>Yearly</h2>}
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.showYearlyTab !== false
+                                  }
+                                  disabled={pending}
+                                  onChange={(event) => {
+                                    const checked = event.target.checked;
+                                    void run(() =>
+                                      perform({
+                                        type: "preferences",
+                                        showYearlyTab: checked,
+                                        expectedToday: today,
+                                      }),
+                                    );
+                                  }}
+                                />
+                                <span>Show Yearly tab in navigation</span>
                               </label>
                             </div>
                           </section>

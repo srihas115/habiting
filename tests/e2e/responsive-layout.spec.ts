@@ -120,8 +120,14 @@ for (const vp of viewports) {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await setupSeededTracker(page);
 
-    // 1. All 4 primary nav tabs are inside the viewport and non-overlapping.
-    const tabNames = ["Habits", "Quit", "Progress", "Settings"] as const;
+    // 1. All 5 primary nav tabs are inside the viewport and non-overlapping.
+    const tabNames = [
+      "Habits",
+      "Quit",
+      "Progress",
+      "Yearly",
+      "Settings",
+    ] as const;
     const tabBoxes = [];
     for (const name of tabNames) {
       const tab = page.getByRole("tab", { name, exact: true });
@@ -313,6 +319,14 @@ for (const vp of viewports) {
       page.getByRole("heading", { name: "Progress", exact: true }),
       vp,
       `${vp.name} Progress heading`,
+    );
+
+    await page.getByRole("tab", { name: "Yearly", exact: true }).click();
+    await expectNoHorizontalOverflow(page, `${vp.name} yearly`);
+    await expectInViewport(
+      page.getByRole("button", { name: "Next year", exact: true }),
+      vp,
+      `${vp.name} year switcher`,
     );
 
     // 7. Settings tab.

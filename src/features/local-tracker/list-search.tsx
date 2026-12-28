@@ -7,7 +7,7 @@ export function ListSearch({
   value,
   onChange,
 }: {
-  items: "habits" | "quits" | "settings";
+  items: "habits" | "quits" | "settings" | "yearly goals";
   value: string;
   onChange: (value: string) => void;
 }) {
