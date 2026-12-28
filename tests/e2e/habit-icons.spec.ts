@@ -81,6 +81,12 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
   await picker.getByRole("tab", { name: "Icons" }).click();
   await picker.getByRole("button", { name: "Random icon" }).click();
   await expect(change.locator("svg")).toBeVisible();
+  await picker.getByLabel("Filter icons").fill("biting nails");
+  for (const name of ["nail biting", "back of hand"]) {
+    await expect(
+      picker.getByRole("button", { name, exact: true }).locator("svg"),
+    ).toBeVisible();
+  }
   await picker.getByLabel("Filter icons").fill("building mosque");
   await picker
     .getByRole("button", { name: "building mosque", exact: true })

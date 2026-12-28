@@ -50,6 +50,8 @@ export const iconKeywords: Record<string, string> = {
   pray: "prayer",
   yoga: "meditate meditation",
   dental: "teeth tooth brush floss",
+  "nail-biting": "nails biting fingernail finger manicure cuticle",
+  "back-of-hand": "nail biting fingernails fingers palm manicure",
   toothbrush: "brush teeth tooth dental hygiene floss morning night",
   pill: "medicine vitamins",
   "smoking-no": "quit smoking",

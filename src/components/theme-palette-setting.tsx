@@ -83,8 +83,9 @@ export function ThemePaletteSetting({
         </legend>
         <p className={styles.hint}>
           Changes accent, progress, and tint colors while keeping the neutral
-          gray surfaces from Light and Dark mode. To update an existing iPhone
-          Home Screen icon, add the shortcut again from Safari.
+          gray surfaces from Light and Dark mode. If your Android or iPhone Home
+          Screen icon still shows the old theme, add the shortcut again from
+          your browser.
         </p>
         {GROUPS.map((group) => {
           const items = COLOR_PALETTES.filter((p) => p.group === group.id);

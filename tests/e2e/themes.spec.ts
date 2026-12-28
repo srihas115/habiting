@@ -64,6 +64,11 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   expect(lightVars.primary.toLowerCase()).toBe("#3269c7");
   expect(lightVars.bg.toLowerCase()).toBe("#f7f8fa");
 
+  const manifest = page.locator('head link[rel="manifest"]');
+  await expect(manifest).toHaveAttribute(
+    "href",
+    "/touch-icon/ocean-light.webmanifest",
+  );
   const icon = page.locator('head link[rel="apple-touch-icon"]');
   await expect(icon).toHaveAttribute("href", "/touch-icon/ocean-light.png");
 
@@ -76,6 +81,11 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     .toBe("ocean");
 
   await expect(icon).toHaveAttribute("href", "/touch-icon/ocean-light.png");
+
+  await expect(manifest).toHaveAttribute(
+    "href",
+    "/touch-icon/ocean-light.webmanifest",
+  );
 
   // Switch to Dark mode + Midnight & Lime; background stays neutral dark gray.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
@@ -108,6 +118,39 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     return Array.from(ctx.getImageData(0, 0, 1, 1).data);
   });
   expect(pixel).toEqual([197, 244, 103, 255]);
+
+  await expect(manifest).toHaveAttribute(
+    "href",
+    "/touch-icon/midnight-dark.webmanifest",
+  );
+  await expect(page.locator('head link[rel="icon"]')).toHaveAttribute(
+    "href",
+    "/touch-icon/midnight-dark-192.png",
+  );
+  const response = await page.request.get(
+    (await manifest.getAttribute("href"))!,
+  );
+  expect(response.headers()["content-type"]).toContain(
+    "application/manifest+json",
+  );
+  const { icons } = await response.json();
+  for (const [width, purpose] of [
+    [192, "any"],
+    [512, "maskable"],
+  ] as const) {
+    const src = `/touch-icon/midnight-dark-${width}.png`;
+    expect(icons).toContainEqual({
+      src,
+      sizes: `${width}x${width}`,
+      type: "image/png",
+      purpose,
+    });
+    const image = await page.request.get(src);
+    expect(image.headers()["content-type"]).toBe("image/png");
+    const png = await image.body();
+    expect(png.readUInt32BE(16)).toBe(width);
+    expect(png.readUInt32BE(20)).toBe(width);
+  }
 
   // No horizontal overflow on narrow 320px phones.
   await page.setViewportSize({ width: 320, height: 700 });
