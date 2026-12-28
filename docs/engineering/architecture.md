@@ -111,3 +111,7 @@ Before cloud activation, the authenticated API can supply a stable local cache n
 ## Per-habit activity history
 
 `src/features/progress/habit-activity.ts` builds a rolling 365-day view from one habit's dated settings and its existing progress records. It reuses `settingsOn`, calendar-label arithmetic and `progressFraction`, preserving historical targets, type changes and deleted gaps. Eligible dates without records contribute zero; untracked dates are excluded from averages. No history is fabricated and no storage/API/schema is added. `HabitActivityChart` renders only when a habit's Activity disclosure is expanded. Its SVG is a compact visual with hover descriptions; full-size HTML date and previous/next controls expose exact dated counts and targets, and Open this day changes the existing tracking date for corrections. This is a habits-only web slice, separate from the planned overall annual Progress view and native charts.
+
+### iOS Home Screen widgets
+
+The iOS app writes seven daily scores, weekday labels, today's completion totals and a local midnight expiry to the shared App Group. The WidgetKit extension reads this summary without credentials or network access. The app refreshes it when applying tracker data or returning to the foreground. Hidden habits are excluded. Sign-out and an app PIN clear the summary and request a timeline reload. iOS controls reload timing, so a previously rendered snapshot can remain visible briefly. At tracker midnight the timeline switches to an unavailable state until the app updates the summary.

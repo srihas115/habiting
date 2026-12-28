@@ -13,6 +13,7 @@ export const settingsIndex = {
   deletion: "When I delete a habit|timing tomorrow",
   habits: "Habits|move completed to bottom",
   quit: "Quit|ask before resetting streak confirmation",
+  yearly: "Yearly|annual goals books tab show hide",
   notifications: "Notifications|reminders alerts time schedule push",
   shortcuts: "Keyboard shortcuts|hotkeys keybindings keystrokes ctrl cmd slash",
   appPin: "App PIN|lock",
@@ -34,8 +35,9 @@ export function matchingSettings(query: string) {
   );
 }
 type Result = {
-  section: "habits" | "quit" | "settings";
+  section: "habits" | "quit" | "yearly" | "settings";
   label: string;
+  year?: number;
   id: string;
 };
 export function UniversalSearch({
@@ -110,6 +112,20 @@ export function UniversalSearch({
               q.name.toLowerCase().includes(query),
           )
           .map((q) => ({ section: "quit" as const, label: q.name, id: q.id })),
+        ...(data.preferences?.showYearlyTab !== false
+          ? (data.yearlyGoals ?? [])
+              .filter(
+                (goal) =>
+                  goal.name.toLowerCase().includes(query) ||
+                  goal.unit.toLowerCase().includes(query),
+              )
+              .map((goal) => ({
+                section: "yearly" as const,
+                label: goal.name,
+                year: goal.year,
+                id: goal.id,
+              }))
+          : []),
         ...matchingSettings(query).map((id) => ({
           section: "settings" as const,
           label: settingsIndex[id].split("|")[0],
@@ -197,7 +213,9 @@ export function UniversalSearch({
                     ? "Habit"
                     : result.section === "quit"
                       ? "Quit"
-                      : "Setting"}
+                      : result.section === "yearly"
+                        ? `Yearly · ${result.year}`
+                        : "Setting"}
                 </small>
               </button>
             ))}

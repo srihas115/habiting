@@ -19,6 +19,11 @@ import {
   type QuitInput,
   type QuitMode,
 } from "../quit/model";
+import {
+  yearlyGoalInputSchema,
+  yearlyGoalSchema,
+  type YearlyGoalInput,
+} from "../yearly/model";
 export { isSingleEmoji } from "../habit-icons/values";
 
 export const BACKUP_LIMIT = 2_000_000;
@@ -244,6 +249,7 @@ const preferencesSchema = z.strictObject({
   confirmQuitReset: z.boolean().optional(),
   notificationsEnabled: z.boolean().optional(),
   showWhatsNew: z.boolean().optional(),
+  showYearlyTab: z.boolean().optional(),
   blurOnTabOut: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
   hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
@@ -259,6 +265,8 @@ const trackerSchema = z.strictObject({
   progress: z.array(progressSchema).max(20_000),
   /** Behaviors being quit (MVP-11). Older trackers do not have it. */
   quits: z.array(quitSchema).max(200).optional(),
+  /** Optional annual target goals (e.g. "Read 20 books in 2026"). */
+  yearlyGoals: z.array(yearlyGoalSchema).max(200).optional(),
   /** Optional user-created folders for organizing habits and quits. */
   folders: z.array(folderSchema).max(50).optional(),
 });
@@ -294,10 +302,16 @@ export type TrackerCommand = Dated &
         confirmQuitReset?: boolean;
         notificationsEnabled?: boolean;
         showWhatsNew?: boolean;
+        showYearlyTab?: boolean;
         blurOnTabOut?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
       }
+    | { type: "yearlyAdd"; input: YearlyGoalInput }
+    | { type: "yearlyEdit"; goalId: string; input: YearlyGoalInput }
+    | { type: "yearlyDelta"; goalId: string; delta: 1 | -1 }
+    | { type: "yearlySetCount"; goalId: string; count: number }
+    | { type: "yearlyDelete"; goalId: string }
     | { type: "habitHidden"; habitId: string; hidden: boolean }
     | { type: "quitHidden"; quitId: string; hidden: boolean }
     | { type: "folderAdd"; name: string }
@@ -492,6 +506,12 @@ export function validateTracker(input: unknown): TrackerData {
     if (quitIds.has(quit.id) || !quitIsConsistent(quit))
       throw new TrackerError("Invalid quit history in backup.");
     quitIds.add(quit.id);
+  }
+  const yearlyIds = new Set<string>();
+  for (const goal of data.yearlyGoals ?? []) {
+    if (yearlyIds.has(goal.id))
+      throw new TrackerError("Duplicate yearly goal in backup.");
+    yearlyIds.add(goal.id);
   }
   const days = new Set<string>();
   for (const entry of data.progress) {
@@ -759,6 +779,9 @@ export function applyCommand(
       ...(command.showWhatsNew !== undefined
         ? { showWhatsNew: command.showWhatsNew }
         : {}),
+      ...(command.showYearlyTab !== undefined
+        ? { showYearlyTab: command.showYearlyTab }
+        : {}),
       ...(command.blurOnTabOut !== undefined
         ? { blurOnTabOut: command.blurOnTabOut }
         : {}),
@@ -785,6 +808,79 @@ export function applyCommand(
     if (!nextPreferences.pinHash && nextPreferences.hiddenPasswordHash === null)
       delete nextPreferences.hiddenPasswordHash;
     data.preferences = preferencesSchema.parse(nextPreferences);
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyAdd") {
+    const input = yearlyGoalInputSchema.parse(command.input);
+    const goals = data.yearlyGoals ?? [];
+    if (goals.length >= 200)
+      throw new TrackerError("You can save up to 200 yearly goals.");
+    const stamp = context.now.toISOString();
+    data.yearlyGoals = [
+      ...goals,
+      {
+        id: context.id(),
+        name: input.name,
+        ...(input.icon ? { icon: input.icon } : {}),
+        year: input.year,
+        target: input.target,
+        unit: input.unit,
+        count: input.count,
+        ...(input.notes ? { notes: input.notes } : {}),
+        createdAt: stamp,
+        updatedAt: stamp,
+      },
+    ];
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyEdit") {
+    const input = yearlyGoalInputSchema.parse(command.input);
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    goal.name = input.name;
+    if (input.icon) goal.icon = input.icon;
+    else delete goal.icon;
+    goal.year = input.year;
+    goal.target = input.target;
+    goal.unit = input.unit;
+    goal.count = input.count;
+    if (input.notes) goal.notes = input.notes;
+    else delete goal.notes;
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyDelta") {
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    const next = goal.count + command.delta;
+    if (next < 0 || next > 1_000_000) return validateTracker(data);
+    goal.count = next;
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlySetCount") {
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    goal.count = z
+      .number()
+      .int()
+      .nonnegative()
+      .max(1_000_000)
+      .parse(command.count);
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyDelete") {
+    const goals = data.yearlyGoals ?? [];
+    if (!goals.some((item) => item.id === command.goalId))
+      throw new TrackerError("That yearly goal no longer exists.");
+    data.yearlyGoals = goals.filter((item) => item.id !== command.goalId);
     return validateTracker(data);
   }
   if (command.type === "habitHidden") {

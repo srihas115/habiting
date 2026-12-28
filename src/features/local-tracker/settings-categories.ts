@@ -9,6 +9,7 @@ import {
   IconLock,
   IconShieldCheck,
   IconSun,
+  IconTargetArrow,
   IconTrash,
   IconUser,
 } from "@tabler/icons-react";
@@ -20,6 +21,7 @@ export type SettingsCategoryId =
   | "appearance"
   | "habits"
   | "quit"
+  | "yearly"
   | "notifications"
   | "shortcuts"
   | "security"
@@ -82,6 +84,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         description: "Configure confirmation prompts for quit streaks.",
         Icon: IconShieldCheck,
         settings: ["quit"],
+      },
+      {
+        id: "yearly",
+        label: "Yearly",
+        description: "Show or hide the Yearly goals tab in navigation.",
+        Icon: IconTargetArrow,
+        settings: ["yearly"],
       },
       {
         id: "notifications",
