@@ -145,3 +145,18 @@ export function applyPalette(id: PaletteId, persist = true): void {
   }
   for (const listener of listeners) listener();
 }
+
+// Light background, dark background and dark-mode arrow. Light arrows are white.
+export const iconColors: Record<PaletteId, readonly [string, string, string]> =
+  {
+    hunter: ["#386641", "#a7c957", "#1a2a11"],
+    sage: ["#496d64", "#8ba888", "#15231f"],
+    midnight: ["#49690d", "#c5f467", "#141d06"],
+    lavender: ["#7055cf", "#b4a1ec", "#1b1433"],
+    ocean: ["#3269c7", "#82b4df", "#0f2035"],
+    terracotta: ["#a6543a", "#d99b7c", "#2b1910"],
+    mint: ["#1b715a", "#72d6ad", "#0e2920"],
+    titanium: ["#454c54", "#a7b0ba", "#101214"],
+    gunmetal: ["#1f68c7", "#559cff", "#0c1420"],
+    "steel-gold": ["#846224", "#c9a96e", "#1a1409"],
+  };
