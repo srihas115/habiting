@@ -111,7 +111,7 @@
   stroke: var(--surface-muted);
 }
 .ringValue {
-  stroke: var(--quit-progress);
+  stroke: var(--primary);
   stroke-linecap: round;
   transition: stroke-dasharray var(--duration-normal) var(--ease-out);
 }

@@ -44,7 +44,7 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--on-primary`       | `#ffffff`           | `#1a2a11`           | Text/icons on `--primary`                                                                  |
 | `--habit-progress`   | `#386641`           | `#a7c957`           | Habit rings, progress bars, status dot                                                     |
 | `--habit-tint`       | `#eef2eb`           | `#212918`           | Active habit nav fill, complete mark tint                                                  |
-| `--quit-progress`    | `#7153b7`           | `#b39ae9`           | Quit rings, check-in CTA, quit accent                                                      |
+| `--quit-progress`    | `#7153b7`           | `#b39ae9`           | Calendar quit rings, check-in CTA, quit accent                                             |
 | `--on-quit`          | `#ffffff`           | `#1b122e`           | Text/icons on `--quit-progress`                                                            |
 | `--quit-tint`        | `#f0ecf8`           | `#2b253a`           | Quit accent tint                                                                           |
 | `--focus`            | `#386641`           | `#a7c957`           | Keyboard `:focus-visible` outline                                                          |
@@ -165,7 +165,7 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 ## 7. Progress Indicators & Motion
 
 - **Habit Daily Ring:** `104px`–`120px` SVG ring, `stroke-width: 5`, `--surface-muted` track, `--habit-progress` fill, `-90deg` origin, `stroke-linecap: round`.
-- **Quit Milestone Ring:** `76px` SVG ring, `stroke-width: 4`, `--quit-progress` fill.
+- **Quit Milestone Ring:** `76px` SVG ring, `stroke-width: 4`, `--primary` stroke matching the New quit button.
 - **Monthly Calendar Rings:** Dual concentric SVG rings (`4` outer habit stroke, `3.5` inner quit stroke, dashed `1.5 4` `--border-strong` for untracked days).
 - **Linear Progress Bars:** `4px`–`5px` height, `--radius-full`, `--surface-muted` track, `--habit-progress` fill.
 - **Motion Tokens:** `--duration-fast: 160ms`, `--duration-normal: 200ms`, `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`.
