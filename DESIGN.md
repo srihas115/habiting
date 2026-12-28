@@ -54,6 +54,8 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--danger`           | `#b43246`           | `#f292a2`           | Destructive actions, errors                                                                |
 | `--on-danger`        | `#ffffff`           | `#2c0d14`           | Text/icons on `--danger`                                                                   |
 | `--danger-tint`      | `#fbecee`           | `#381d23`           | Destructive icon well, error tint                                                          |
+| `--birthday`         | `#c8377a`           | `#ec6fa8`           | Tracking anniversary marker on Progress calendar                                           |
+| `--on-birthday`      | `#ffffff`           | `#240816`           | Text/icons on `--birthday`                                                                 |
 | `--backdrop`         | `rgb(0 0 0 / 0.45)` | `rgb(0 0 0 / 0.65)` | Modal dialog backdrop                                                                      |
 
 Habit activity charts also use `--habit-activity-1`, `--habit-activity-2` and `--habit-activity-3`, defined centrally as 25%, 50% and 75% mixes of `--habit-progress` with `--surface`. The fourth shade is `--habit-progress`; zero uses `--surface-muted` and untracked days have a dashed `--border-strong` outline. Compact squares are noninteractive visual marks with hover descriptions; full-size date and step controls provide keyboard/touch inspection.
@@ -105,6 +107,8 @@ Use the canonical 8pt-grid spacing scale (`--space-1` through `--space-16`, with
 - `--radius-md`: `8px` — buttons, inputs, icon buttons, inline controls
 - `--radius-lg`: `12px` — panels, cards, dialogs, popovers, icon picker
 - `--radius-full`: `9999px` — progress rails, pills, circular marks
+
+**Concentric corner radius:** When a rounded control sits inside a padded rounded container (menus, popovers, previews, dialogs), set the inner radius to `outer radius - padding` (e.g. `12px` container with `4px` padding → `8px` inner item; `12px` with `8px` padding → `4px`–`6px` inner item).
 
 ### Elevation & Z-Index
 
@@ -173,7 +177,8 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 
 - **Focus Ring:** Visible `2px solid var(--focus)` outline with `2px`–`3px` offset on all links, buttons, inputs, selects, textareas, and `<summary>` elements (`:focus-visible`).
 - **Touch Targets:** Minimum `44×44px` on all interactive controls (including icon picker cells, toast close buttons, calendar day buttons, and sidebar utility links).
-- **Dialogs & Popovers:** Modal dialogs use `role="dialog"`, `aria-modal="true"`, `overflow-y: auto` for 200% zoom, Escape-to-close, and return focus to the triggering control on close.
+- **Dialogs & Popovers:** Modal dialogs use `role="dialog"`, `aria-modal="true"`, `overflow-y: auto` for 200% zoom, Escape-to-close, and return focus to the triggering control on close. On phones (`<= 600px`), dialogs present as bottom sheets anchored at the bottom edge with `env(safe-area-inset-bottom)` clearance.
+- **Loading states:** Prefer calm gray skeleton layouts matching the screen structure over blank centered spinners. Disable pulsing when `prefers-reduced-motion: reduce` is active.
 - **Screen Readers:** Announce async/import/filter updates politely (`aria-live="polite"`), use `.sr-only` instead of `font-size: 0` for visually hidden labels, and keep `<main id="main">` present in loading states.
 
 ---

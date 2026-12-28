@@ -38,43 +38,51 @@ export default async function LoginPage({
       : undefined;
   return (
     <AuthShell>
-      <div>
-        <p className={styles.eyebrow}>Sign in</p>
-        <h1>Sign in to habiting</h1>
-        <p className={styles.muted}>
-          Use your Google account to open your tracker.
-        </p>
-      </div>
-      <section className={styles.card}>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
+      <div className={styles.loginLayout}>
+        <div className={styles.loginIntro}>
+          <h1>Sign in to habiting</h1>
+          <p className={styles.muted}>
+            Use your Google account to open your tracker.
           </p>
-        )}
-        {query.signedOut && !error && (
-          <p role="status">You’re signed out of habiting on this browser.</p>
-        )}
-        {config ? (
-          <>
-            <GoogleSignInButton />
-            <p className={styles.muted}>
-              Google handles your password and 2-step verification. habiting
-              only receives your name, email address and profile picture.
+        </div>
+        <div className={styles.loginActions}>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
             </p>
-          </>
-        ) : (
-          <>
-            <h2>Google sign-in is being connected.</h2>
-            <p>Habits remain locked until Google sign-in is configured.</p>
-          </>
-        )}
-      </section>
-      <p className={styles.muted}>
-        Signing out locks habits on this browser. Use the same Google account to
-        reopen its history. Cloud sync becomes available when storage is
-        connected; importing older browser history requires your confirmation.
-      </p>
-      <Link href="/">Return home</Link>
+          )}
+          {query.signedOut && !error && (
+            <p className={styles.status} role="status">
+              You’re signed out of habiting on this browser.
+            </p>
+          )}
+          {config ? (
+            <>
+              <GoogleSignInButton />
+              <p className={styles.note}>
+                Google handles your password and 2-step verification. habiting
+                only receives your name, email address and profile picture.
+              </p>
+            </>
+          ) : (
+            <div className={styles.unavailable}>
+              <h2>Google sign-in is being connected.</h2>
+              <p className={styles.muted}>
+                Habits remain locked until Google sign-in is configured.
+              </p>
+            </div>
+          )}
+          <div className={styles.loginFooter}>
+            <p className={styles.note}>
+              Signing out locks habits on this browser. Use the same Google
+              account to reopen its history.
+            </p>
+            <Link className={styles.button} href="/">
+              Return home
+            </Link>
+          </div>
+        </div>
+      </div>
     </AuthShell>
   );
 }

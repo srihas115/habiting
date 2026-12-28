@@ -9,7 +9,11 @@ import { useState } from "react";
 import { localDateAt } from "../../domain/dates";
 import { formatDuration } from "../local-tracker/timer";
 import { ConfirmDialog } from "../local-tracker/confirm-dialog";
-import { dayView, type TrackerData } from "../local-tracker/model";
+import {
+  dayView,
+  effectiveTrackingType,
+  type TrackerData,
+} from "../local-tracker/model";
 import { quitDayState } from "../quit/model";
 import {
   firstHabitOrQuitDate,
@@ -412,7 +416,8 @@ export function MonthRings({
                   marginBottom: 12,
                   padding: "8px 12px",
                   borderRadius: 8,
-                  background: "color-mix(in srgb, #ec4899 14%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--birthday) 14%, transparent)",
                   color: "var(--foreground)",
                   fontWeight: 500,
                 }}
@@ -434,19 +439,19 @@ export function MonthRings({
                     <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {completedHabits.map(
                         ({ habit, count, settings, entry }) => {
+                          const goal = effectiveTrackingType(settings);
                           const items =
-                            settings.trackingType === "checklist"
+                            goal === "checklist"
                               ? (entry?.itemsSnapshot ?? settings.items ?? [])
                               : [];
                           return (
                             <li key={habit.id}>
                               {habit.name}
-                              {settings.trackingType === "counter"
+                              {goal === "counter"
                                 ? ` (${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""})`
-                                : settings.trackingType === "timer"
+                                : goal === "timer"
                                   ? ` (${formatDuration(count)} / ${formatDuration(settings.target)})`
-                                  : settings.trackingType === "checklist" &&
-                                      items.length > 0
+                                  : goal === "checklist" && items.length > 0
                                     ? ` (${items.map((item) => item.label).join(", ")})`
                                     : ""}
                             </li>
@@ -467,7 +472,8 @@ export function MonthRings({
                     <ul style={{ margin: 0, paddingLeft: 16 }}>
                       {incompleteHabits.map(
                         ({ habit, count, settings, entry }) => {
-                          if (settings.trackingType === "checklist") {
+                          const goal = effectiveTrackingType(settings);
+                          if (goal === "checklist") {
                             const items =
                               entry?.itemsSnapshot ?? settings.items ?? [];
                             const checked = new Set(entry?.checkedItems ?? []);
@@ -487,7 +493,7 @@ export function MonthRings({
                           return (
                             <li key={habit.id}>
                               {habit.name} (
-                              {settings.trackingType === "timer"
+                              {goal === "timer"
                                 ? `${formatDuration(count)} / ${formatDuration(settings.target)}`
                                 : `${count}/${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
                               )

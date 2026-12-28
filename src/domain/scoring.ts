@@ -3,7 +3,8 @@ export type HabitProgress =
   | { type: "boolean"; count: number; target: 1 }
   | { type: "counter"; count: number; target: number }
   | { type: "checklist"; count: number; target: number }
-  | { type: "timer"; count: number; target: number };
+  | { type: "timer"; count: number; target: number }
+  | { type: "interval"; count: number; target: number };
 
 export function progressFraction(progress: HabitProgress): number {
   if (!Number.isSafeInteger(progress.target) || progress.target <= 0) {
@@ -16,7 +17,8 @@ export function progressFraction(progress: HabitProgress): number {
     progress.type !== "boolean" &&
     progress.type !== "counter" &&
     progress.type !== "checklist" &&
-    progress.type !== "timer"
+    progress.type !== "timer" &&
+    progress.type !== "interval"
   ) {
     throw new TypeError("Unknown tracking type");
   }

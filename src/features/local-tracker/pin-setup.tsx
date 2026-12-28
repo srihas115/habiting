@@ -1,8 +1,170 @@
 import { IconBackspace } from "@tabler/icons-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 import { createPinHash, verifyPinHash } from "./pin";
 import styles from "./tracker.module.css";
+
+function PinPadBody({
+  prompt,
+  note,
+  digits,
+  error,
+  shakeKey,
+  busy,
+  inputRef,
+  onEnter,
+}: {
+  prompt: string;
+  note?: string;
+  digits: string;
+  error: string;
+  shakeKey: number;
+  busy: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  onEnter: (value: string) => void;
+}) {
+  return (
+    <div
+      className={styles.pinSetup}
+      onKeyDown={(event) => {
+        if (
+          event.target === inputRef.current ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey
+        )
+          return;
+        if (/^\d$/.test(event.key) || event.key === "Backspace") {
+          event.preventDefault();
+          onEnter(
+            event.key === "Backspace"
+              ? digits.slice(0, -1)
+              : digits + event.key,
+          );
+        }
+      }}
+    >
+      <div aria-live="polite">{prompt}</div>
+      {note && <span>{note}</span>}
+      <div
+        key={shakeKey}
+        className={
+          error ? `${styles.pinDots} ${styles.pinShake}` : styles.pinDots
+        }
+        data-error={error ? "true" : undefined}
+      >
+        <input
+          ref={inputRef}
+          type="password"
+          aria-label={prompt}
+          inputMode="none"
+          autoComplete="off"
+          autoFocus
+          readOnly={busy}
+          value={digits}
+          onChange={(e) => onEnter(e.target.value)}
+        />
+        {[0, 1, 2, 3].map((i) => (
+          <i aria-hidden="true" key={i} data-filled={digits.length > i} />
+        ))}
+      </div>
+      {error && (
+        <span role="alert" className={styles.error}>
+          {error}
+        </span>
+      )}
+      <div className={styles.pinKeys}>
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
+          <button
+            key={digit}
+            type="button"
+            disabled={busy}
+            aria-label={digit}
+            onClick={() => onEnter(digits + digit)}
+          >
+            {digit}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-label="Delete last digit"
+          disabled={busy || !digits}
+          onClick={() => onEnter(digits.slice(0, -1))}
+        >
+          <IconBackspace aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PinUnlockDialog({
+  title,
+  prompt,
+  pinHash,
+  pending,
+  onUnlock,
+  onClose,
+}: {
+  title: string;
+  prompt: string;
+  pinHash: string;
+  pending: boolean;
+  onUnlock: () => void;
+  onClose: () => void;
+}) {
+  const [digits, setDigits] = useState("");
+  const [error, setError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const busy = pending || checking;
+
+  async function enter(value: string) {
+    if (busy) return;
+    const next = value.replace(/\D/g, "").slice(0, 4);
+    setDigits(next);
+    setError("");
+    if (next.length < 4) return;
+    setDigits("");
+    setChecking(true);
+    try {
+      const ok = await verifyPinHash(next, pinHash);
+      if (!input.current) return;
+      if (ok) {
+        onUnlock();
+      } else {
+        setError("Incorrect PIN. Try again.");
+        setShakeKey((k) => k + 1);
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      open
+      title={title}
+      onClose={onClose}
+      actions={
+        <button type="button" className={styles.button} onClick={onClose}>
+          Cancel
+        </button>
+      }
+    >
+      <PinPadBody
+        prompt={prompt}
+        digits={digits}
+        error={error}
+        shakeKey={shakeKey}
+        busy={busy}
+        inputRef={input}
+        onEnter={(value) => void enter(value)}
+      />
+    </ConfirmDialog>
+  );
+}
 
 export function PinSetup({
   mode,
@@ -25,6 +187,7 @@ export function PinSetup({
   const [digits, setDigits] = useState("");
   const [first, setFirst] = useState("");
   const [error, setError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const busy = pending || saving;
@@ -50,6 +213,7 @@ export function PinSetup({
       setFirst("");
       setStep("new");
       setError("PINs didn’t match. Try again.");
+      setShakeKey((k) => k + 1);
       return;
     }
     setSaving(true);
@@ -57,6 +221,7 @@ export function PinSetup({
       if (step === "current") {
         if (!pinHash || !(await verifyPinHash(next, pinHash))) {
           setError("Incorrect PIN. Try again.");
+          setShakeKey((k) => k + 1);
           return;
         }
         if (mode === "change") {
@@ -83,73 +248,20 @@ export function PinSetup({
         </button>
       }
     >
-      <div
-        className={styles.pinSetup}
-        onKeyDown={(event) => {
-          if (
-            event.target === input.current ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.altKey
-          )
-            return;
-          if (/^\d$/.test(event.key) || event.key === "Backspace") {
-            event.preventDefault();
-            void enter(
-              event.key === "Backspace"
-                ? digits.slice(0, -1)
-                : digits + event.key,
-            );
-          }
-        }}
-      >
-        <div aria-live="polite">{prompt}</div>
-        {mode === "remove" && (
-          <span>Entering the correct PIN removes this lock.</span>
-        )}
-        <div className={styles.pinDots}>
-          <input
-            ref={input}
-            type="password"
-            aria-label={prompt}
-            inputMode="none"
-            autoComplete="off"
-            autoFocus
-            readOnly={busy}
-            value={digits}
-            onChange={(e) => void enter(e.target.value)}
-          />
-          {[0, 1, 2, 3].map((i) => (
-            <i aria-hidden="true" key={i} data-filled={digits.length > i} />
-          ))}
-        </div>
-        {error && (
-          <span role="alert" className={styles.error}>
-            {error}
-          </span>
-        )}
-        <div className={styles.pinKeys}>
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
-            <button
-              key={digit}
-              type="button"
-              disabled={busy}
-              aria-label={digit}
-              onClick={() => void enter(digits + digit)}
-            >
-              {digit}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-label="Delete last digit"
-            disabled={busy || !digits}
-            onClick={() => void enter(digits.slice(0, -1))}
-          >
-            <IconBackspace aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      <PinPadBody
+        prompt={prompt}
+        note={
+          mode === "remove"
+            ? "Entering the correct PIN removes this lock."
+            : undefined
+        }
+        digits={digits}
+        error={error}
+        shakeKey={shakeKey}
+        busy={busy}
+        inputRef={input}
+        onEnter={(value) => void enter(value)}
+      />
     </ConfirmDialog>
   );
 }

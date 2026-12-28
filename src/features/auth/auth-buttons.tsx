@@ -6,20 +6,45 @@ import { useState, useSyncExternalStore } from "react";
 import styles from "./auth.module.css";
 import { lockTracker, completeSignOut } from "../cloud-tracker/store";
 
+const LAST_AUTH_KEY = "habiting.last-auth";
+const noopSubscribe = () => () => {};
+function readLastAuth() {
+  try {
+    return localStorage.getItem(LAST_AUTH_KEY) === "google";
+  } catch {
+    return false;
+  }
+}
+
 export function GoogleSignInButton() {
   const [busy, setBusy] = useState(false);
+  const lastUsed = useSyncExternalStore(
+    noopSubscribe,
+    readLastAuth,
+    () => false,
+  );
   return (
-    <button
-      className={styles.primary}
-      disabled={busy}
-      onClick={() => {
-        setBusy(true);
-        void signIn("google", { callbackUrl: "/" }).catch(() => setBusy(false));
-      }}
-    >
-      <IconBrandGoogle aria-hidden="true" size={20} />
-      {busy ? "Opening Google…" : "Continue with Google"}
-    </button>
+    <div className={styles.signInWrap}>
+      <button
+        className={styles.primary}
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          try {
+            localStorage.setItem(LAST_AUTH_KEY, "google");
+          } catch {
+            // Ignore storage errors in restricted contexts.
+          }
+          void signIn("google", { callbackUrl: "/" }).catch(() =>
+            setBusy(false),
+          );
+        }}
+      >
+        <IconBrandGoogle aria-hidden="true" size={20} />
+        {busy ? "Opening Google…" : "Continue with Google"}
+      </button>
+      {lastUsed && <span className={styles.lastUsed}>Last used</span>}
+    </div>
   );
 }
 

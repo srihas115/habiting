@@ -1330,3 +1330,131 @@ describe("checklist habits", () => {
     ).toThrow("no longer available");
   });
 });
+
+describe("interval habits (Option B: due day only)", () => {
+  const step1 = "00000000-0000-4000-8000-000000000201";
+  const step2 = "00000000-0000-4000-8000-000000000202";
+
+  it("counts every_days interval habits only on due dates and excludes off days", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Upload YouTube video",
+          trackingType: "interval",
+          target: 1,
+          unit: "",
+          interval: {
+            mode: "every_days",
+            intervalDays: 3,
+            anchorDate: day,
+            daysOfWeek: [1, 3, 5],
+            goalType: "boolean",
+            offDays: "muted",
+          },
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Unstarted -> no score yet.
+    expect(dayView(data, day).score).toBeNull();
+    // Complete on anchor due day.
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId,
+        date: day,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    // Off day (day + 1): excluded from daily score denominator (Option B).
+    const nextDay = "2026-12-22";
+    const offView = dayView(data, nextDay);
+    expect(offView.score).toBeNull();
+    expect(offView.rows[0]?.intervalStatus?.due).toBe(false);
+    expect(offView.rows[0]?.intervalStatus?.label).toBe("Due in 2 days");
+    // Next due day (day + 3): back in denominator at 0% until checked.
+    const dueAgain = dayView(data, "2026-12-24");
+    expect(dueAgain.score).toBe(0);
+    expect(dueAgain.rows[0]?.intervalStatus?.due).toBe(true);
+  });
+
+  it("covers rolling N-day window days after completion and supports checklist & counter inner goals", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Publish video",
+          trackingType: "interval",
+          target: 2,
+          unit: "",
+          items: [
+            { id: step1, label: "Edit" },
+            { id: step2, label: "Upload" },
+          ],
+          interval: {
+            mode: "rolling",
+            intervalDays: 3,
+            anchorDate: day,
+            daysOfWeek: [1, 3, 5],
+            goalType: "checklist",
+            offDays: "hide",
+          },
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Partial checklist completion = 50%, does NOT cover next days yet.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: step1,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(50);
+    expect(dayView(data, "2026-12-22").rows[0]?.intervalStatus?.due).toBe(true);
+
+    // Full completion covers the next 2 days (Dec 22 & 23); Dec 24 is due again.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: step2,
+        checked: true,
+        expectedVersion: 1,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    expect(dayView(data, "2026-12-22").score).toBeNull();
+    expect(dayView(data, "2026-12-22").rows[0]?.intervalStatus?.state).toBe(
+      "covered",
+    );
+    expect(dayView(data, "2026-12-23").rows[0]?.intervalStatus?.state).toBe(
+      "covered",
+    );
+    expect(dayView(data, "2026-12-24").score).toBe(0);
+    expect(dayView(data, "2026-12-24").rows[0]?.intervalStatus?.due).toBe(true);
+  });
+});

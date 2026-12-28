@@ -27,6 +27,15 @@
   background: var(--surface);
   color: var(--foreground);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.step:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.step:hover:not(:disabled) {
+  background: var(--surface-muted);
 }
 .step:disabled {
   color: var(--foreground-muted);
@@ -105,10 +114,10 @@
   stroke: var(--border);
 }
 .birthday {
-  background: color-mix(in srgb, #ec4899 12%, transparent);
+  background: color-mix(in srgb, var(--birthday) 12%, transparent);
 }
 .birthdayTrack {
-  stroke: #ec4899;
+  stroke: var(--birthday);
 }
 .birthdayBadge {
   position: absolute;
@@ -119,9 +128,9 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ec4899;
-  color: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  background: var(--birthday);
+  color: var(--on-birthday);
+  box-shadow: var(--shadow-sm);
 }
 .value {
   stroke: var(--primary);

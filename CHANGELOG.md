@@ -4,6 +4,16 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added an opt-in **Blur screen when tabbed out** privacy setting in **Settings → Privacy & Security → PIN & lock** (`preferences.blurOnTabOut`, default off) that blurs the entire app when you switch tabs or windows and shows _"Tab back in to see your habiting"_.
+
+- Updated **Unlock Hidden Habits** to use the shared 4-dot + circular numeric keypad UI with wrong-PIN shake feedback, widened the desktop **Stats** popup (`900px`) so the full 53-week **Jan–Dec** activity chart fits without clipping, added a vertical mobile heatmap (`<= 600px`), and fixed `.dangerOutline` icon alignment so the trash icon sits to the left of **Delete**.
+
+- Added **Interval** as a standalone habit tracking type with **Option B (due day only)** scoring so off days never lower your daily score or Progress activity chart:
+  - Supports three customizable schedule modes: **Every N days** (with customizable start/anchor date and quick presets), **Weekly** (pick any combination of weekdays Sun–Sat), and **Rolling window** (completing the goal covers the next N−1 days).
+  - Supports three inner tracking formats (**Checkbox**, **Counter** with custom target/unit, and **Checklist** with named steps and optional per-step reminders) plus off-day visibility (**Show muted** with early logging, or **Hide until due** with an inline **Show** toggle).
+
+- Updated the web UI and design documentation (`CLAUDE.md`, `DESIGN.md`) to follow the Claude Code Design Playbook guidelines: flattened `/login` (removed eyebrow kicker and outer card, added `Last used` cue), removed decorative eyebrow kickers and `Coming soon` pill badges on `/` and `/settings/integrations`, replaced the blank loading spinner with a static gray workspace skeleton, converted mobile `ConfirmDialog` modals (`<= 600px`) into bottom sheets, added wrong-PIN shake feedback, centralized `--birthday` / `--on-birthday` tokens, aligned concentric corner radii across menus/popovers/toasts, and capped the Tracking listbox height on short landscape screens.
+
 - Added **Timer** as a fourth habit tracking type with an iOS-style fullscreen focus view (`Countdown`, `Stopwatch`, and `Clock` modes), optional **Focus Lock** hard mode with customizable hold-to-exit duration (default `15s`, pointer/touch and keyboard `Space`/`Enter`), per-habit **tab-hidden behavior** (`Keep counting` vs `Pause automatically`), silent extra-time tracking past the goal (with an optional **Keep hard lock active after reaching goal** toggle), Screen Wake Lock + fullscreen + `beforeunload` guard, `localStorage` session persistence, `− 1m` / `+ 1m` quick corrections, and proportional second-level scoring.
 
 - Added opt-in **Notifications** and **Checklist** support across Web, iOS/macOS, and Android:

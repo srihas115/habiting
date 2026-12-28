@@ -35,6 +35,10 @@ for (const width of [390, 1440]) {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+      await page.waitForFunction(() => {
+        const el = document.querySelector(".page-fade");
+        return !el || getComputedStyle(el).opacity === "1";
+      });
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       expect(thirdPartyCalls).toEqual([]);
       await page.screenshot({

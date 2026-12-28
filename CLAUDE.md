@@ -30,6 +30,30 @@ For UI spacing changes, consult the [spacing checklist and audit prompt](docs/pr
 - [Design system](DESIGN.md): Canonical design tokens, typography, spacing, layout, accessibility (WCAG 2.2 AA), and component rules. All UI changes must follow `DESIGN.md`.
 - [Design guide](docs/product/design.md): Historical design direction notes; superseded by [DESIGN.md](DESIGN.md) for implementation rules.
 
+## UI/UX Rules (Design Playbook)
+
+Apply these rules on every screen built or changed:
+
+1. Every tap target is at least `44px` (`44pt`).
+2. Body text and form inputs are at least `16px`.
+3. Proximity: label sits close over its own field, fields have more space between them, and groups more again.
+4. Actions taking longer than `400ms` show progress right away.
+5. Break lists or menus over about seven items into logical groups.
+6. Text contrast is at least `4.5:1` against its background.
+7. Group related settings together in one calm container.
+8. Place the most important items first or last (serial position).
+9. Carry complexity in the app with smart defaults and minimal busywork.
+10. Multi-step or progress flows show how close the user is to done.
+11. Show, don't explain: let affordances speak without noisy helper walls.
+12. Reserve muted gray for dates and metadata; keep primary values and instructions high-contrast.
+13. Keep the main feature one tap from home; never bury it in menus.
+14. Buttons react within `100ms` (press scale or loading state) on tap.
+15. Keep the primary button the same color, shape, and style on every screen.
+16. Ask for permissions or accounts in context when needed, never prematurely.
+17. Write specific inline errors under the field, never generic "invalid input" messages.
+18. Offer Undo for a few seconds after reversible deletes/resets where supported.
+19. Make buttons look like buttons, not tiny plain text links; use bottom sheets on small phones instead of centered modals, skeleton layouts instead of blank spinners, concentric corner radii (`inner = outer - padding`), and zero decorative eyebrow kickers or emojis as icons.
+
 ## Engineering direction
 
 Proposed: one Next.js App Router app, React, strict TypeScript, Tailwind, accessible component primitives, Zod, Supabase PostgreSQL with SQL migrations and RLS. Verify current stable compatible versions at implementation time and pin the runtime and lockfile. Sign-in is Google-only through Auth.js (`next-auth` 4.24.15), selected by the owner on 2026-12-21; Descope was removed.

@@ -262,14 +262,12 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             aria-labelledby="integrations-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Integrations</p>
               <div className="integration-heading-row">
                 <h2 id="integrations-heading">Connect your tools</h2>
-                <span className="coming-soon-badge">Coming soon!</span>
               </div>
               <p>
-                Preview upcoming sync adapters for WakaTime, GitHub, Strava, and
-                more.
+                Coming soon — preview upcoming sync adapters for WakaTime,
+                GitHub, Strava, and more.
               </p>
             </div>
             <div className="integrations-section-actions">
@@ -285,12 +283,10 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             aria-labelledby="apps-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Native apps</p>
               <div className="integration-heading-row">
                 <h2 id="apps-heading">
                   Coming soon to Android, iOS, and macOS
                 </h2>
-                <span className="coming-soon-badge">Coming soon!</span>
               </div>
               <p>
                 Track your habits and quits seamlessly across phone, tablet, and
@@ -354,7 +350,6 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             aria-labelledby="changelog-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Changelog</p>
               <h2 id="changelog-heading">Recent updates</h2>
               <p>See recent updates and improvements synced from GitHub.</p>
             </div>
