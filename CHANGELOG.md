@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Enabled standalone web app installation in Android Chrome. All themes share one app identity and launch into Habits.
+
 - Added fingernail and back-of-hand icons to Health in the habit and quit pickers.
 
 - Android Home Screen shortcuts and the browser icon now use the selected palette and appearance.

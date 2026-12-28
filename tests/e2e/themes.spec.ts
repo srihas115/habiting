@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 import { cloudFixture } from "../fixtures/cloud";
 
 test.beforeEach(async ({ context }) => {
@@ -133,10 +133,18 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   expect(response.headers()["content-type"]).toContain(
     "application/manifest+json",
   );
-  const { icons } = await response.json();
+  const app = await response.json();
+  expect(app).toMatchObject({
+    id: "/",
+    start_url: "/habits",
+    scope: "/",
+    display: "standalone",
+    theme_color: "#c5f467",
+  });
+  const { icons } = app;
   for (const [width, purpose] of [
     [192, "any"],
-    [512, "maskable"],
+    [512, "any maskable"],
   ] as const) {
     const src = `/touch-icon/midnight-dark-${width}.png`;
     expect(icons).toContainEqual({
@@ -158,4 +166,24 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   expect(overflow).toBe(false);
+});
+
+test("Chrome reports no web app installability errors", async ({ baseURL }) => {
+  // The default isolated context blocks installation in incognito mode.
+  const context = await chromium.launchPersistentContext("", {
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+    baseURL,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.locator('link[rel="manifest"]').waitFor({ state: "attached" });
+    const session = await context.newCDPSession(page);
+    const { installabilityErrors } = await session.send(
+      "Page.getInstallabilityErrors",
+    );
+    expect(installabilityErrors).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });
