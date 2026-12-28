@@ -64,6 +64,9 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   expect(lightVars.primary.toLowerCase()).toBe("#3269c7");
   expect(lightVars.bg.toLowerCase()).toBe("#f7f8fa");
 
+  const icon = page.locator('head link[rel="apple-touch-icon"]');
+  await expect(icon).toHaveAttribute("href", "/touch-icon/ocean-light.png");
+
   // Reload preserves Ocean Blue via the pre-paint initializer.
   await page.reload();
   await expect
@@ -71,6 +74,8 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
       page.evaluate(() => document.documentElement.dataset.palette ?? ""),
     )
     .toBe("ocean");
+
+  await expect(icon).toHaveAttribute("href", "/touch-icon/ocean-light.png");
 
   // Switch to Dark mode + Midnight & Lime; background stays neutral dark gray.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
@@ -92,6 +97,17 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   expect(darkVars.theme).toBe("dark");
   expect(darkVars.primary.toLowerCase()).toBe("#c5f467");
   expect(darkVars.bg.toLowerCase()).toBe("#101113");
+
+  await expect(icon).toHaveAttribute("href", "/touch-icon/midnight-dark.png");
+  const pixel = await icon.evaluate(async (link: HTMLLinkElement) => {
+    const image = new Image();
+    image.src = link.href;
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+  });
+  expect(pixel).toEqual([197, 244, 103, 255]);
 
   // No horizontal overflow on narrow 320px phones.
   await page.setViewportSize({ width: 320, height: 700 });

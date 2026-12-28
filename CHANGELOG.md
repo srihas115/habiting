@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- New iOS Home Screen shortcuts use the selected web palette and light or dark appearance.
+
+- Added LinkedIn to the web icon picker for habits and quits.
+
 - Quit card progress rings now match the selected theme’s New quit button in light and dark modes.
 
 - Added a curated **Metallic** section to **Settings → App → Themes** (`Brushed Titanium`, `Gunmetal & Electric Blue`, and `Black Steel & Gold`) with metallic CSS gradient tokens (`--gradient-titanium`, `--gradient-gunmetal`) displayed as sheen swatches on the picker cards while preserving neutral gray UI surfaces and WCAG 2.2 AA contrast in both Light and Dark modes.
