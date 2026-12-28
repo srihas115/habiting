@@ -180,6 +180,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   pill: IconPill,
   vaccine: IconVaccine,
   dental: IconDental,
+  toothbrush: IconToothbrush,
   eye: IconEye,
   ear: IconEar,
   lungs: IconLungs,
@@ -324,6 +325,41 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   anchor: IconAnchor,
   ban: IconBan,
 };
+
+function IconToothbrush({
+  size = 24,
+  stroke = 1.75,
+  className,
+  "aria-hidden": ariaHidden,
+}: {
+  size?: number | string;
+  stroke?: number | string;
+  className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
+}) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden={ariaHidden}
+    >
+      <path d="M 6.56 20.98 A 1.6 1.6 0 0 1 6.56 18.72 L 10.37 14.90 A 1.6 1.6 0 0 1 12.64 17.16 L 8.82 20.98 A 1.6 1.6 0 0 1 6.56 20.98 Z" />
+      <path d="M 12.57 14.97 L 13.77 12.35" />
+      <path d="M 13.77 12.35 L 20.13 5.99" />
+      <path d="M 11.65 7.69 L 14.90 10.94" strokeWidth={1.6} />
+      <path d="M 13.84 5.49 L 17.09 8.75" strokeWidth={1.6} />
+      <path d="M 16.03 3.30 L 19.28 6.56" strokeWidth={1.6} />
+    </svg>
+  );
+}
 
 function IconBrandTacoBell({
   size = 24,

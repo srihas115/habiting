@@ -738,13 +738,16 @@
 .habitList {
   display: grid;
   gap: var(--space-4);
+  grid-auto-rows: 1fr;
 }
 .habit {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-6);
+  min-height: 136px;
   padding: var(--space-4) var(--space-6);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1494,7 +1497,7 @@
   gap: var(--space-4);
 }
 .skeletonRow {
-  height: 76px;
+  height: 136px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

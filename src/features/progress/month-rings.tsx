@@ -6,7 +6,6 @@ import {
   IconChevronRight,
 } from "@tabler/icons-react";
 import { useState } from "react";
-import { localDateAt } from "../../domain/dates";
 import { formatDuration } from "../local-tracker/timer";
 import { ConfirmDialog } from "../local-tracker/confirm-dialog";
 import {
@@ -186,21 +185,7 @@ export function MonthRings({
 }) {
   const current = monthOf(today);
   const earliest = firstMonth(data, since, today);
-  const parsedSince = since
-    ? since.includes("T")
-      ? localDateAt(new Date(since), data.timeZone)
-      : since
-    : null;
   const birthdayStart = firstHabitOrQuitDate(data);
-  const quitStarts = (data.quits ?? []).map((quit) => quit.start.date);
-  const visibleCandidates = [
-    ...(parsedSince ? [parsedSince] : []),
-    ...(birthdayStart ? [birthdayStart] : []),
-    ...quitStarts,
-  ];
-  const startDate = visibleCandidates.length
-    ? visibleCandidates.reduce((a, b) => (b < a ? b : a))
-    : null;
   const [month, setMonth] = useState(current);
   const [previewDate, setPreviewDate] = useState<string | null>(null);
   const shown = month > current ? current : month < earliest ? earliest : month;
@@ -250,12 +235,13 @@ export function MonthRings({
                 const day = date ? byDate.get(date) : undefined;
                 if (!date || !day) return <td key={column} />;
                 const number = String(Number(date.slice(8)));
-                const beforeAccount = startDate !== null && date < startDate;
+                const beforeBirthday =
+                  birthdayStart === null || date < birthdayStart;
                 const birthdayYear = accountBirthdayYear(date, birthdayStart);
                 const isBirthday = birthdayYear !== null;
                 return (
                   <td key={date}>
-                    {day.future || beforeAccount ? (
+                    {day.future || beforeBirthday ? (
                       <span className={styles.future}>{number}</span>
                     ) : (
                       <button

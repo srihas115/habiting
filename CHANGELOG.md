@@ -4,6 +4,12 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Fixed the **Progress** calendar so no gray "Not tracked" circles render before your 0th tracking birthday (first started habit or confirmed/automatic quit), and none appear before your first action.
+
+- Gave every habit card in `.habitList` (and matching skeleton rows) a consistent equal height (`grid-auto-rows: 1fr`, `min-height: 136px`, centered content) across Checkbox, Counter, Checklist, and Timer habits.
+
+- Added a custom monochrome **Toothbrush** SVG icon (`icon:toothbrush`) beside **Dental** under **Health** in the shared **Icons** picker (searchable by `toothbrush`, `brush`, `teeth`, `tooth`, `dental`, `hygiene`, `floss`, `morning`, and `night`).
+
 - Updated the Habits list (and matching skeleton loader and **Settings → Hidden items** habits list) so each habit renders as its own separate rounded card with `var(--space-4)` spacing, matching the **Quit** tab layout.
 
 - Fixed the habit and settings row **⋮** action menu (`HabitMenu`) getting clipped on completed or bottom-row habits: removed `overflow: hidden` from `.settingsList` (preserving concentric rounded corners on first/last rows), switched `.habitList` to separate rounded cards, and flipped the menu upward automatically when there is more room above the trigger than below.
