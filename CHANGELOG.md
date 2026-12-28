@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added a curated **Metallic** section to **Settings → App → Themes** (`Brushed Titanium`, `Gunmetal & Electric Blue`, and `Black Steel & Gold`) with metallic CSS gradient tokens (`--gradient-titanium`, `--gradient-gunmetal`) displayed as sheen swatches on the picker cards while preserving neutral gray UI surfaces and WCAG 2.2 AA contrast in both Light and Dark modes.
+
 - Added a **Themes** color palette picker under **Settings → App → Themes** (`src/components/theme-palette-setting.tsx`, `src/config/palettes.ts`, stored in `localStorage` as `habiting-palette` with a pre-paint initializer in `src/app/layout.tsx`) offering **Hunter Green** (default), **Sage & Cream**, **Midnight & Lime**, **Lavender & Indigo**, **Ocean Blue**, **Terracotta & Sand**, and **Mint & Charcoal** while preserving the calm neutral gray surfaces in both Light and Dark modes. Every palette is verified to meet WCAG 2.2 AA contrast (`>= 4.5:1`) in both modes.
 
 - Updated the web, iOS/macOS, widget, Android, favicon, and iOS Home Screen / bookmark icon color palette from emerald green to the owner-specified palette (Hunter Green `#386641` primary/habit/focus/success and icons in light mode, Yellow Green `#a7c957` in dark mode, Vanilla Cream `#f2e8cf` light warning tint, and Blushed Brick `#bc4749` light / `#e38688` dark danger).

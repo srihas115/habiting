@@ -37,6 +37,9 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     "Ocean Blue",
     "Terracotta & Sand",
     "Mint & Charcoal",
+    "Brushed Titanium",
+    "Gunmetal & Electric Blue",
+    "Black Steel & Gold",
   ]) {
     await expect(
       page.getByRole("radio", { name: new RegExp(name) }),
