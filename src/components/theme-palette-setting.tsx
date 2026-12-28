@@ -6,11 +6,63 @@ import {
   applyPalette,
   COLOR_PALETTES,
   DEFAULT_PALETTE,
+  type ColorPalette,
+  type PaletteGroup,
   type PaletteId,
   readStoredPalette,
   subscribePalette,
 } from "@/config/palettes";
 import styles from "./theme-palette-setting.module.css";
+
+const GROUPS: readonly { id: PaletteGroup; label: string }[] = [
+  { id: "classic", label: "Classic" },
+  { id: "metallic", label: "Metallic" },
+];
+
+function PaletteCard({
+  palette,
+  active,
+  onSelect,
+}: {
+  palette: ColorPalette;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label className={styles.card} data-active={active}>
+      <input
+        type="radio"
+        name="color-palette"
+        value={palette.id}
+        checked={active}
+        onChange={onSelect}
+        className={styles.radio}
+      />
+      <span className={styles.swatches} aria-hidden="true">
+        {palette.swatches.map((hex) => (
+          <span
+            key={hex}
+            className={styles.swatch}
+            style={{ backgroundColor: hex }}
+          />
+        ))}
+        {palette.gradient && (
+          <span
+            className={styles.gradientSwatch}
+            style={{ background: palette.gradient }}
+          />
+        )}
+      </span>
+      <span className={styles.meta}>
+        <span className={styles.name}>{palette.name}</span>
+        <span className={styles.desc}>{palette.description}</span>
+      </span>
+      <span className={styles.check} aria-hidden="true">
+        {active && <IconCheck size={16} stroke={2.25} />}
+      </span>
+    </label>
+  );
+}
 
 export function ThemePaletteSetting({
   showHeading = true,
@@ -33,43 +85,24 @@ export function ThemePaletteSetting({
           Changes accent, progress, and tint colors while keeping the neutral
           gray surfaces from Light and Dark mode.
         </p>
-        <div className={styles.grid}>
-          {COLOR_PALETTES.map((palette) => {
-            const active = selected === palette.id;
-            return (
-              <label
-                key={palette.id}
-                className={styles.card}
-                data-active={active}
-              >
-                <input
-                  type="radio"
-                  name="color-palette"
-                  value={palette.id}
-                  checked={active}
-                  onChange={() => applyPalette(palette.id, true)}
-                  className={styles.radio}
-                />
-                <span className={styles.swatches} aria-hidden="true">
-                  {palette.swatches.map((hex) => (
-                    <span
-                      key={hex}
-                      className={styles.swatch}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </span>
-                <span className={styles.meta}>
-                  <span className={styles.name}>{palette.name}</span>
-                  <span className={styles.desc}>{palette.description}</span>
-                </span>
-                <span className={styles.check} aria-hidden="true">
-                  {active && <IconCheck size={16} stroke={2.25} />}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        {GROUPS.map((group) => {
+          const items = COLOR_PALETTES.filter((p) => p.group === group.id);
+          return (
+            <div key={group.id} className={styles.group}>
+              <h3 className={styles.groupLabel}>{group.label}</h3>
+              <div className={styles.grid}>
+                {items.map((palette) => (
+                  <PaletteCard
+                    key={palette.id}
+                    palette={palette}
+                    active={selected === palette.id}
+                    onSelect={() => applyPalette(palette.id, true)}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </fieldset>
     </section>
   );
