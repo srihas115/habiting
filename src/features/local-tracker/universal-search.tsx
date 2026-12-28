@@ -10,6 +10,8 @@ export const settingsIndex = {
   account: "Your account|Google email tracking since",
   timezone: "Timezone|time zone",
   appearance: "Appearance|dark light theme system",
+  themes:
+    "Themes|color palette hunter green sage cream midnight lime lavender indigo ocean blue terracotta sand mint charcoal",
   deletion: "When I delete a habit|timing tomorrow",
   habits: "Habits|move completed to bottom",
   quit: "Quit|ask before resetting streak confirmation",

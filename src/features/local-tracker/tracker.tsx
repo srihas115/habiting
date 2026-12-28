@@ -56,6 +56,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
+import { ThemePaletteSetting } from "../../components/theme-palette-setting";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
@@ -3797,6 +3798,9 @@ export function CloudTracker({
                         )}
                         {visibleSettings.includes("appearance") && (
                           <AppearanceSetting showHeading={Boolean(query)} />
+                        )}
+                        {visibleSettings.includes("themes") && (
+                          <ThemePaletteSetting showHeading={Boolean(query)} />
                         )}
                         {visibleSettings.includes("habits") && (
                           <section className={styles.panel}>

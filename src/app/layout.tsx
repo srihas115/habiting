@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { brand } from "@/config/brand";
+import { PALETTE_STORAGE_KEY } from "@/config/palettes";
 import "./globals.css";
 export const metadata: Metadata = {
   title: brand.name,
@@ -14,11 +15,15 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+const PALETTE_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});if(p&&["sage","midnight","lavender","ocean","terracotta","mint"].indexOf(p)>=0){document.documentElement.dataset.palette=p;}}catch(e){}})();`;
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_INIT_SCRIPT }} />
+      </head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

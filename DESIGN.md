@@ -39,21 +39,21 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--foreground-muted` | `#606774`           | `#a8afbc`           | Secondary labels, captions, hints                                                          |
 | `--border`           | `#dee2e8`           | `#343840`           | Hairline dividers, card borders                                                            |
 | `--border-strong`    | `#88909d`           | `#686f7d`           | Interactive control boundaries (inputs, outline buttons, untracked rings; >= 3:1 contrast) |
-| `--primary`          | `#16734b`           | `#63d6a0`           | Primary CTAs, active nav, habit accent                                                     |
-| `--primary-hover`    | `#115d3c`           | `#87e3b7`           | Primary CTA hover                                                                          |
-| `--on-primary`       | `#ffffff`           | `#10271c`           | Text/icons on `--primary`                                                                  |
-| `--habit-progress`   | `#16734b`           | `#63d6a0`           | Habit rings, progress bars, status dot                                                     |
-| `--habit-tint`       | `#eaf3ee`           | `#1d3027`           | Active habit nav fill, complete mark tint                                                  |
+| `--primary`          | `#386641`           | `#a7c957`           | Primary CTAs, active nav, habit accent (Hunter Green / Yellow Green)                       |
+| `--primary-hover`    | `#2d5334`           | `#bad674`           | Primary CTA hover                                                                          |
+| `--on-primary`       | `#ffffff`           | `#1a2a11`           | Text/icons on `--primary`                                                                  |
+| `--habit-progress`   | `#386641`           | `#a7c957`           | Habit rings, progress bars, status dot                                                     |
+| `--habit-tint`       | `#eef2eb`           | `#212918`           | Active habit nav fill, complete mark tint                                                  |
 | `--quit-progress`    | `#7153b7`           | `#b39ae9`           | Quit rings, check-in CTA, quit accent                                                      |
 | `--on-quit`          | `#ffffff`           | `#1b122e`           | Text/icons on `--quit-progress`                                                            |
 | `--quit-tint`        | `#f0ecf8`           | `#2b253a`           | Quit accent tint                                                                           |
-| `--focus`            | `#16734b`           | `#63d6a0`           | Keyboard `:focus-visible` outline                                                          |
-| `--success`          | `#16734b`           | `#63d6a0`           | Positive confirmation                                                                      |
+| `--focus`            | `#386641`           | `#a7c957`           | Keyboard `:focus-visible` outline                                                          |
+| `--success`          | `#386641`           | `#a7c957`           | Positive confirmation                                                                      |
 | `--warning`          | `#8a5900`           | `#e8ba67`           | Cautionary border/text                                                                     |
-| `--warning-tint`     | `#faf3e4`           | `#332712`           | Cautionary callout fill                                                                    |
-| `--danger`           | `#b43246`           | `#f292a2`           | Destructive actions, errors                                                                |
-| `--on-danger`        | `#ffffff`           | `#2c0d14`           | Text/icons on `--danger`                                                                   |
-| `--danger-tint`      | `#fbecee`           | `#381d23`           | Destructive icon well, error tint                                                          |
+| `--warning-tint`     | `#f2e8cf`           | `#332712`           | Cautionary callout fill (Vanilla Cream in light mode)                                      |
+| `--danger`           | `#bc4749`           | `#e38688`           | Destructive actions, errors (Blushed Brick)                                                |
+| `--on-danger`        | `#ffffff`           | `#2b1314`           | Text/icons on `--danger`                                                                   |
+| `--danger-tint`      | `#fbf1f1`           | `#331e1f`           | Destructive icon well, error tint                                                          |
 | `--birthday`         | `#c8377a`           | `#ec6fa8`           | Tracking anniversary marker on Progress calendar                                           |
 | `--on-birthday`      | `#ffffff`           | `#240816`           | Text/icons on `--birthday`                                                                 |
 | `--backdrop`         | `rgb(0 0 0 / 0.45)` | `rgb(0 0 0 / 0.65)` | Modal dialog backdrop                                                                      |
@@ -117,7 +117,7 @@ Prefer surface contrast and `1px solid var(--border)` hairlines over heavy shado
 - `--shadow-sm`: `0 1px 2px rgb(0 0 0 / 0.06)` (active theme segment)
 - `--shadow-md`: `0 10px 28px rgb(0 0 0 / 0.16)` (popovers, menus, icon picker, toasts)
 - `--shadow-lg`: `0 24px 64px rgb(0 0 0 / 0.32)` (modal dialogs)
-- `--shadow-card`: `0 20px 70px -40px #17251f30` (light mode marketing preview; `none` in dark mode)
+- `--shadow-card`: `0 20px 70px -40px #38664130` (light mode marketing preview; `none` in dark mode)
 
 Z-index layers:
 
