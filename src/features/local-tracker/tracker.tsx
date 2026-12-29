@@ -3802,7 +3802,7 @@ export function CloudTracker({
                           <AppearanceSetting showHeading={Boolean(query)} />
                         )}
                         {visibleSettings.includes("themes") && (
-                          <ThemePaletteSetting showHeading={Boolean(query)} />
+                          <ThemePaletteSetting showHeading />
                         )}
                         {visibleSettings.includes("habits") && (
                           <section className={styles.panel}>

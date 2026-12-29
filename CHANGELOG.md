@@ -4,6 +4,10 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Merged **Settings → Themes** into **Settings → Appearance** so Light/Dark/System mode and color palette themes live together in one place.
+
+- Matched the **Progress** calendar's inner **Quits on track** ring, legend dot, and quit secondary accents (`--quit-progress`, `--quit-tint`, `--on-quit`) to a harmonious tonal shade of every light and dark theme (all 20 combinations WCAG 2.2 AA `>= 4.59:1`), removing the hardcoded purple ring on non-lavender themes.
+
 - Reverted the opt-in server-side tracker encryption implementation (`af6532c`) and parked it on branch `feat/tracker-encryption` for later rollout (**ENH-25**); no hosted env vars or database rows were changed.
 
 - Added the themed Home Screen arrow beside the tracker wordmark and extra clearance below the mobile status bar.
