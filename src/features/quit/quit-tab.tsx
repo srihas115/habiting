@@ -1287,7 +1287,16 @@ export function QuitTab({
         onSelect={setFolderFilter}
         onManage={() => setManageFoldersOpen(true)}
       />
-      <ListSearch items="quits" value={search} onChange={setSearch} />
+      <div className={base.dateBar}>
+        <div className={base.dateSearch}>
+          <ListSearch
+            items="quits"
+            value={search}
+            onChange={setSearch}
+            autoSize
+          />
+        </div>
+      </div>
       {quits.map((quit, index) => (
         <QuitCard
           key={quit.id}

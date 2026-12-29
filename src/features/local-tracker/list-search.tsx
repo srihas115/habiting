@@ -6,19 +6,29 @@ export function ListSearch({
   items,
   value,
   onChange,
+  autoSize = false,
 }: {
   items: "habits" | "quits" | "settings" | "yearly goals";
   value: string;
   onChange: (value: string) => void;
+  autoSize?: boolean;
 }) {
   const label = `Search ${items}`;
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className={styles.searchField}>
+    <div
+      className={`${styles.searchField}${autoSize ? ` ${styles.searchFieldAuto}` : ""}`}
+    >
+      {autoSize && (
+        <span className={styles.searchSizer} aria-hidden="true">
+          {value || label}
+        </span>
+      )}
       <input
         ref={inputRef}
         className={`${styles.listSearch} ${styles.listSearchWithHint}`}
         type="search"
+        size={autoSize ? 1 : undefined}
         aria-keyshortcuts="/"
         title="Press / to search"
         aria-label={label}

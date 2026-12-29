@@ -631,11 +631,18 @@
   min-width: 0;
 }
 .dateBar {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+.dateControls {
+  flex: 0 0 auto;
+}
+.dateBar > .button {
+  flex: 0 0 auto;
 }
 .dateSearch {
-  flex: 1 1 200px;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 .dateBar > .hint {
   margin-left: auto;
@@ -1355,10 +1362,18 @@
   }
   .dateBar {
     gap: var(--space-2);
+    flex-wrap: wrap;
   }
   .dateSearch {
     flex: 1 1 100%;
     width: 100%;
+  }
+  .dateSearch .searchFieldAuto {
+    width: 100%;
+    min-width: 0;
+  }
+  .dateSearch .searchSizer {
+    min-width: 0;
   }
   .dateControls {
     gap: var(--space-2);
@@ -1755,6 +1770,30 @@
 .searchField {
   position: relative;
   width: 100%;
+}
+.searchFieldAuto {
+  display: grid;
+  max-width: 100%;
+}
+.searchFieldAuto > .searchSizer,
+.searchFieldAuto > .listSearch {
+  grid-area: 1 / 1;
+}
+.searchFieldAuto > .listSearch {
+  min-width: 0;
+}
+.searchSizer {
+  box-sizing: border-box;
+  min-width: 280px;
+  visibility: hidden;
+  white-space: pre;
+  overflow-y: hidden;
+  height: 0;
+  padding: 0 44px 0 var(--space-3);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 16px;
+  pointer-events: none;
 }
 .listSearchWithHint {
   padding-right: 44px;
