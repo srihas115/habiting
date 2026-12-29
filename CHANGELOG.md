@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Removed the duplicate **Shortcuts** button from the desktop sidebar footer (keyboard shortcuts remain in **Settings → Keyboard shortcuts** and still open via `Ctrl+/` / `⌘/`).
+
 - Merged **Settings → Themes** into **Settings → Appearance** so Light/Dark/System mode and color palette themes live together in one place.
 
 - Matched the **Progress** calendar's inner **Quits on track** ring, legend dot, and quit secondary accents (`--quit-progress`, `--quit-tint`, `--on-quit`) to a harmonious tonal shade of every light and dark theme (all 20 combinations WCAG 2.2 AA `>= 4.59:1`), removing the hardcoded purple ring on non-lavender themes.

@@ -398,9 +398,7 @@ for (const vp of auditViewports) {
       await assertDialogFits(searchAllDialog, `${vp.name} Search all`, vp);
       await page.keyboard.press("Escape");
 
-      await page
-        .getByRole("button", { name: "Shortcuts", exact: true })
-        .click();
+      await page.keyboard.press("Control+/");
       const shortcutsDialog = page.getByRole("dialog", {
         name: "Keyboard shortcuts",
       });
