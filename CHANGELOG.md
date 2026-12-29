@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added custom **Mouth** (`public/icons/mouth.svg`, `icon:mouth`) and **Zipper mouth** (`public/icons/zipper-mouth.svg`, `icon:zipper-mouth`) SVG icons to **People** in the habit and quit icon picker.
+
 - Made the desktop **Search habits** and **Search quits** bars compact by default (`280px`) and auto-expand smoothly when the typed query exceeds that width (capped to the remaining row width; stay full-width on narrow mobile screens).
 
 - Updated browser tab favicons (`/touch-icon/[palette]-[mode]-favicon.png`) to use the rounded `public/icon.svg` shape with transparent corners while keeping iOS `apple-touch-icon` and Android manifest icons full-bleed.

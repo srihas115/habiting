@@ -13,7 +13,7 @@ import { gymIcons } from "./gyms";
 export const iconGroups = [
   [
     "People",
-    "mood-smile mood-happy mood-heart mood-sad user users baby-carriage pray om peace",
+    "mood-smile mood-happy mood-heart mood-sad mouth zipper-mouth user users baby-carriage pray om peace",
   ],
   [
     "Health",
