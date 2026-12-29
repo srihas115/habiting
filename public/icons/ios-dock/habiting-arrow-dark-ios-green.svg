@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1024" height="1024">
+  <title>habiting (iOS Dark Green)</title>
+  <defs>
+    <linearGradient id="darkBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1f1f1f"/>
+      <stop offset="100%" stop-color="#0f0f0f"/>
+    </linearGradient>
+    <linearGradient id="iosGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ee064"/>
+      <stop offset="50%" stop-color="#31c74b"/>
+      <stop offset="100%" stop-color="#20b038"/>
+    </linearGradient>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="180" height="180">
+      <feDropShadow dx="0" dy="0" stdDeviation="4.5" flood-color="#31c74b" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="180" height="180" fill="url(#darkBg)"/>
+  <g filter="url(#glow)">
+    <path transform="scale(2.8125)" d="m16 41 12-12 9 8 11-15m-12 0h12v12" fill="none" stroke="url(#iosGreen)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

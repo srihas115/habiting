@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added optional custom iOS dock arrow logos (`1024×1024` PNG and SVG variants for iOS dark green, bright green, and light-mode solid green) under `public/icons/ios-dock/` without changing the default app icon.
+
 - Removed the duplicate **Shortcuts** button from the desktop sidebar footer (keyboard shortcuts remain in **Settings → Keyboard shortcuts** and still open via `Ctrl+/` / `⌘/`).
 
 - Merged **Settings → Themes** into **Settings → Appearance** so Light/Dark/System mode and color palette themes live together in one place.
