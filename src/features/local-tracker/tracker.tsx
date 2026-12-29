@@ -139,7 +139,7 @@ import { HabitMenu } from "./habit-menu";
 import { SortControl } from "./sort-control";
 import { defaultSortPreference, moveId, sortHabits } from "./sort";
 import styles from "./tracker.module.css";
-import { BrandName } from "@/components/brand-name";
+import { BrandMark, BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
 
 import { HiddenQuitsList, DeletedQuits, QuitTab } from "../quit/quit-tab";
@@ -2443,6 +2443,7 @@ export function CloudTracker({
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
+        <BrandMark />
         <BrandName />
       </Link>
       <div className={styles.actions}>
@@ -3138,6 +3139,7 @@ export function CloudTracker({
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
             <Link className={styles.sidebarBrand} href="/home">
+              <BrandMark />
               <BrandName />
             </Link>
             {pinHash && (

@@ -19,7 +19,7 @@ import {
 import { ThemeControl } from "@/components/theme-control";
 import { SocialLinks } from "@/components/social-links";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
-import { BrandName } from "@/components/brand-name";
+import { BrandMark, BrandName } from "@/components/brand-name";
 import { ChangelogTrigger } from "@/features/local-tracker/changelog-setting";
 
 const example: (HabitProgress & {
@@ -70,9 +70,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
       <div className="page-shell">
         <header className="site-header">
           <Link className="brand" href="/">
-            <span className="brand-mark">
-              <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
-            </span>
+            <BrandMark />
             <BrandName />
           </Link>
           <div className="header-actions">
