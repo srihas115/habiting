@@ -1,6 +1,5 @@
 "use client";
 
-import { IconKeyboard } from "@tabler/icons-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 import styles from "./tracker.module.css";
@@ -87,7 +86,6 @@ export function KeyboardShortcutsList() {
 export function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const isMac = useIsMac();
 
   useEffect(() => {
     function handle(event: KeyboardEvent) {
@@ -109,19 +107,6 @@ export function KeyboardShortcuts() {
 
   return (
     <div ref={rootRef}>
-      <button
-        type="button"
-        className={`${styles.button} ${styles.searchTrigger}`}
-        aria-keyshortcuts="Control+/ Meta+/"
-        title="Keyboard shortcuts (Ctrl+/ or ⌘/)"
-        onClick={() => setOpen(true)}
-      >
-        <span className={styles.searchTriggerLabel}>
-          <IconKeyboard size={16} stroke={1.75} aria-hidden="true" />
-          <span>Shortcuts</span>
-        </span>
-        <ShortcutCombo keys={[isMac ? "⌘" : "Ctrl", "/"]} />
-      </button>
       <ConfirmDialog
         open={open}
         title="Keyboard shortcuts"

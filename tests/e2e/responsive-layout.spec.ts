@@ -159,14 +159,10 @@ for (const vp of viewports) {
       }
     }
 
-    // 2. Desktop sidebar footer controls (Search all & Shortcuts) stay visible and clear of nav.
+    // 2. Desktop sidebar Search all control stays visible and clear of nav.
     if (vp.width >= 1024) {
       const searchAll = page.getByRole("button", {
         name: "Search all",
-        exact: true,
-      });
-      const shortcuts = page.getByRole("button", {
-        name: "Shortcuts",
         exact: true,
       });
       const searchAllBox = await expectInViewport(
@@ -174,15 +170,6 @@ for (const vp of viewports) {
         vp,
         `${vp.name} Search all`,
       );
-      const shortcutsBox = await expectInViewport(
-        shortcuts,
-        vp,
-        `${vp.name} Shortcuts`,
-      );
-      expect(
-        overlaps(searchAllBox, shortcutsBox),
-        `${vp.name}: Search all and Shortcuts overlap`,
-      ).toBe(false);
       for (const tabBox of tabBoxes) {
         expect(
           overlaps(tabBox, searchAllBox),
