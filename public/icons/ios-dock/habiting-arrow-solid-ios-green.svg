@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1024" height="1024">
+  <title>habiting (Solid iOS Green)</title>
+  <defs>
+    <linearGradient id="iosGreenBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ee064"/>
+      <stop offset="100%" stop-color="#20b038"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" fill="url(#iosGreenBg)"/>
+  <path transform="scale(2.8125)" d="m16 41 12-12 9 8 11-15m-12 0h12v12" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
