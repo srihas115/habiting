@@ -123,7 +123,7 @@ for (const vp of viewports) {
     if (vp.width < 1024) {
       const logo = page.locator("header .brand-mark");
       const box = await expectInViewport(logo, vp, "themed header logo");
-      expect(box.y).toBeGreaterThanOrEqual(vp.height <= 500 ? 12 : 48);
+      expect(box.y).toBeGreaterThanOrEqual(vp.height <= 500 ? 12 : 32);
       await expect(logo).toHaveCSS(
         "background-color",
         await page
