@@ -7,7 +7,6 @@ import {
   IconHistory,
   IconKeyboard,
   IconLock,
-  IconPalette,
   IconShieldCheck,
   IconSun,
   IconTargetArrow,
@@ -20,7 +19,6 @@ import type { Setting } from "./universal-search";
 export type SettingsCategoryId =
   | "account"
   | "appearance"
-  | "themes"
   | "habits"
   | "quit"
   | "yearly"
@@ -69,17 +67,9 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         id: "appearance",
         label: "Appearance",
-        description: "Choose how habiting looks on this device.",
+        description: "Choose light or dark mode and your color theme.",
         Icon: IconSun,
-        settings: ["appearance"],
-      },
-      {
-        id: "themes",
-        label: "Themes",
-        description:
-          "Pick a color palette for accents and progress while keeping neutral gray surfaces.",
-        Icon: IconPalette,
-        settings: ["themes"],
+        settings: ["appearance", "themes"],
       },
       {
         id: "habits",

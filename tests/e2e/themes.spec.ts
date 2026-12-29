@@ -24,7 +24,7 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   await page.setViewportSize({ width: 1280, height: 800 });
   await setup(page);
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Themes", exact: true }),
   ).toBeVisible();
@@ -49,7 +49,7 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   // Explicitly choose Light mode first, then Ocean Blue.
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await page.getByRole("radio", { name: "Light" }).check();
-  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await page.getByRole("radio", { name: /Ocean Blue/ }).check();
 
   const lightVars = await page.evaluate(() => {
@@ -90,8 +90,7 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   // Switch to Dark mode + Midnight & Lime; background stays neutral dark gray.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await page.getByRole("radio", { name: "Dark" }).check();
-  await page.getByRole("button", { name: "Themes", exact: true }).click();
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
   await page.getByRole("radio", { name: /Midnight & Lime/ }).check();
 
   const darkVars = await page.evaluate(() => {
