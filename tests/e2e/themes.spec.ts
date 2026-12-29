@@ -122,10 +122,26 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     "href",
     "/touch-icon/midnight-dark.webmanifest",
   );
-  await expect(page.locator('head link[rel="icon"]')).toHaveAttribute(
+  const favicon = page.locator('head link[rel="icon"]');
+  await expect(favicon).toHaveAttribute(
     "href",
-    "/touch-icon/midnight-dark-192.png",
+    "/touch-icon/midnight-dark-favicon.png",
   );
+  const faviconPixels = await favicon.evaluate(
+    async (link: HTMLLinkElement) => {
+      const image = new Image();
+      image.src = link.href;
+      await image.decode();
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return {
+        corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+        fill: Array.from(ctx.getImageData(96, 16, 1, 1).data),
+      };
+    },
+  );
+  expect(faviconPixels.corner[3]).toBe(0);
+  expect(faviconPixels.fill).toEqual([197, 244, 103, 255]);
   const response = await page.request.get(
     (await manifest.getAttribute("href"))!,
   );

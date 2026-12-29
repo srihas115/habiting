@@ -23,7 +23,7 @@ function HomeScreenIcon() {
         rel="icon"
         sizes="192x192"
         type="image/png"
-        href={`${base}-192.png`}
+        href={`${base}-favicon.png`}
       />
       <link
         rel="apple-touch-icon"
