@@ -115,3 +115,7 @@ Before cloud activation, the authenticated API can supply a stable local cache n
 ### iOS Home Screen widgets
 
 The iOS app writes seven daily scores, weekday labels, today's completion totals and a local midnight expiry to the shared App Group. The WidgetKit extension reads this summary without credentials or network access. The app refreshes it when applying tracker data or returning to the foreground. Hidden habits are excluded. Sign-out and an app PIN clear the summary and request a timeline reload. iOS controls reload timing, so a previously rendered snapshot can remain visible briefly. At tracker midnight the timeline switches to an unavailable state until the app updates the summary.
+
+### Optional tracker encryption
+
+The cloud repository can encrypt the serialized account document with AES-256-GCM before PostgreSQL receives it. Each write uses a fresh 96-bit nonce, a 128-bit tag and authenticated context including the account UUID and format version. Decryption and validation precede tracker operations. The authenticated web and mobile APIs still return plaintext to the account owner. See the [rollout guide](../operations/cloud-sync-setup.md#tracker-encryption-rollout).

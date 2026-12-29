@@ -1,4 +1,5 @@
 import "server-only";
+import { seal, unseal, storageKey } from "./encryption";
 import { createHash, randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import { readDatabaseConfiguration } from "../../config/database";
@@ -40,7 +41,7 @@ export function cloudRepository() {
     // Never log connection errors (they can contain hosts, SQL or account data).
     pool.on("error", ignorePoolError);
   }
-  return new CloudRepository(pool);
+  return new CloudRepository(pool, storageKey(process.env));
 }
 function ignorePoolError() {
   /* A failed idle client is evicted by pg. */
@@ -59,7 +60,10 @@ export function mutationFingerprint(value: CloudMutation) {
 }
 /** Transactions run as a non-owner, non-BYPASSRLS login, never postgres/service_role. */
 export class CloudRepository {
-  constructor(private pool: Pool) {}
+  constructor(
+    private pool: Pool,
+    private readonly key: Buffer | null,
+  ) {}
   private async transaction<T>(
     identity: CloudIdentity,
     operation: (client: PoolClient) => Promise<T>,
@@ -102,25 +106,42 @@ export class CloudRepository {
       "INSERT INTO habiting_sync.accounts (issuer, subject) VALUES ($1, $2) ON CONFLICT (issuer, subject) DO NOTHING",
       [identity.issuer, identity.subject],
     );
-    const result = await client.query<Account>(
+    const result = await client.query<
+      Omit<Account, "state"> & { state: Record<string, unknown> | null }
+    >(
       `SELECT id, state, revision FROM habiting_sync.accounts WHERE issuer = $1 AND subject = $2 FOR UPDATE`,
       [identity.issuer, identity.subject],
     );
     if (!result.rows[0])
       throw new CloudError(403, "Your habits could not be opened.");
     const row = result.rows[0];
-    if (!row.state) return row;
-    row.state = parseBackup(JSON.stringify(row.state));
-    const clean = purgeExpired(row.state, new Date());
-    if (clean === row.state) return row;
-    return this.save(client, row.id, clean);
+    if (row.state === null) return { ...row, state: null };
+    const encrypted = Object.hasOwn(row.state, "encrypted");
+    if (encrypted && !this.key)
+      throw new CloudError(503, "Tracker encryption is unavailable.");
+    const state = parseBackup(
+      encrypted && this.key
+        ? unseal(row.state, row.id, this.key)
+        : JSON.stringify(row.state),
+    );
+    const clean = purgeExpired(state, new Date());
+    if (clean !== state) return this.save(client, row.id, clean);
+    // The FOR UPDATE lock protects conversion without changing logical revisions.
+    if (!encrypted && this.key) {
+      await client.query(
+        "UPDATE habiting_sync.accounts SET state = $1::jsonb WHERE id = $2",
+        [seal(serializeTracker(state), row.id, this.key), row.id],
+      );
+    }
+    return { ...row, state };
   }
   private async save(client: PoolClient, id: string, data: TrackerData) {
-    const updated = await client.query<Account>(
-      "UPDATE habiting_sync.accounts SET state = $1::jsonb, revision = revision + 1, updated_at = now() WHERE id = $2 RETURNING id, state, revision",
-      [serializeTracker(data), id],
+    const raw = serializeTracker(data);
+    const updated = await client.query<Pick<Account, "id" | "revision">>(
+      "UPDATE habiting_sync.accounts SET state = $1::jsonb, revision = revision + 1, updated_at = now() WHERE id = $2 RETURNING id, revision",
+      [this.key ? seal(raw, id, this.key) : raw, id],
     );
-    return updated.rows[0];
+    return { ...updated.rows[0], state: data };
   }
   private document(row: Account): CloudDocument {
     return {

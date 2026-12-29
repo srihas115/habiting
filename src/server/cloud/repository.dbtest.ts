@@ -1,5 +1,6 @@
+import { migrate } from "../../../scripts/encrypt-tracker.mjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { CloudRepository } from "./repository";
 import { localDateAt } from "../../domain/dates";
@@ -11,7 +12,8 @@ if (!socket || !/\/habiting-db-[A-Za-z0-9]+$/.test(socket))
 const options = { host: socket, port: 55439, database: "postgres", max: 4 };
 const admin = new Pool({ ...options, user: "postgres" });
 const runtime = new Pool({ ...options, user: "habiting_runtime" });
-const repository = new CloudRepository(runtime);
+const key = randomBytes(32);
+const repository = new CloudRepository(runtime, key);
 const identity = () => ({
   issuer: "https://accounts.google.com",
   subject: `synthetic|${randomUUID()}`,
@@ -48,6 +50,38 @@ afterAll(async () => {
   await admin.end();
 });
 describe("real PostgreSQL cloud tracker", () => {
+  it("encrypts new and legacy documents without changing the client revision", async () => {
+    const { owner, doc } = await tracker();
+    const stored = async () =>
+      (
+        await admin.query(
+          "SELECT state FROM habiting_sync.accounts WHERE id=$1",
+          [doc.accountId],
+        )
+      ).rows[0].state;
+    const first = await stored();
+    expect(first.encrypted).toBe("aes-256-gcm-v1");
+    expect(JSON.stringify(first)).not.toContain("Synthetic reading");
+    await expect(
+      new CloudRepository(runtime, null).read(owner),
+    ).rejects.toThrow();
+    await expect(
+      new CloudRepository(runtime, randomBytes(32)).read(owner),
+    ).rejects.toThrow();
+    expect(await stored()).toEqual(first);
+    await admin.query(
+      "UPDATE habiting_sync.accounts SET state=$1::jsonb WHERE id=$2",
+      [JSON.stringify(doc.data), doc.accountId],
+    );
+    expect(await repository.read(owner)).toMatchObject({
+      data: doc.data,
+      revision: doc.revision,
+    });
+    const migrated = await stored();
+    expect(migrated.encrypted).toBe(first.encrypted);
+    expect(migrated.nonce).not.toBe(first.nonce);
+    expect((await repository.read(owner)).data).toEqual(doc.data);
+  });
   it("persists expiration once across concurrent reads", async () => {
     const { owner, doc } = await tracker();
     const settings = doc.data!.habits[0].settings[0];
@@ -257,7 +291,7 @@ describe("real PostgreSQL cloud tracker", () => {
   });
   it("refuses privileged runtime connections and incomplete identities", async () => {
     await expect(
-      new CloudRepository(admin).read(identity()),
+      new CloudRepository(admin, null).read(identity()),
     ).rejects.toMatchObject({ status: 503 });
     await expect(
       repository.read({ issuer: "https://evil.example", subject: "synthetic" }),
@@ -295,5 +329,34 @@ describe("real PostgreSQL cloud tracker", () => {
       recordedTimeZone: "UTC",
     });
     expect((await repository.read(a.owner)).data?.timeZone).toBe("Asia/Tokyo");
+  });
+  it("bulk converts inactive rows, preserves revisions and blocks plaintext writes", async () => {
+    const owner = identity();
+    const doc = await new CloudRepository(runtime, null).mutate(owner, {
+      type: "initialize",
+      requestId: randomUUID(),
+      timeZone: "UTC",
+    });
+    const client = await admin.connect();
+    try {
+      await expect(migrate(client, key)).resolves.toBeGreaterThan(0);
+      await expect(migrate(client, key)).resolves.toBe(0);
+      await expect(migrate(client, randomBytes(32))).rejects.toThrow();
+      await expect(
+        client.query("UPDATE habiting_sync.accounts SET state=$1 WHERE id=$2", [
+          JSON.stringify(doc.data),
+          doc.accountId,
+        ]),
+      ).rejects.toMatchObject({ code: "23514" });
+      expect(await repository.read(owner)).toMatchObject({
+        data: doc.data,
+        revision: doc.revision,
+      });
+    } finally {
+      await client.query(
+        "ALTER TABLE habiting_sync.accounts DROP CONSTRAINT IF EXISTS tracker_ciphertext_only",
+      );
+      client.release();
+    }
   });
 });

@@ -157,7 +157,7 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 
 - **Desktop (`>= 1024px`):** Fixed `224px` left sidebar with brand lockup, 4 primary destinations, and theme/utility links at the bottom. Centered main workspace up to `920px` max width (`padding: 0 24px 48px`). Do not duplicate the brand header above the workspace when the sidebar is visible.
 - **Mobile / Tablet (`< 1024px`):** Compact top header (`min-height: 56px–64px`) for brand + `ThemeControl`, paired with a fixed 4-column bottom navigation bar (`padding-bottom: calc(8px + env(safe-area-inset-bottom))`). No hamburger menu hiding core sections.
-- **Viewport & Safe Areas:** `src/app/layout.tsx` exports `viewportFit: "cover"` so `env(safe-area-inset-bottom)` resolves accurately on iOS Safari and PWAs.
+- **Viewport & Safe Areas:** `src/app/layout.tsx` exports `viewportFit: "cover"` so the tracker header can leave 12px below the top safe area and `env(safe-area-inset-bottom)` resolves accurately on iOS Safari and PWAs.
 - **Small screens (`320px`–`600px`):** Single-column layout, `16px` horizontal gutters, zero horizontal overflow down to `320px`, and `overflow-wrap: anywhere` on user-provided names and emails.
 
 ---

@@ -120,6 +120,18 @@ for (const vp of viewports) {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await setupSeededTracker(page);
 
+    if (vp.width < 1024) {
+      const logo = page.locator("header .brand-mark");
+      const box = await expectInViewport(logo, vp, "themed header logo");
+      expect(box.y).toBeGreaterThanOrEqual(12);
+      await expect(logo).toHaveCSS(
+        "background-color",
+        await page
+          .getByRole("button", { name: "New habit", exact: true })
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+      );
+    }
+
     // 1. All 5 primary nav tabs are inside the viewport and non-overlapping.
     const tabNames = [
       "Habits",
