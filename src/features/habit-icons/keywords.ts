@@ -52,6 +52,8 @@ export const iconKeywords: Record<string, string> = {
   dental: "teeth tooth brush floss",
   "nail-biting": "nails biting fingernail finger manicure cuticle",
   "back-of-hand": "nail biting fingernails fingers palm manicure",
+  mouth: "lips kiss talk speak voice gossip",
+  "zipper-mouth": "zipper zip mouth quiet silent hush secret no talking",
   toothbrush: "brush teeth tooth dental hygiene floss morning night",
   pill: "medicine vitamins",
   "smoking-no": "quit smoking",
