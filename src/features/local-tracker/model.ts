@@ -4,13 +4,26 @@ import { dailyProgress, progressFraction } from "../../domain/scoring";
 import { isHabitIcon } from "../habit-icons/values";
 import { hiddenPasswordHashSchema, pinHashSchema } from "./pin";
 import {
+  intervalConfigEqual,
+  intervalConfigSchema,
+  intervalStatusOn,
+  type IntervalConfig,
+  type IntervalStatus,
+} from "./interval";
+import {
   isQuitDeleted,
+  relapseError,
   quitInputSchema,
   quitIsConsistent,
   quitSchema,
   type QuitInput,
   type QuitMode,
 } from "../quit/model";
+import {
+  yearlyGoalInputSchema,
+  yearlyGoalSchema,
+  type YearlyGoalInput,
+} from "../yearly/model";
 export { isSingleEmoji } from "../habit-icons/values";
 
 export const BACKUP_LIMIT = 2_000_000;
@@ -31,26 +44,156 @@ export const timeZoneSchema = z.string().refine((value) => {
   }
 });
 const iconSchema = z.string().refine(isHabitIcon);
+export const reminderTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const checklistItemSchema = z.strictObject({
+  id: z.uuid(),
+  label: z.string().trim().min(1).max(60),
+  reminderTime: reminderTimeSchema.optional(),
+});
+export type ChecklistItem = z.infer<typeof checklistItemSchema>;
+export const timerDisplays = ["countdown", "stopwatch", "clock"] as const;
+export type TimerDisplay = (typeof timerDisplays)[number];
+export const timerConfigSchema = z.strictObject({
+  display: z.enum(timerDisplays),
+  focusLock: z.boolean(),
+  holdToExitSeconds: z.number().int().min(3).max(60),
+  pauseOnHidden: z.boolean(),
+  keepLockPastGoal: z.boolean(),
+});
+export type TimerConfig = z.infer<typeof timerConfigSchema>;
+export const DEFAULT_TIMER_CONFIG: TimerConfig = {
+  display: "countdown",
+  focusLock: true,
+  holdToExitSeconds: 15,
+  pauseOnHidden: false,
+  keepLockPastGoal: false,
+};
+export function timerConfigEqual(a?: TimerConfig, b?: TimerConfig) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return (
+    a.display === b.display &&
+    a.focusLock === b.focusLock &&
+    a.holdToExitSeconds === b.holdToExitSeconds &&
+    a.pauseOnHidden === b.pauseOnHidden &&
+    a.keepLockPastGoal === b.keepLockPastGoal
+  );
+}
+export type TrackingType =
+  "boolean" | "counter" | "checklist" | "timer" | "interval";
+
+export function effectiveTrackingType(settings: {
+  trackingType: TrackingType;
+  interval?: IntervalConfig;
+}): "boolean" | "counter" | "checklist" | "timer" {
+  return settings.trackingType === "interval"
+    ? (settings.interval?.goalType ?? "boolean")
+    : settings.trackingType;
+}
+
+function hasUniqueChecklistIds(items: readonly ChecklistItem[]) {
+  return new Set(items.map((item) => item.id)).size === items.length;
+}
+function validHabitShape(value: {
+  trackingType: TrackingType;
+  target: number;
+  items?: ChecklistItem[];
+  timer?: TimerConfig;
+  interval?: IntervalConfig;
+}) {
+  if (value.trackingType === "interval") {
+    if (!value.interval || value.timer !== undefined) return false;
+    if (value.interval.goalType === "boolean")
+      return value.target === 1 && value.items === undefined;
+    if (value.interval.goalType === "counter")
+      return value.items === undefined && value.target >= 1;
+    return (
+      Array.isArray(value.items) &&
+      value.items.length >= 1 &&
+      value.items.length <= 20 &&
+      value.target === value.items.length &&
+      hasUniqueChecklistIds(value.items)
+    );
+  }
+  if (value.interval !== undefined) return false;
+  if (value.trackingType === "boolean")
+    return (
+      value.target === 1 &&
+      value.items === undefined &&
+      value.timer === undefined
+    );
+  if (value.trackingType === "counter")
+    return value.items === undefined && value.timer === undefined;
+  if (value.trackingType === "timer")
+    return (
+      value.items === undefined &&
+      value.target >= 1 &&
+      value.target <= 86_400 &&
+      value.timer !== undefined
+    );
+  return (
+    value.timer === undefined &&
+    Array.isArray(value.items) &&
+    value.items.length >= 1 &&
+    value.items.length <= 20 &&
+    value.target === value.items.length &&
+    hasUniqueChecklistIds(value.items)
+  );
+}
+export function checklistItemsEqual(
+  a?: readonly ChecklistItem[],
+  b?: readonly ChecklistItem[],
+) {
+  if (!a && !b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every(
+    (item, i) =>
+      item.id === b[i].id &&
+      item.label === b[i].label &&
+      (item.reminderTime ?? undefined) === (b[i].reminderTime ?? undefined),
+  );
+}
+
 export const habitInputSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
     icon: iconSchema.optional(),
-    trackingType: z.enum(["boolean", "counter"]),
+    trackingType: z.enum([
+      "boolean",
+      "counter",
+      "checklist",
+      "timer",
+      "interval",
+    ]),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.string().trim().max(40),
+    reminderTime: reminderTimeSchema.optional(),
+    items: z.array(checklistItemSchema).min(1).max(20).optional(),
+    timer: timerConfigSchema.optional(),
+    interval: intervalConfigSchema.optional(),
   })
-  .refine((value) => value.trackingType !== "boolean" || value.target === 1);
+  .refine(validHabitShape);
 const settingsSchema = z
   .strictObject({
     id: z.uuid(),
     from: date,
     until: date.nullable(),
     active: z.boolean(),
-    trackingType: z.enum(["boolean", "counter"]),
+    trackingType: z.enum([
+      "boolean",
+      "counter",
+      "checklist",
+      "timer",
+      "interval",
+    ]),
     target: z.number().int().min(1).max(1_000_000),
     unit: z.string().max(40),
+    reminderTime: reminderTimeSchema.optional(),
+    items: z.array(checklistItemSchema).min(1).max(20).optional(),
+    timer: timerConfigSchema.optional(),
+    interval: intervalConfigSchema.optional(),
   })
-  .refine((value) => value.trackingType !== "boolean" || value.target === 1);
+  .refine(validHabitShape);
 const folderSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(60),
@@ -72,8 +215,16 @@ const progressSchema = z.strictObject({
   settingsId: z.uuid(),
   count: z.number().int().nonnegative(),
   targetSnapshot: z.number().int().positive(),
-  typeSnapshot: z.enum(["boolean", "counter"]),
+  typeSnapshot: z.enum([
+    "boolean",
+    "counter",
+    "checklist",
+    "timer",
+    "interval",
+  ]),
   unitSnapshot: z.string().max(40),
+  checkedItems: z.array(z.uuid()).max(20).optional(),
+  itemsSnapshot: z.array(checklistItemSchema).min(1).max(20).optional(),
   recordedTimeZone: timeZoneSchema,
   version: z.number().int().positive(),
   updatedAt: z.iso.datetime(),
@@ -96,8 +247,12 @@ const preferencesSchema = z.strictObject({
   quitSort: sortPreferenceSchema.optional(),
   moveCompletedToBottom: z.boolean().optional(),
   confirmQuitReset: z.boolean().optional(),
+  notificationsEnabled: z.boolean().optional(),
+  showWhatsNew: z.boolean().optional(),
+  showYearlyTab: z.boolean().optional(),
+  blurOnTabOut: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
-  hiddenPasswordHash: hiddenPasswordHashSchema.optional(),
+  hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -110,6 +265,8 @@ const trackerSchema = z.strictObject({
   progress: z.array(progressSchema).max(20_000),
   /** Behaviors being quit (MVP-11). Older trackers do not have it. */
   quits: z.array(quitSchema).max(200).optional(),
+  /** Optional annual target goals (e.g. "Read 20 books in 2026"). */
+  yearlyGoals: z.array(yearlyGoalSchema).max(200).optional(),
   /** Optional user-created folders for organizing habits and quits. */
   folders: z.array(folderSchema).max(50).optional(),
 });
@@ -143,9 +300,18 @@ export type TrackerCommand = Dated &
         deleteTiming?: DeleteTiming;
         moveCompletedToBottom?: boolean;
         confirmQuitReset?: boolean;
+        notificationsEnabled?: boolean;
+        showWhatsNew?: boolean;
+        showYearlyTab?: boolean;
+        blurOnTabOut?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
       }
+    | { type: "yearlyAdd"; input: YearlyGoalInput }
+    | { type: "yearlyEdit"; goalId: string; input: YearlyGoalInput }
+    | { type: "yearlyDelta"; goalId: string; delta: 1 | -1 }
+    | { type: "yearlySetCount"; goalId: string; count: number }
+    | { type: "yearlyDelete"; goalId: string }
     | { type: "habitHidden"; habitId: string; hidden: boolean }
     | { type: "quitHidden"; quitId: string; hidden: boolean }
     | { type: "folderAdd"; name: string }
@@ -169,7 +335,7 @@ export type TrackerCommand = Dated &
       }
     | { type: "quitEdit"; quitId: string; input: QuitInput }
     /** Log a slip: the current run ends and a new one starts now. */
-    | { type: "quitReset"; quitId: string }
+    | { type: "quitReset"; quitId: string; at?: string }
     /** Correct an accidental slip logged today. */
     | { type: "quitUndoReset"; quitId: string; at: string }
     /** Remove any logged relapse/slip from history. */
@@ -185,6 +351,20 @@ export type TrackerCommand = Dated &
         checked: boolean;
         expectedVersion: number;
       }
+    | {
+        type: "checkItem";
+        habitId: string;
+        date: string;
+        itemId: string;
+        checked: boolean;
+        expectedVersion: number;
+      }
+    | {
+        type: "setSeconds";
+        habitId: string;
+        date: string;
+        seconds: number;
+      }
   );
 
 export function settingsOn(habit: LocalHabit, day: string) {
@@ -192,6 +372,19 @@ export function settingsOn(habit: LocalHabit, day: string) {
     (item) => item.from <= day && (!item.until || day < item.until),
   );
 }
+/** Earliest local calendar date where a habit has progress > 0, or null if never started. */
+export function habitStartedDate(
+  habitId: string,
+  progress: TrackerData["progress"],
+): string | null {
+  let earliest: string | null = null;
+  for (const entry of progress) {
+    if (entry.habitId !== habitId || entry.count <= 0) continue;
+    if (earliest === null || entry.date < earliest) earliest = entry.date;
+  }
+  return earliest;
+}
+
 export function dayView(
   data: TrackerData,
   day: string,
@@ -205,18 +398,57 @@ export function dayView(
       (item) => item.habitId === habit.id && item.date === day,
     );
     const count = entry?.count ?? 0;
+    const goal = effectiveTrackingType(settings);
     const fraction = progressFraction(
-      settings.trackingType === "boolean"
-        ? { type: "boolean", count, target: 1 }
-        : { type: "counter", count, target: settings.target },
+      settings.trackingType === "interval"
+        ? { type: "interval", count, target: settings.target }
+        : goal === "boolean"
+          ? { type: "boolean", count, target: 1 }
+          : goal === "checklist"
+            ? { type: "checklist", count, target: settings.target }
+            : goal === "timer"
+              ? { type: "timer", count, target: settings.target }
+              : { type: "counter", count, target: settings.target },
     );
-    return [{ habit, settings, entry, count, fraction }];
+    const startedDate = habitStartedDate(habit.id, data.progress);
+    let intervalStatus: IntervalStatus | null = null;
+    if (settings.trackingType === "interval" && settings.interval) {
+      const completedPriorDates = data.progress
+        .filter(
+          (item) =>
+            item.habitId === habit.id &&
+            item.date < day &&
+            item.count >= item.targetSnapshot,
+        )
+        .map((item) => item.date);
+      intervalStatus = intervalStatusOn(
+        settings.interval,
+        day,
+        completedPriorDates,
+      );
+    }
+    return [
+      { habit, settings, entry, count, fraction, startedDate, intervalStatus },
+    ];
   });
+  // Unstarted habits stay out of the denominator; interval habits use Option B (due day only).
+  const eligibleRows = rows.filter(
+    ({ startedDate, intervalStatus }) =>
+      startedDate !== null &&
+      day >= startedDate &&
+      (intervalStatus === null || intervalStatus.due),
+  );
   const summary = dailyProgress(
-    rows.map(({ settings, count }) =>
-      settings.trackingType === "boolean"
-        ? { type: "boolean" as const, target: 1 as const, count }
-        : { type: "counter" as const, target: settings.target, count },
+    eligibleRows.map(({ settings, count }) =>
+      settings.trackingType === "interval"
+        ? { type: "interval" as const, target: settings.target, count }
+        : settings.trackingType === "boolean"
+          ? { type: "boolean" as const, target: 1 as const, count }
+          : settings.trackingType === "checklist"
+            ? { type: "checklist" as const, target: settings.target, count }
+            : settings.trackingType === "timer"
+              ? { type: "timer" as const, target: settings.target, count }
+              : { type: "counter" as const, target: settings.target, count },
     ),
   );
   return { rows, ...summary };
@@ -275,6 +507,12 @@ export function validateTracker(input: unknown): TrackerData {
       throw new TrackerError("Invalid quit history in backup.");
     quitIds.add(quit.id);
   }
+  const yearlyIds = new Set<string>();
+  for (const goal of data.yearlyGoals ?? []) {
+    if (yearlyIds.has(goal.id))
+      throw new TrackerError("Duplicate yearly goal in backup.");
+    yearlyIds.add(goal.id);
+  }
   const days = new Set<string>();
   for (const entry of data.progress) {
     const habit = habits.get(entry.habitId);
@@ -288,6 +526,29 @@ export function validateTracker(input: unknown): TrackerData {
       settings.trackingType !== entry.typeSnapshot ||
       settings.unit !== entry.unitSnapshot ||
       entry.count > settings.target
+    ) {
+      throw new TrackerError("Invalid daily progress in backup.");
+    }
+    if (effectiveTrackingType(settings) === "checklist") {
+      const validIds = new Set((settings.items ?? []).map((item) => item.id));
+      const checked = entry.checkedItems;
+      if (
+        !Array.isArray(checked) ||
+        new Set(checked).size !== checked.length ||
+        checked.length !== entry.count ||
+        checked.some((itemId) => !validIds.has(itemId))
+      ) {
+        throw new TrackerError("Invalid checklist progress in backup.");
+      }
+      if (
+        entry.itemsSnapshot !== undefined &&
+        !checklistItemsEqual(entry.itemsSnapshot, settings.items)
+      ) {
+        throw new TrackerError("Invalid checklist snapshot in backup.");
+      }
+    } else if (
+      entry.checkedItems !== undefined ||
+      entry.itemsSnapshot !== undefined
     ) {
       throw new TrackerError("Invalid daily progress in backup.");
     }
@@ -354,7 +615,11 @@ function schedule(
     current.active === next.active &&
     current.trackingType === next.trackingType &&
     current.target === next.target &&
-    current.unit === next.unit;
+    current.unit === next.unit &&
+    (current.reminderTime ?? undefined) === (next.reminderTime ?? undefined) &&
+    checklistItemsEqual(current.items, next.items) &&
+    timerConfigEqual(current.timer, next.timer) &&
+    intervalConfigEqual(current.interval, next.interval);
   current.until = same ? null : tomorrow;
   habit.settings = same
     ? past
@@ -402,13 +667,56 @@ function restartToday(
       );
     }
     row.settingsId = next.id;
-    row.count = Math.min(row.count, next.target);
     row.targetSnapshot = next.target;
     row.typeSnapshot = next.trackingType;
     row.unitSnapshot = next.unit;
+    if (effectiveTrackingType(next) === "checklist") {
+      const validIds = new Set((next.items ?? []).map((item) => item.id));
+      const kept = (row.checkedItems ?? []).filter((itemId) =>
+        validIds.has(itemId),
+      );
+      row.checkedItems = kept;
+      row.itemsSnapshot = (next.items ?? []).map((item) => ({ ...item }));
+      row.count = kept.length;
+    } else {
+      delete row.checkedItems;
+      delete row.itemsSnapshot;
+      row.count = Math.min(row.count, next.target);
+    }
     row.version += 1;
     row.updatedAt = context.now.toISOString();
   }
+}
+
+export const deletionExpiry = (from: string) => shiftDate(from, 30);
+
+/** Return the original document when no cleanup write is necessary. */
+export function purgeExpired(data: TrackerData, now: Date): TrackerData {
+  const today = localDateAt(now, data.timeZone);
+  const expired = new Set<string>();
+  for (const habit of data.habits) {
+    const current = settingsOn(habit, today);
+    if (
+      current &&
+      !current.active &&
+      current.until === null &&
+      deletionExpiry(current.from) <= today
+    )
+      expired.add(habit.id);
+  }
+  const quits = data.quits?.filter((quit) => {
+    const period = quit.deleted.at(-1);
+    return (
+      !period || period.until !== null || deletionExpiry(period.from) > today
+    );
+  });
+  if (!expired.size && quits?.length === data.quits?.length) return data;
+  return {
+    ...data,
+    habits: data.habits.filter((h) => !expired.has(h.id)),
+    progress: data.progress.filter((entry) => !expired.has(entry.habitId)),
+    ...(quits ? { quits } : {}),
+  };
 }
 
 /** Local commands use the confirmed zone and re-check the calendar day before every write. */
@@ -417,7 +725,7 @@ export function applyCommand(
   command: TrackerCommand,
   context: Context,
 ): TrackerData {
-  const data = structuredClone(source);
+  const data = structuredClone(purgeExpired(source, context.now));
   const today = localDateAt(context.now, data.timeZone);
   if (command.expectedToday !== today)
     throw new TrackerError(
@@ -465,6 +773,18 @@ export function applyCommand(
       ...(command.confirmQuitReset !== undefined
         ? { confirmQuitReset: command.confirmQuitReset }
         : {}),
+      ...(command.notificationsEnabled !== undefined
+        ? { notificationsEnabled: command.notificationsEnabled }
+        : {}),
+      ...(command.showWhatsNew !== undefined
+        ? { showWhatsNew: command.showWhatsNew }
+        : {}),
+      ...(command.showYearlyTab !== undefined
+        ? { showYearlyTab: command.showYearlyTab }
+        : {}),
+      ...(command.blurOnTabOut !== undefined
+        ? { blurOnTabOut: command.blurOnTabOut }
+        : {}),
       ...(typeof command.pinHash === "string"
         ? { pinHash: command.pinHash }
         : {}),
@@ -472,13 +792,95 @@ export function applyCommand(
         ? { hiddenPasswordHash: command.hiddenPasswordHash }
         : {}),
     };
+    // Older trackers used the app PIN for both locks. Preserve that credential
+    // on app PIN changes. Explicit null means hidden items have no PIN.
+    if (
+      command.pinHash !== undefined &&
+      nextPreferences.hiddenPasswordHash === undefined
+    )
+      nextPreferences.hiddenPasswordHash = data.preferences?.pinHash ?? null;
     if (command.pinHash === null) {
       delete nextPreferences.pinHash;
     }
     if (command.hiddenPasswordHash === null) {
-      delete nextPreferences.hiddenPasswordHash;
+      nextPreferences.hiddenPasswordHash = null;
     }
+    if (!nextPreferences.pinHash && nextPreferences.hiddenPasswordHash === null)
+      delete nextPreferences.hiddenPasswordHash;
     data.preferences = preferencesSchema.parse(nextPreferences);
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyAdd") {
+    const input = yearlyGoalInputSchema.parse(command.input);
+    const goals = data.yearlyGoals ?? [];
+    if (goals.length >= 200)
+      throw new TrackerError("You can save up to 200 yearly goals.");
+    const stamp = context.now.toISOString();
+    data.yearlyGoals = [
+      ...goals,
+      {
+        id: context.id(),
+        name: input.name,
+        ...(input.icon ? { icon: input.icon } : {}),
+        year: input.year,
+        target: input.target,
+        unit: input.unit,
+        count: input.count,
+        ...(input.notes ? { notes: input.notes } : {}),
+        createdAt: stamp,
+        updatedAt: stamp,
+      },
+    ];
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyEdit") {
+    const input = yearlyGoalInputSchema.parse(command.input);
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    goal.name = input.name;
+    if (input.icon) goal.icon = input.icon;
+    else delete goal.icon;
+    goal.year = input.year;
+    goal.target = input.target;
+    goal.unit = input.unit;
+    goal.count = input.count;
+    if (input.notes) goal.notes = input.notes;
+    else delete goal.notes;
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyDelta") {
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    const next = goal.count + command.delta;
+    if (next < 0 || next > 1_000_000) return validateTracker(data);
+    goal.count = next;
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlySetCount") {
+    const goal = (data.yearlyGoals ?? []).find(
+      (item) => item.id === command.goalId,
+    );
+    if (!goal) throw new TrackerError("That yearly goal no longer exists.");
+    goal.count = z
+      .number()
+      .int()
+      .nonnegative()
+      .max(1_000_000)
+      .parse(command.count);
+    goal.updatedAt = context.now.toISOString();
+    return validateTracker(data);
+  }
+  if (command.type === "yearlyDelete") {
+    const goals = data.yearlyGoals ?? [];
+    if (!goals.some((item) => item.id === command.goalId))
+      throw new TrackerError("That yearly goal no longer exists.");
+    data.yearlyGoals = goals.filter((item) => item.id !== command.goalId);
     return validateTracker(data);
   }
   if (command.type === "habitHidden") {
@@ -599,6 +1001,7 @@ export function applyCommand(
   }
   if (command.type === "add") {
     const input = habitInputSchema.parse(command.input);
+    const inputGoal = effectiveTrackingType(input);
     data.habits.push({
       id: context.id(),
       name: input.name,
@@ -613,6 +1016,21 @@ export function applyCommand(
           trackingType: input.trackingType,
           target: input.target,
           unit: input.unit,
+          ...(input.reminderTime && inputGoal !== "checklist"
+            ? { reminderTime: input.reminderTime }
+            : {}),
+          ...(input.items
+            ? { items: input.items.map((item) => ({ ...item })) }
+            : {}),
+          ...(input.timer ? { timer: { ...input.timer } } : {}),
+          ...(input.interval
+            ? {
+                interval: {
+                  ...input.interval,
+                  daysOfWeek: [...input.interval.daysOfWeek],
+                },
+              }
+            : {}),
         },
       ],
     });
@@ -623,14 +1041,28 @@ export function applyCommand(
   if (command.type === "edit" || command.type === "active") {
     const tomorrow = nextLocalDate(today);
     const baseline = settingsOn(habit, tomorrow)!;
-    const next = {
+    const next: Omit<HabitSettings, "id" | "from" | "until"> = {
       active: baseline.active,
       trackingType: baseline.trackingType,
       target: baseline.target,
       unit: baseline.unit,
+      ...(baseline.reminderTime ? { reminderTime: baseline.reminderTime } : {}),
+      ...(baseline.items
+        ? { items: baseline.items.map((item) => ({ ...item })) }
+        : {}),
+      ...(baseline.timer ? { timer: { ...baseline.timer } } : {}),
+      ...(baseline.interval
+        ? {
+            interval: {
+              ...baseline.interval,
+              daysOfWeek: [...baseline.interval.daysOfWeek],
+            },
+          }
+        : {}),
     };
     if (command.type === "edit") {
       const input = habitInputSchema.parse(command.input);
+      const inputGoal = effectiveTrackingType(input);
       habit.name = input.name;
       // Like the name, the icon is a label rather than a dated setting, so it changes now.
       if (input.icon) habit.icon = input.icon;
@@ -641,40 +1073,61 @@ export function applyCommand(
         current?.active &&
         (current.trackingType !== input.trackingType ||
           current.target !== input.target ||
-          current.unit !== input.unit)
+          current.unit !== input.unit ||
+          (current.reminderTime ?? undefined) !==
+            (input.reminderTime ?? undefined) ||
+          !checklistItemsEqual(current.items, input.items) ||
+          !timerConfigEqual(current.timer, input.timer) ||
+          !intervalConfigEqual(current.interval, input.interval))
       ) {
-        restartToday(
-          habit,
-          data,
-          today,
-          {
-            active: true,
-            trackingType: input.trackingType,
-            target: input.target,
-            unit: input.unit,
-          },
-          context,
-        );
+        const nextActive: Omit<HabitSettings, "id" | "from" | "until"> = {
+          active: true,
+          trackingType: input.trackingType,
+          target: input.target,
+          unit: input.unit,
+          ...(input.reminderTime && inputGoal !== "checklist"
+            ? { reminderTime: input.reminderTime }
+            : {}),
+          ...(input.items
+            ? { items: input.items.map((item) => ({ ...item })) }
+            : {}),
+          ...(input.timer ? { timer: { ...input.timer } } : {}),
+          ...(input.interval
+            ? {
+                interval: {
+                  ...input.interval,
+                  daysOfWeek: [...input.interval.daysOfWeek],
+                },
+              }
+            : {}),
+        };
+        restartToday(habit, data, today, nextActive, context);
         if (!baseline.active)
           schedule(
             habit,
             data,
             tomorrow,
-            {
-              active: false,
-              trackingType: input.trackingType,
-              target: input.target,
-              unit: input.unit,
-            },
+            { ...nextActive, active: false },
             context.id,
           );
         return validateTracker(data);
       }
-      Object.assign(next, {
-        trackingType: input.trackingType,
-        target: input.target,
-        unit: input.unit,
-      });
+      next.trackingType = input.trackingType;
+      next.target = input.target;
+      next.unit = input.unit;
+      if (input.reminderTime && inputGoal !== "checklist")
+        next.reminderTime = input.reminderTime;
+      else delete next.reminderTime;
+      if (input.items) next.items = input.items.map((item) => ({ ...item }));
+      else delete next.items;
+      if (input.timer) next.timer = { ...input.timer };
+      else delete next.timer;
+      if (input.interval)
+        next.interval = {
+          ...input.interval,
+          daysOfWeek: [...input.interval.daysOfWeek],
+        };
+      else delete next.interval;
     } else if (
       command.startsToday &&
       settingsOn(habit, today)?.active !== command.active
@@ -688,6 +1141,21 @@ export function applyCommand(
           trackingType: baseline.trackingType,
           target: baseline.target,
           unit: baseline.unit,
+          ...(baseline.reminderTime
+            ? { reminderTime: baseline.reminderTime }
+            : {}),
+          ...(baseline.items
+            ? { items: baseline.items.map((item) => ({ ...item })) }
+            : {}),
+          ...(baseline.timer ? { timer: { ...baseline.timer } } : {}),
+          ...(baseline.interval
+            ? {
+                interval: {
+                  ...baseline.interval,
+                  daysOfWeek: [...baseline.interval.daysOfWeek],
+                },
+              }
+            : {}),
         },
         context,
       );
@@ -699,20 +1167,47 @@ export function applyCommand(
   const settings = settingsOn(habit, command.date);
   if (command.date > today || !settings?.active)
     throw new TrackerError("Choose an eligible date through today.");
+  const goal = effectiveTrackingType(settings);
   const previous = data.progress.find(
     (item) => item.habitId === habit.id && item.date === command.date,
   );
   let count: number;
+  let checkedItems: string[] | undefined;
+  let itemsSnapshot: ChecklistItem[] | undefined;
   if (command.type === "delta") {
-    if (settings.trackingType !== "counter")
-      throw new TrackerError("This habit uses a checkbox.");
+    if (goal !== "counter")
+      throw new TrackerError("This habit does not use a counter.");
     count = Math.min(
       settings.target,
       Math.max(0, (previous?.count ?? 0) + command.delta),
     );
+  } else if (command.type === "setSeconds") {
+    if (goal !== "timer")
+      throw new TrackerError("This habit does not use a timer.");
+    if (!Number.isSafeInteger(command.seconds) || command.seconds < 0)
+      throw new TrackerError("Enter a valid elapsed duration.");
+    count = Math.min(settings.target, Math.max(0, command.seconds));
+  } else if (command.type === "checkItem") {
+    if (goal !== "checklist" || !settings.items)
+      throw new TrackerError("This habit does not use a checklist.");
+    if ((previous?.version ?? 0) !== command.expectedVersion)
+      throw new TrackerError(
+        "Another tab changed this habit. Check the latest value and try again.",
+      );
+    const validIds = new Set(settings.items.map((item) => item.id));
+    if (!validIds.has(command.itemId))
+      throw new TrackerError("This check-in is no longer available.");
+    const nextSet = new Set(previous?.checkedItems ?? []);
+    if (command.checked) nextSet.add(command.itemId);
+    else nextSet.delete(command.itemId);
+    checkedItems = settings.items
+      .map((item) => item.id)
+      .filter((itemId) => nextSet.has(itemId));
+    itemsSnapshot = settings.items.map((item) => ({ ...item }));
+    count = checkedItems.length;
   } else {
-    if (settings.trackingType !== "boolean")
-      throw new TrackerError("This habit uses a counter.");
+    if (goal !== "boolean")
+      throw new TrackerError("This habit does not use a single checkbox.");
     if ((previous?.version ?? 0) !== command.expectedVersion)
       throw new TrackerError(
         "Another tab changed this habit. Check the latest value and try again.",
@@ -727,6 +1222,8 @@ export function applyCommand(
     targetSnapshot: settings.target,
     typeSnapshot: settings.trackingType,
     unitSnapshot: settings.unit,
+    ...(checkedItems ? { checkedItems } : {}),
+    ...(itemsSnapshot ? { itemsSnapshot } : {}),
     recordedTimeZone: previous?.recordedTimeZone ?? data.timeZone,
     version: (previous?.version ?? 0) + 1,
     updatedAt: context.now.toISOString(),
@@ -814,7 +1311,13 @@ function applyQuitCommand(
     }
     case "quitReset": {
       const quit = live(order.quitId);
-      quit.resets.push({ at: now, date: today });
+      const instant = order.at === undefined ? context.now : new Date(order.at);
+      if (!Number.isFinite(instant.getTime()))
+        throw new TrackerError("Choose a valid relapse time.");
+      const date = localDateAt(instant, timeZone);
+      const error = relapseError(quit, instant, date, context.now);
+      if (error) throw new TrackerError(error);
+      quit.resets.push({ at: instant.toISOString(), date });
       return quits;
     }
     case "quitUndoReset": {

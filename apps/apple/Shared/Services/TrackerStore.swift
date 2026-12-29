@@ -1,5 +1,8 @@
 import Combine
 import Foundation
+#if os(iOS)
+import WidgetKit
+#endif
 
 @MainActor
 final class TrackerStore: ObservableObject {
@@ -21,7 +24,37 @@ final class TrackerStore: ObservableObject {
 
     // Tracker state
     @Published var document: CloudDocument?
-    @Published var data: TrackerData?
+    @Published var data: TrackerData? {
+        didSet {
+            #if os(iOS)
+            updateWidgets()
+            #endif
+        }
+    }
+
+    #if os(iOS)
+    func updateWidgets() {
+        guard isSignedIn, let data, data.preferences?.pinHash?.isEmpty != false else {
+            HabitSnapshot.save(nil)
+            WidgetCenter.shared.reloadAllTimelines()
+            return
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier) ?? .current
+        let now = Date()
+        guard let midnight = calendar.dateInterval(of: .day, for: now)?.end else { return }
+        let day = LocalDate.at(instant: now, timeZoneIdentifier: calendar.timeZone.identifier)
+        let dates = (-6...0).map { LocalDate.shift(day, by: $0) }
+        let summaries = dates.map { HabitScoring.dayView(data: data, day: $0) }
+        guard let latest = summaries.last else { return }
+        let labels = calendar.veryShortWeekdaySymbols
+        HabitSnapshot.save(HabitSnapshot(
+            expires: midnight, completed: latest.completed, total: latest.total,
+            scores: summaries.map(\.score), weekdays: dates.map { labels[LocalDate.weekdayIndex($0)] }
+        ))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+    #endif
     @Published var revision: Int = 0
     @Published var selectedDate: String
     @Published var isLoading = false
@@ -31,6 +64,7 @@ final class TrackerStore: ObservableObject {
 
     // PIN Lock
     @Published var isUnlocked = false
+    @Published var isHiddenUnlocked = false
 
     private let api = APIClient()
     private let authService = AuthService()
@@ -91,6 +125,7 @@ final class TrackerStore: ObservableObject {
     }
 
     private func saveCredentials(token: String, email: String) {
+        if self.token != token { data = nil }
         self.token = token
         self.email = email
         KeychainStore.save(token, forKey: Self.tokenKey)
@@ -104,7 +139,9 @@ final class TrackerStore: ObservableObject {
         data = nil
         revision = 0
         isUnlocked = false
+        isHiddenUnlocked = false
         errorMessage = nil
+        NotificationScheduler.removeAllReminders()
         KeychainStore.delete(forKey: Self.tokenKey)
         KeychainStore.delete(forKey: Self.emailKey)
     }
@@ -123,12 +160,14 @@ final class TrackerStore: ObservableObject {
 
         do {
             let doc = try await api.fetchTracker(baseURL: baseURL, token: token)
+            guard self.token == token else { return }
             if doc.data == nil {
                 let initMutation = CloudMutation.initialize(
                     requestId: UUID().uuidString.lowercased(),
                     timeZone: TimeZone.current.identifier
                 )
                 let initialized = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: initMutation)
+                guard self.token == token else { return }
                 applyDocument(initialized)
             } else {
                 applyDocument(doc)
@@ -149,6 +188,7 @@ final class TrackerStore: ObservableObject {
         if !hadData, let tz = doc.data?.timeZone {
             self.selectedDate = LocalDate.at(instant: Date(), timeZoneIdentifier: tz)
         }
+        NotificationScheduler.sync(data: doc.data, today: today)
     }
 
     @discardableResult
@@ -164,6 +204,7 @@ final class TrackerStore: ObservableObject {
         )
         do {
             let doc = try await api.mutateTracker(baseURL: baseURL, token: token, mutation: mutation)
+            guard self.token == token else { return false }
             applyDocument(doc)
             return true
         } catch APIError.unauthorized {
@@ -202,6 +243,20 @@ final class TrackerStore: ObservableObject {
         ))
     }
 
+    func toggleChecklistItem(_ row: HabitDayRow, itemId: String) async {
+        let checkedSet = Set(row.entry?.checkedItems ?? [])
+        let nextChecked = !checkedSet.contains(itemId)
+        let version = row.entry?.version ?? 0
+        await send(.checkItem(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            itemId: itemId,
+            checked: nextChecked,
+            expectedVersion: version
+        ))
+    }
+
     func deltaHabit(_ row: HabitDayRow, delta: Int) async {
         await send(.delta(
             expectedToday: today,
@@ -211,8 +266,26 @@ final class TrackerStore: ObservableObject {
         ))
     }
 
+    func setTimerSeconds(_ row: HabitDayRow, seconds: Int) async {
+        let clamped = max(0, min(row.settings.target, seconds))
+        await send(.setSeconds(
+            expectedToday: today,
+            habitId: row.habit.id,
+            date: selectedDate,
+            seconds: clamped
+        ))
+    }
+
     func setHabitSort(_ sort: SortPreference) async {
         await send(.sort(expectedToday: today, target: .habits, sort: sort))
+    }
+
+    func setHabitHidden(habitId: String, hidden: Bool) async {
+        await send(.habitHidden(expectedToday: today, habitId: habitId, hidden: hidden))
+    }
+
+    func clearAllHabits() async {
+        await send(.clearAll(expectedToday: today))
     }
 
     // MARK: - Quit Actions
@@ -238,6 +311,14 @@ final class TrackerStore: ObservableObject {
         await send(.quitDelete(expectedToday: today, quitId: quitId))
     }
 
+    func setQuitHidden(quitId: String, hidden: Bool) async {
+        await send(.quitHidden(expectedToday: today, quitId: quitId, hidden: hidden))
+    }
+
+    func deleteQuitReset(quitId: String, at: String, date: String) async {
+        await send(.quitDeleteReset(expectedToday: today, quitId: quitId, at: at, date: date))
+    }
+
     // MARK: - Settings & Preferences
 
     func updateTimeZone(_ identifier: String) async {
@@ -246,6 +327,56 @@ final class TrackerStore: ObservableObject {
 
     func setMoveCompletedToBottom(_ enabled: Bool) async {
         await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: enabled, pinHash: nil))
+    }
+
+    func setNotificationsEnabled(_ enabled: Bool) async -> Bool {
+        if enabled {
+            let granted = await NotificationScheduler.requestAuthorization()
+            if !granted {
+                errorMessage = "Allow notifications in system Settings to receive habit reminders."
+                return false
+            }
+        }
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, notificationsEnabled: enabled, pinHash: nil))
+        NotificationScheduler.sync(data: data, today: today)
+        return ok
+    }
+
+    func setConfirmQuitReset(_ enabled: Bool) async {
+        await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, confirmQuitReset: enabled, pinHash: nil))
+    }
+
+    func setShowWhatsNew(_ enabled: Bool) async {
+        await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, showWhatsNew: enabled, pinHash: nil))
+    }
+
+    func lockApp() {
+        isUnlocked = false
+        isHiddenUnlocked = false
+    }
+
+    func setHiddenPin(pin: String) async -> Bool {
+        guard let hash = PinHasher.createHash(pin: pin) else { return false }
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: nil, hiddenPasswordHash: .some(hash)))
+        if ok { isHiddenUnlocked = false }
+        return ok
+    }
+
+    func clearHiddenPin() async -> Bool {
+        let ok = await send(.preferences(expectedToday: today, deleteTiming: nil, moveCompletedToBottom: nil, pinHash: nil, hiddenPasswordHash: .some(nil)))
+        if ok { isHiddenUnlocked = false }
+        return ok
+    }
+
+    func verifyHiddenPin(_ pin: String) -> Bool {
+        let stored = data?.preferences?.hiddenPasswordHash ?? data?.preferences?.pinHash
+        guard let stored, !stored.isEmpty else {
+            isHiddenUnlocked = true
+            return true
+        }
+        let valid = PinHasher.verify(pin: pin, stored: stored)
+        if valid { isHiddenUnlocked = true }
+        return valid
     }
 
     func setPin(pin: String) async -> Bool {

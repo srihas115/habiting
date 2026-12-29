@@ -1,10 +1,14 @@
 .card {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  transition: background-color var(--duration-wash) ease;
+}
+.cardCheckedIn {
+  background-color: color-mix(in srgb, var(--quit-tint) 45%, var(--surface));
 }
 .cardHead {
   display: flex;
@@ -36,7 +40,11 @@
   color: var(--foreground-muted);
   transition:
     color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.statsButton:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .statsButton:hover {
   color: var(--foreground);
@@ -70,7 +78,7 @@
   margin: 0;
   font-size: clamp(24px, 5vw, 34px);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 36px;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -103,7 +111,7 @@
   stroke: var(--surface-muted);
 }
 .ringValue {
-  stroke: var(--quit-progress);
+  stroke: var(--primary);
   stroke-linecap: round;
   transition: stroke-dasharray var(--duration-normal) var(--ease-out);
 }
@@ -121,7 +129,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ringSub {
-  margin-top: 3px;
+  margin-top: var(--space-1);
   font-size: 11px;
   font-weight: 500;
   color: var(--foreground-muted);
@@ -130,14 +138,29 @@
 .milestoneList {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-2);
+}
+.milestoneControls {
+  display: grid;
+  grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr);
+  gap: var(--space-2);
+}
+.milestoneActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.milestoneActions button {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .milestoneChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-muted);
@@ -150,17 +173,15 @@
   background: none;
   color: var(--foreground-muted);
   cursor: pointer;
-  padding: 0 2px;
+  padding: 0 var(--space-1);
   font-size: 13px;
   line-height: 1;
 }
 .stats {
   margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
   color: var(--foreground-muted);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 24px;
 }
 .checkin {
   display: inline-flex;
@@ -176,6 +197,13 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.checkin:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .checkin:disabled {
   cursor: default;
@@ -186,7 +214,106 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
   width: 100%;
-  margin-top: var(--space-2);
+  min-width: 0;
+}
+.startFields > div {
+  min-width: 0;
+}
+.startFields input[type="date"],
+.startFields input[type="time"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  line-height: 24px;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.startFields input[type="date"]::-webkit-date-and-time-value,
+.startFields input[type="time"]::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+  min-height: 1.5em;
+}
+.presetAccordion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.presetToggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.presetToggle:hover {
+  background: var(--surface-muted);
+}
+.presetTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.presetMeta {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--foreground-muted);
+}
+.presetChevron {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--quit-tint);
+  color: var(--quit-progress);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.presetToggle[aria-expanded="true"] .presetChevron {
+  transform: rotate(180deg);
+}
+.accordionPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+.accordionPanelOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.accordionInner {
+  overflow: hidden;
+  min-height: 0;
+}
+.presetBody {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: var(--space-3);
 }
 .presetLabel {
   margin: 0;
@@ -199,7 +326,7 @@
   gap: var(--space-2);
   max-height: 220px;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: var(--space-1);
 }
 .presetCard {
   display: flex;
@@ -216,6 +343,12 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.presetCard:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .presetCard:hover {
   background: var(--surface-muted);
@@ -231,7 +364,13 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ringValue {
+  .card,
+  .checkin,
+  .statsButton,
+  .presetCard,
+  .accordionPanel,
+  .ringValue,
+  .presetChevron {
     transition: none;
   }
 }

@@ -17,6 +17,9 @@
 .wide {
   width: min(520px, calc(100vw - 32px));
 }
+.xl {
+  width: min(900px, calc(100vw - 32px));
+}
 .dialog::backdrop {
   background: var(--backdrop);
 }
@@ -24,34 +27,34 @@
   animation: dialogIn var(--duration-fast) var(--ease-out);
 }
 .content {
-  padding: 24px;
+  padding: var(--space-6);
 }
 .icon {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
   border-radius: 50%;
   background: var(--danger-tint);
   color: var(--danger);
 }
 .content h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-4);
   color: var(--foreground);
   font-size: 18px;
 }
 .body {
   color: var(--foreground-muted);
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 20px;
 }
 .body p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
 }
 .body label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   color: var(--foreground);
   font-weight: 600;
 }
@@ -59,8 +62,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 @keyframes dialogIn {
   from {
@@ -68,12 +71,53 @@
     transform: translateY(8px) scale(0.98);
   }
 }
+@keyframes sheetIn {
+  from {
+    opacity: 0.9;
+    transform: translateY(28px);
+  }
+}
+@media (max-width: 600px) {
+  .dialog,
+  .wide,
+  .xl {
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 32px);
+    border-bottom: 0;
+    border-inline: 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .dialog[open] {
+    animation: sheetIn var(--duration-normal) var(--ease-out);
+  }
+  .content {
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 480px) {
+  .content {
+    padding: var(--space-4) var(--space-4)
+      calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
   .actions {
     flex-direction: column-reverse;
   }
   .actions > * {
     width: 100%;
+  }
+}
+@media (max-height: 500px) {
+  .content {
+    padding: var(--space-3) var(--space-4);
+  }
+  .content h2 {
+    margin-bottom: var(--space-2);
+  }
+  .actions {
+    margin-top: var(--space-2);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -19,7 +19,8 @@ import {
 import { ThemeControl } from "@/components/theme-control";
 import { SocialLinks } from "@/components/social-links";
 import { dailyProgress, type HabitProgress } from "@/domain/scoring";
-import { BrandName } from "@/components/brand-name";
+import { BrandMark, BrandName } from "@/components/brand-name";
+import { ChangelogTrigger } from "@/features/local-tracker/changelog-setting";
 
 const example: (HabitProgress & {
   name: string;
@@ -69,9 +70,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
       <div className="page-shell">
         <header className="site-header">
           <Link className="brand" href="/">
-            <span className="brand-mark">
-              <IconTrendingUp size={22} stroke={2} aria-hidden="true" />
-            </span>
+            <BrandMark />
             <BrandName />
           </Link>
           <div className="header-actions">
@@ -261,14 +260,12 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             aria-labelledby="integrations-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Integrations</p>
               <div className="integration-heading-row">
                 <h2 id="integrations-heading">Connect your tools</h2>
-                <span className="coming-soon-badge">Coming soon!</span>
               </div>
               <p>
-                Preview upcoming sync adapters for WakaTime, GitHub, Strava, and
-                more.
+                Coming soon — preview upcoming sync adapters for WakaTime,
+                GitHub, Strava, and more.
               </p>
             </div>
             <div className="integrations-section-actions">
@@ -284,12 +281,10 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             aria-labelledby="apps-heading"
           >
             <div className="section-heading">
-              <p className="eyebrow">Native apps</p>
               <div className="integration-heading-row">
                 <h2 id="apps-heading">
                   Coming soon to Android, iOS, and macOS
                 </h2>
-                <span className="coming-soon-badge">Coming soon!</span>
               </div>
               <p>
                 Track your habits and quits seamlessly across phone, tablet, and
@@ -345,6 +340,19 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   habiting account.
                 </p>
               </article>
+            </div>
+          </section>
+          <section
+            className="principles-section"
+            id="changelog"
+            aria-labelledby="changelog-heading"
+          >
+            <div className="section-heading">
+              <h2 id="changelog-heading">Recent updates</h2>
+              <p>See recent updates and improvements synced from GitHub.</p>
+            </div>
+            <div className="integrations-section-actions">
+              <ChangelogTrigger buttonClassName="btn btn-secondary" />
             </div>
           </section>
         </main>

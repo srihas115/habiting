@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { nextLocalDate } from "../../domain/dates";
 import { quitInputSchema, quitModes } from "../quit/model";
+import { yearlyGoalInputSchema } from "../yearly/model";
 import { hiddenPasswordHashSchema, pinHashSchema } from "../local-tracker/pin";
 import {
   deleteTimings,
@@ -34,8 +35,40 @@ export const commandSchema = z.discriminatedUnion("type", [
     deleteTiming: z.enum(deleteTimings).optional(),
     moveCompletedToBottom: z.boolean().optional(),
     confirmQuitReset: z.boolean().optional(),
+    notificationsEnabled: z.boolean().optional(),
+    showWhatsNew: z.boolean().optional(),
+    showYearlyTab: z.boolean().optional(),
+    blurOnTabOut: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("yearlyAdd"),
+    input: yearlyGoalInputSchema,
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("yearlyEdit"),
+    goalId: z.uuid(),
+    input: yearlyGoalInputSchema,
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("yearlyDelta"),
+    goalId: z.uuid(),
+    delta: z.union([z.literal(1), z.literal(-1)]),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("yearlySetCount"),
+    goalId: z.uuid(),
+    count: z.number().int().nonnegative().max(1_000_000),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("yearlyDelete"),
+    goalId: z.uuid(),
   }),
   z.strictObject({
     ...dated,
@@ -121,7 +154,12 @@ export const commandSchema = z.discriminatedUnion("type", [
     quitId: z.uuid(),
     input: quitInputSchema,
   }),
-  z.strictObject({ ...dated, type: z.literal("quitReset"), quitId: z.uuid() }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("quitReset"),
+    quitId: z.uuid(),
+    at: z.iso.datetime().optional(),
+  }),
   z.strictObject({
     ...dated,
     type: z.literal("quitUndoReset"),
@@ -167,6 +205,22 @@ export const commandSchema = z.discriminatedUnion("type", [
     date: day,
     checked: z.boolean(),
     expectedVersion: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("checkItem"),
+    habitId: z.uuid(),
+    date: day,
+    itemId: z.uuid(),
+    checked: z.boolean(),
+    expectedVersion: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    ...dated,
+    type: z.literal("setSeconds"),
+    habitId: z.uuid(),
+    date: day,
+    seconds: z.number().int().nonnegative().max(86_400),
   }),
 ]);
 const tracker = z.unknown().transform((value, ctx): TrackerData => {

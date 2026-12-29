@@ -56,23 +56,23 @@ enum HabitingTheme {
     static let border          = adaptive(light: 0xDEE2E8, dark: 0x343840)
     static let borderStrong    = adaptive(light: 0x88909D, dark: 0x686F7D)
 
-    static let primary         = adaptive(light: 0x16734B, dark: 0x63D6A0)
-    static let primaryHover    = adaptive(light: 0x115D3C, dark: 0x87E3B7)
-    static let onPrimary       = adaptive(light: 0xFFFFFF, dark: 0x10271C)
+    static let primary         = adaptive(light: 0x386641, dark: 0xA7C957)
+    static let primaryHover    = adaptive(light: 0x2D5334, dark: 0xBAD674)
+    static let onPrimary       = adaptive(light: 0xFFFFFF, dark: 0x1A2A11)
 
-    static let habitProgress   = adaptive(light: 0x16734B, dark: 0x63D6A0)
-    static let habitTint       = adaptive(light: 0xEAF3EE, dark: 0x1D3027)
+    static let habitProgress   = adaptive(light: 0x386641, dark: 0xA7C957)
+    static let habitTint       = adaptive(light: 0xEEF2EB, dark: 0x212918)
 
     static let quitProgress    = adaptive(light: 0x7153B7, dark: 0xB39AE9)
     static let onQuit          = adaptive(light: 0xFFFFFF, dark: 0x1B122E)
     static let quitTint        = adaptive(light: 0xF0ECF8, dark: 0x2B253A)
 
     static let warning         = adaptive(light: 0x8A5900, dark: 0xE8BA67)
-    static let warningTint     = adaptive(light: 0xFAF3E4, dark: 0x332712)
+    static let warningTint     = adaptive(light: 0xF2E8CF, dark: 0x332712)
 
-    static let danger          = adaptive(light: 0xB43246, dark: 0xF292A2)
-    static let onDanger        = adaptive(light: 0xFFFFFF, dark: 0x2C0D14)
-    static let dangerTint      = adaptive(light: 0xFBECEE, dark: 0x381D23)
+    static let danger          = adaptive(light: 0xBC4749, dark: 0xE38688)
+    static let onDanger        = adaptive(light: 0xFFFFFF, dark: 0x2B1314)
+    static let dangerTint      = adaptive(light: 0xFBF1F1, dark: 0x331E1F)
 }
 
 #if os(iOS)

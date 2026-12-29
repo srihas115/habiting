@@ -27,6 +27,15 @@
   background: var(--surface);
   color: var(--foreground);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) ease;
+}
+.step:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.step:hover:not(:disabled) {
+  background: var(--surface-muted);
 }
 .step:disabled {
   color: var(--foreground-muted);
@@ -105,10 +114,10 @@
   stroke: var(--border);
 }
 .birthday {
-  background: color-mix(in srgb, #ec4899 12%, transparent);
+  background: color-mix(in srgb, var(--birthday) 12%, transparent);
 }
 .birthdayTrack {
-  stroke: #ec4899;
+  stroke: var(--birthday);
 }
 .birthdayBadge {
   position: absolute;
@@ -119,9 +128,9 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ec4899;
-  color: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  background: var(--birthday);
+  color: var(--on-birthday);
+  box-shadow: var(--shadow-sm);
 }
 .value {
   stroke: var(--primary);
@@ -160,7 +169,7 @@
 .legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .swatchValue,
 .swatchQuit,
@@ -186,9 +195,9 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 20px 0 0;
-  padding-top: 20px;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
 .summaryWide {
@@ -225,11 +234,11 @@
 }
 @media (max-width: 370px) {
   .calendar {
-    padding: var(--space-4) 2px;
+    padding: var(--space-4) var(--space-1);
   }
   .head,
   .legend,
   .summary {
-    padding-inline: 10px;
+    padding-inline: var(--space-2);
   }
 }

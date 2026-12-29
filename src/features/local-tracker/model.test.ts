@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   applyCommand,
+  purgeExpired,
   dayView,
   emptyTracker,
   formatBackup,
@@ -57,8 +58,22 @@ describe("local tracking commands", () => {
     expect(data.progress).toEqual([]);
     expect(dayView(data, day).score).toBeNull();
     const next = add(data);
-    expect(dayView(next, day).score).toBe(0);
+    // Unstarted habit stays visible in the list but out of the score until first log.
+    expect(dayView(next, day).rows).toHaveLength(1);
+    expect(dayView(next, day).rows[0]!.startedDate).toBeNull();
+    expect(dayView(next, day).score).toBeNull();
     expect(dayView(next, "2026-12-20").score).toBeNull();
+    const started = increment(next, next.habits[0].id, 1);
+    expect(dayView(started, day).score).toBe(10);
+    // Decrementing back to 0 un-starts the habit again.
+    const undone = command(started, {
+      type: "delta",
+      habitId: next.habits[0].id,
+      date: day,
+      delta: -1,
+    });
+    expect(dayView(undone, day).score).toBeNull();
+    expect(dayView(undone, day).rows[0]!.startedDate).toBeNull();
     expect(data.habits).toHaveLength(0);
   });
   it("matches the 64.1667 to 66.6667 proportional scoring regression", () => {
@@ -69,11 +84,30 @@ describe("local tracking commands", () => {
       trackingType: "boolean",
       unit: "",
     });
-    data = add(data, {
-      ...input("Pause", 1),
-      trackingType: "boolean",
-      unit: "",
-    });
+    // Start Pause on an earlier day so all four habits are eligible for the
+    // classic [2/3, 9/10, 1, 0] regression check on `day`.
+    const earlierNow = new Date("2026-12-20T18:00:00Z");
+    data = applyCommand(
+      data,
+      {
+        type: "add",
+        expectedToday: "2026-12-20",
+        input: { ...input("Pause", 1), trackingType: "boolean", unit: "" },
+      },
+      { now: earlierNow, id },
+    );
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId: data.habits[3].id,
+        date: "2026-12-20",
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: "2026-12-20",
+      },
+      { now: earlierNow, id },
+    );
     data = increment(data, data.habits[0].id, 2);
     data = increment(data, data.habits[1].id, 9);
     data = applyCommand(
@@ -178,6 +212,7 @@ describe("local tracking commands", () => {
   it("preserves archive gaps and opens restore intervals tomorrow", () => {
     let data = add();
     const habitId = data.habits[0].id;
+    data = increment(data, habitId, 1);
     data = applyCommand(
       data,
       { type: "active", habitId, active: false, expectedToday: day },
@@ -675,12 +710,23 @@ describe("deleting all habits", () => {
       { now, id },
     );
     expect(data.preferences?.pinHash).toBe(sampleHash);
+    expect(data.preferences?.hiddenPasswordHash).toBeNull();
     data = applyCommand(
       data,
       { type: "preferences", pinHash: null, expectedToday: day },
       { now, id },
     );
     expect(data.preferences?.pinHash).toBeUndefined();
+  });
+
+  it("preserves the original shared PIN for hidden items when removing a legacy app lock", () => {
+    const pinHash = `${"1".repeat(16)}:${"2".repeat(64)}`;
+    const data = applyCommand(
+      { ...emptyTracker("America/Chicago", now), preferences: { pinHash } },
+      { type: "preferences", pinHash: null, expectedToday: day },
+      { now, id },
+    );
+    expect(data.preferences).toEqual({ hiddenPasswordHash: pinHash });
   });
 
   it("stores confirmQuitReset preference", () => {
@@ -759,6 +805,58 @@ describe("quit commands", () => {
     new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
       at,
     );
+  it("expires deleted records and progress at local midnight on day 30, preserving restores", () => {
+    let data = add();
+    const habitId = data.habits[0].id;
+    data = increment(data, habitId, 1);
+    data = run(data, { type: "active", habitId, active: false });
+    data = run(data, {
+      type: "quitAdd",
+      input: { name: "Test" },
+      mode: "automatic",
+    });
+    const quitId = data.quits![0].id;
+    data = run(data, { type: "quitDelete", quitId });
+    expect(purgeExpired(data, new Date("2027-01-20T05:59:59Z"))).toBe(data);
+    const first = purgeExpired(data, new Date("2027-01-20T06:00:00Z"));
+    expect(first.quits).toEqual([]);
+    expect(first.progress).toHaveLength(1);
+    const second = purgeExpired(first, new Date("2027-01-21T06:00:00Z"));
+    expect(second.habits).toEqual([]);
+    expect(second.progress).toEqual([]);
+    const restored = run(
+      data,
+      { type: "quitRestore", quitId },
+      new Date("2027-01-19T18:00:00Z"),
+    );
+    expect(
+      purgeExpired(restored, new Date("2027-02-01T18:00:00Z")).quits,
+    ).toHaveLength(1);
+    expect(() =>
+      run(
+        data,
+        { type: "quitRestore", quitId },
+        new Date("2027-01-20T06:00:00Z"),
+      ),
+    ).toThrow();
+  });
+  it("dates earlier slips in the account zone and protects the current run", () => {
+    let data = run(emptyTracker("America/Chicago", now), {
+      type: "quitAdd",
+      input: { name: "Test" },
+      mode: "automatic",
+      startedAt: "2026-12-01T12:00:00Z",
+    });
+    const quitId = data.quits![0].id;
+    const reset = (at: string) => run(data, { type: "quitReset", quitId, at });
+    expect(() => reset("2026-12-22T00:00:00Z")).toThrow("future");
+    expect(() => reset("2026-11-30T00:00:00Z")).toThrow("current streak");
+    data = reset("2026-12-21T05:30:00Z");
+    expect(data.quits![0].resets).toEqual([
+      { at: "2026-12-21T05:30:00.000Z", date: "2026-12-20" },
+    ]);
+    expect(() => reset("2026-12-21T05:00:00Z")).toThrow("current streak");
+  });
   it("adds automatic and check-in quits, with an optional past start", () => {
     let data = emptyTracker("America/Chicago", now);
     data = run(data, {
@@ -994,5 +1092,369 @@ describe("quit commands", () => {
     expect(data.folders).toEqual([]);
     expect(data.habits[0].folderId).toBeUndefined();
     expect(data.quits![0].folderId).toBeUndefined();
+  });
+});
+
+describe("checklist habits", () => {
+  const morningId = "00000000-0000-4000-8000-000000000101";
+  const eveningId = "00000000-0000-4000-8000-000000000102";
+  const lunchId = "00000000-0000-4000-8000-000000000103";
+
+  it("tracks distinct named check-ins with proportional credit and unstarted rules", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Unstarted checklist stays out of the score denominator.
+    expect(dayView(data, day).score).toBeNull();
+
+    // Checking Evening only distinguishes Evening from Morning and gives 50%.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: eveningId,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(50);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      eveningId,
+    ]);
+
+    // Checking Morning completes 2/2 (100%).
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: true,
+        expectedVersion: 1,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      morningId,
+      eveningId,
+    ]);
+
+    // Unchecking both returns count to 0 and un-starts the habit again.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: eveningId,
+        checked: false,
+        expectedVersion: 2,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: false,
+        expectedVersion: 3,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBeNull();
+    expect(dayView(data, day).rows[0]!.startedDate).toBeNull();
+  });
+
+  it("keeps historical checklist labels immutable when editing from tomorrow or today", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: morningId,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    // Editing from tomorrow leaves today's settings and snapshot untouched.
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 3,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: lunchId, label: "Afternoon" },
+            { id: eveningId, label: "Before bed" },
+          ],
+        },
+        startsToday: false,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).rows[0]!.settings.target).toBe(2);
+    expect(dayView(data, day).rows[0]!.entry?.itemsSnapshot?.[1].label).toBe(
+      "Evening",
+    );
+    expect(settingsOn(data.habits[0]!, "2026-12-22")!.target).toBe(3);
+
+    // Editing from today preserves matching checked IDs and updates target/snapshot.
+    data = applyCommand(
+      data,
+      {
+        type: "edit",
+        habitId,
+        input: {
+          name: "Brush teeth",
+          trackingType: "checklist",
+          target: 3,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: lunchId, label: "Afternoon" },
+            { id: eveningId, label: "Before bed" },
+          ],
+        },
+        startsToday: true,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).rows[0]!.count).toBe(1);
+    expect(dayView(data, day).rows[0]!.entry?.checkedItems).toEqual([
+      morningId,
+    ]);
+    expect(dayView(data, day).score).toBeCloseTo(33.3333, 3);
+    expect(dayView(data, day).rows[0]!.entry?.itemsSnapshot?.[2].label).toBe(
+      "Before bed",
+    );
+  });
+
+  it("rejects checklist mismatches in validation and wrong commands", () => {
+    const data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Vitamins",
+          trackingType: "checklist",
+          target: 2,
+          unit: "",
+          items: [
+            { id: morningId, label: "Morning" },
+            { id: eveningId, label: "Evening" },
+          ],
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    expect(() =>
+      applyCommand(
+        data,
+        { type: "delta", habitId, date: day, delta: 1, expectedToday: day },
+        { now, id },
+      ),
+    ).toThrow("counter");
+    expect(() =>
+      applyCommand(
+        data,
+        {
+          type: "checkItem",
+          habitId,
+          date: day,
+          itemId: lunchId,
+          checked: true,
+          expectedVersion: 0,
+          expectedToday: day,
+        },
+        { now, id },
+      ),
+    ).toThrow("no longer available");
+  });
+});
+
+describe("interval habits (Option B: due day only)", () => {
+  const step1 = "00000000-0000-4000-8000-000000000201";
+  const step2 = "00000000-0000-4000-8000-000000000202";
+
+  it("counts every_days interval habits only on due dates and excludes off days", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Upload YouTube video",
+          trackingType: "interval",
+          target: 1,
+          unit: "",
+          interval: {
+            mode: "every_days",
+            intervalDays: 3,
+            anchorDate: day,
+            daysOfWeek: [1, 3, 5],
+            goalType: "boolean",
+            offDays: "muted",
+          },
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Unstarted -> no score yet.
+    expect(dayView(data, day).score).toBeNull();
+    // Complete on anchor due day.
+    data = applyCommand(
+      data,
+      {
+        type: "check",
+        habitId,
+        date: day,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    // Off day (day + 1): excluded from daily score denominator (Option B).
+    const nextDay = "2026-12-22";
+    const offView = dayView(data, nextDay);
+    expect(offView.score).toBeNull();
+    expect(offView.rows[0]?.intervalStatus?.due).toBe(false);
+    expect(offView.rows[0]?.intervalStatus?.label).toBe("Due in 2 days");
+    // Next due day (day + 3): back in denominator at 0% until checked.
+    const dueAgain = dayView(data, "2026-12-24");
+    expect(dueAgain.score).toBe(0);
+    expect(dueAgain.rows[0]?.intervalStatus?.due).toBe(true);
+  });
+
+  it("covers rolling N-day window days after completion and supports checklist & counter inner goals", () => {
+    let data = applyCommand(
+      emptyTracker("UTC"),
+      {
+        type: "add",
+        input: {
+          name: "Publish video",
+          trackingType: "interval",
+          target: 2,
+          unit: "",
+          items: [
+            { id: step1, label: "Edit" },
+            { id: step2, label: "Upload" },
+          ],
+          interval: {
+            mode: "rolling",
+            intervalDays: 3,
+            anchorDate: day,
+            daysOfWeek: [1, 3, 5],
+            goalType: "checklist",
+            offDays: "hide",
+          },
+        },
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    const habitId = data.habits[0]!.id;
+    // Partial checklist completion = 50%, does NOT cover next days yet.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: step1,
+        checked: true,
+        expectedVersion: 0,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(50);
+    expect(dayView(data, "2026-12-22").rows[0]?.intervalStatus?.due).toBe(true);
+
+    // Full completion covers the next 2 days (Dec 22 & 23); Dec 24 is due again.
+    data = applyCommand(
+      data,
+      {
+        type: "checkItem",
+        habitId,
+        date: day,
+        itemId: step2,
+        checked: true,
+        expectedVersion: 1,
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(dayView(data, day).score).toBe(100);
+    expect(dayView(data, "2026-12-22").score).toBeNull();
+    expect(dayView(data, "2026-12-22").rows[0]?.intervalStatus?.state).toBe(
+      "covered",
+    );
+    expect(dayView(data, "2026-12-23").rows[0]?.intervalStatus?.state).toBe(
+      "covered",
+    );
+    expect(dayView(data, "2026-12-24").score).toBe(0);
+    expect(dayView(data, "2026-12-24").rows[0]?.intervalStatus?.due).toBe(true);
   });
 });

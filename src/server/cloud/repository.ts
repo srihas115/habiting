@@ -4,6 +4,7 @@ import { Pool, type PoolClient } from "pg";
 import { readDatabaseConfiguration } from "../../config/database";
 import {
   applyCommand,
+  purgeExpired,
   emptyTracker,
   parseBackup,
   serializeTracker,
@@ -96,40 +97,48 @@ export class CloudRepository {
       client.release();
     }
   }
-  private async account(
-    client: PoolClient,
-    identity: CloudIdentity,
-    lock: boolean,
-  ) {
+  private async account(client: PoolClient, identity: CloudIdentity) {
     await client.query(
       "INSERT INTO habiting_sync.accounts (issuer, subject) VALUES ($1, $2) ON CONFLICT (issuer, subject) DO NOTHING",
       [identity.issuer, identity.subject],
     );
     const result = await client.query<Account>(
-      `SELECT id, state, revision FROM habiting_sync.accounts WHERE issuer = $1 AND subject = $2 ${lock ? "FOR UPDATE" : ""}`,
+      `SELECT id, state, revision FROM habiting_sync.accounts WHERE issuer = $1 AND subject = $2 FOR UPDATE`,
       [identity.issuer, identity.subject],
     );
     if (!result.rows[0])
       throw new CloudError(403, "Your habits could not be opened.");
-    return result.rows[0];
+    const row = result.rows[0];
+    if (!row.state) return row;
+    row.state = parseBackup(JSON.stringify(row.state));
+    const clean = purgeExpired(row.state, new Date());
+    if (clean === row.state) return row;
+    return this.save(client, row.id, clean);
+  }
+  private async save(client: PoolClient, id: string, data: TrackerData) {
+    const updated = await client.query<Account>(
+      "UPDATE habiting_sync.accounts SET state = $1::jsonb, revision = revision + 1, updated_at = now() WHERE id = $2 RETURNING id, state, revision",
+      [serializeTracker(data), id],
+    );
+    return updated.rows[0];
   }
   private document(row: Account): CloudDocument {
     return {
       accountId: row.id,
       revision: row.revision,
-      data: row.state === null ? null : parseBackup(JSON.stringify(row.state)),
+      data: row.state,
       serverTime: new Date().toISOString(),
     };
   }
   read(identity: CloudIdentity) {
     return this.transaction(identity, async (client) =>
-      this.document(await this.account(client, identity, false)),
+      this.document(await this.account(client, identity)),
     );
   }
   mutate(identity: CloudIdentity, mutation: CloudMutation) {
     return this.transaction(identity, async (client) => {
       // A single owner-row lock serializes all commands, including first-device setup.
-      const row = await this.account(client, identity, true);
+      const row = await this.account(client, identity);
       const fingerprint = mutationFingerprint(mutation);
       const receipt = await client.query<{ fingerprint: string }>(
         "SELECT fingerprint FROM habiting_sync.receipts WHERE account_id = $1 AND request_id = $2",
@@ -173,16 +182,16 @@ export class CloudRepository {
           throw error;
         }
       }
-      const raw = serializeTracker(state);
-      const updated = await client.query<Account>(
-        "UPDATE habiting_sync.accounts SET state = $1::jsonb, revision = revision + 1, updated_at = now() WHERE id = $2 RETURNING id, state, revision",
-        [raw, row.id],
+      const updated = await this.save(
+        client,
+        row.id,
+        purgeExpired(state, new Date()),
       );
       await client.query(
         "INSERT INTO habiting_sync.receipts (account_id, request_id, fingerprint) VALUES ($1, $2, $3)",
         [row.id, mutation.requestId, fingerprint],
       );
-      return this.document(updated.rows[0]);
+      return this.document(updated);
     });
   }
 }

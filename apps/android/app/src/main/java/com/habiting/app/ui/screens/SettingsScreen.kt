@@ -1,6 +1,8 @@
 package com.habiting.app.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habiting.app.data.auth.AppearanceMode
+import com.habiting.app.data.notifications.NotificationScheduler
 import com.habiting.app.domain.PinHasher
 import com.habiting.app.ui.HabitingUiState
 import com.habiting.app.ui.theme.LocalHabitingColors
@@ -58,6 +61,7 @@ fun SettingsScreen(
     onAppearanceChange: (AppearanceMode) -> Unit,
     onTimezoneChange: (String) -> Unit,
     onMoveCompletedChange: (Boolean) -> Unit,
+    onNotificationsChange: (Boolean) -> Unit,
     onSetPin: (String) -> Unit,
     onClearPin: () -> Unit,
     onFormatExportJson: () -> String?,
@@ -68,6 +72,19 @@ fun SettingsScreen(
     val data = state.data
     val hasPin = data?.preferences?.pinHash != null
     val moveCompleted = data?.preferences?.moveCompletedToBottom ?: false
+    val notificationsEnabled = data?.preferences?.notificationsEnabled ?: false
+    var hasNotificationPermission by remember {
+        mutableStateOf(NotificationScheduler.hasNotificationPermission(context))
+    }
+    val scheduledReminderCount = remember(data, state.today) {
+        NotificationScheduler.scheduledCount(data, state.today)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasNotificationPermission = granted
+        if (granted) onNotificationsChange(true)
+    }
 
     var showTimezoneDialog by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -235,6 +252,55 @@ fun SettingsScreen(
                         checked = moveCompleted,
                         onCheckedChange = onMoveCompletedChange,
                     )
+                }
+
+                HorizontalDivider(color = colors.border, thickness = 1.dp)
+
+                // Notifications
+                Column(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = "Habit reminders",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.foreground,
+                            )
+                            Text(
+                                text = if (scheduledReminderCount == 0) {
+                                    "No reminder times set yet."
+                                } else {
+                                    "$scheduledReminderCount scheduled in ${state.timeZone}."
+                                },
+                                fontSize = 13.sp,
+                                color = colors.foregroundMuted,
+                            )
+                        }
+                        Switch(
+                            checked = notificationsEnabled && hasNotificationPermission,
+                            onCheckedChange = { next ->
+                                if (next && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    onNotificationsChange(next)
+                                }
+                            },
+                        )
+                    }
+                    if (hasNotificationPermission) {
+                        TextButton(
+                            onClick = { NotificationScheduler.sendTestNotification(context) },
+                        ) {
+                            Text("Send test notification", color = colors.primary)
+                        }
+                    }
                 }
 
                 HorizontalDivider(color = colors.border, thickness = 1.dp)

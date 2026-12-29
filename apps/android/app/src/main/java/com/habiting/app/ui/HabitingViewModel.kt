@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.habiting.app.data.auth.AppearanceMode
 import com.habiting.app.data.auth.AuthSession
 import com.habiting.app.data.auth.AuthStore
+import com.habiting.app.data.notifications.NotificationScheduler
 import com.habiting.app.data.model.CloudDocument
 import com.habiting.app.data.model.CloudMutation
 import com.habiting.app.data.model.DeleteTiming
@@ -89,6 +90,7 @@ class HabitingViewModel(application: Application) : AndroidViewModel(application
 
     fun signOut() {
         authStore.clearSession()
+        NotificationScheduler.clearAll(getApplication())
         _uiState.value = HabitingUiState(
             session = null,
             selectedDate = Dates.todayIn(ZoneId.systemDefault().id),
@@ -162,6 +164,7 @@ class HabitingViewModel(application: Application) : AndroidViewModel(application
                         pinUnlocked = if (doc.data?.preferences?.pinHash == null) true else state.pinUnlocked,
                     )
                 }
+                NotificationScheduler.sync(getApplication(), doc.data, today)
             } catch (e: ApiException) {
                 if (e.statusCode == 401) {
                     authStore.clearSession()
@@ -208,6 +211,8 @@ class HabitingViewModel(application: Application) : AndroidViewModel(application
                         statusMessage = successMessage,
                     )
                 }
+                val tz = doc.data?.timeZone ?: ZoneId.systemDefault().id
+                NotificationScheduler.sync(getApplication(), doc.data, Dates.todayIn(tz))
             } catch (e: ApiException) {
                 if (e.statusCode == 401) {
                     authStore.clearSession()
@@ -289,6 +294,29 @@ class HabitingViewModel(application: Application) : AndroidViewModel(application
                 timeZone = timeZone,
             ),
             successMessage = "Timezone updated",
+        )
+    }
+
+    fun toggleChecklistItem(habitId: String, date: String, itemId: String, checked: Boolean, expectedVersion: Int) {
+        sendCommand(
+            TrackerCommand.CheckItem(
+                expectedToday = _uiState.value.today,
+                habitId = habitId,
+                date = date,
+                itemId = itemId,
+                checked = checked,
+                expectedVersion = expectedVersion,
+            ),
+        )
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        sendCommand(
+            TrackerCommand.Preferences(
+                expectedToday = _uiState.value.today,
+                notificationsEnabled = enabled,
+            ),
+            successMessage = if (enabled) "Reminders enabled" else "Reminders disabled",
         )
     }
 

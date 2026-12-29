@@ -4,11 +4,139 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Reverted the opt-in server-side tracker encryption implementation (`af6532c`) and parked it on branch `feat/tracker-encryption` for later rollout (**ENH-25**); no hosted env vars or database rows were changed.
+
+- Added the themed Home Screen arrow beside the tracker wordmark and extra clearance below the mobile status bar.
+
+- Enabled standalone web app installation in Android Chrome. All themes share one app identity and launch into Habits.
+
+- Added fingernail and back-of-hand icons to Health in the habit and quit pickers.
+
+- Android Home Screen shortcuts and the browser icon now use the selected palette and appearance.
+
+- New iOS Home Screen shortcuts use the selected web palette and light or dark appearance.
+
+- Added LinkedIn to the web icon picker for habits and quits.
+
+- Quit card progress rings now match the selected theme’s New quit button in light and dark modes.
+
+- Added a curated **Metallic** section to **Settings → App → Themes** (`Brushed Titanium`, `Gunmetal & Electric Blue`, and `Black Steel & Gold`) with metallic CSS gradient tokens (`--gradient-titanium`, `--gradient-gunmetal`) displayed as sheen swatches on the picker cards while preserving neutral gray UI surfaces and WCAG 2.2 AA contrast in both Light and Dark modes.
+
+- Added a **Themes** color palette picker under **Settings → App → Themes** (`src/components/theme-palette-setting.tsx`, `src/config/palettes.ts`, stored in `localStorage` as `habiting-palette` with a pre-paint initializer in `src/app/layout.tsx`) offering **Hunter Green** (default), **Sage & Cream**, **Midnight & Lime**, **Lavender & Indigo**, **Ocean Blue**, **Terracotta & Sand**, and **Mint & Charcoal** while preserving the calm neutral gray surfaces in both Light and Dark modes. Every palette is verified to meet WCAG 2.2 AA contrast (`>= 4.5:1`) in both modes.
+
+- Updated the web, iOS/macOS, widget, Android, favicon, and iOS Home Screen / bookmark icon color palette from emerald green to the owner-specified palette (Hunter Green `#386641` primary/habit/focus/success and icons in light mode, Yellow Green `#a7c957` in dark mode, Vanilla Cream `#f2e8cf` light warning tint, and Blushed Brick `#bc4749` light / `#e38688` dark danger).
+
+- Added small **Today** and medium **Last 7 Days** iOS Home Screen widgets. They show aggregate progress for visible habits and clear the saved summary on sign-out or when an app PIN is configured.
+
+- Added a new **Yearly** progress tab (`src/features/yearly/`) for annual target goals (such as reading 20 books by the end of the year):
+  - Includes a year switcher (`‹ 2026 ›`), overall year completion ring and decimal score, separate equal-height rounded goal cards, inline optional icons, progress bars with a current-year **today pace marker** (`Ahead of pace`, `On pace`, `Behind pace`, `Goal reached`), `−` / direct count editor / `+` controls, optional notes, search (`/` and **Search all** `⌘K`), and `⋯` **Edit** / **Delete** actions.
+  - Can be hidden or shown anytime via **Settings → Yearly → Show Yearly tab in navigation** (`preferences.showYearlyTab`, enabled by default).
+  - Updated mobile bottom navigation to use equal-width auto columns so both 4-tab and 5-tab layouts fit cleanly down to `320px`.
+
+- Fixed the **Progress** calendar so no gray "Not tracked" circles render before your 0th tracking birthday (first started habit or confirmed/automatic quit), and none appear before your first action.
+
+- Gave every habit card in `.habitList` (and matching skeleton rows) a consistent equal height (`grid-auto-rows: 1fr`, `min-height: 136px`, centered content) across Checkbox, Counter, Checklist, and Timer habits.
+
+- Added a custom monochrome **Toothbrush** SVG icon (`icon:toothbrush`) beside **Dental** under **Health** in the shared **Icons** picker (searchable by `toothbrush`, `brush`, `teeth`, `tooth`, `dental`, `hygiene`, `floss`, `morning`, and `night`).
+
+- Updated the Habits list (and matching skeleton loader and **Settings → Hidden items** habits list) so each habit renders as its own separate rounded card with `var(--space-4)` spacing, matching the **Quit** tab layout.
+
+- Fixed the habit and settings row **⋮** action menu (`HabitMenu`) getting clipped on completed or bottom-row habits: removed `overflow: hidden` from `.settingsList` (preserving concentric rounded corners on first/last rows), switched `.habitList` to separate rounded cards, and flipped the menu upward automatically when there is more room above the trigger than below.
+
+- Removed the active **Blur screen when tabbed out** / **Blur window when unfocused** privacy blur overlay, Settings toggle, universal search entry, CSS rules, and E2E test from web and `apps/apple/` and tabled it as **ENH-26** in [ROADMAP.md](ROADMAP.md) to fix later (`preferences.blurOnTabOut` stays accepted as an inert optional field for backwards compatibility with existing saved accounts).
+
+- Upgraded the native **macOS (`HabitingMac`) and shared iOS (`Habiting`)** SwiftUI apps in `apps/apple/` to match the latest web features:
+  - Added **Timer** habits and native **`FocusTimerView`** (`Timer`, `Stopwatch`, and `Clock` modes, progress ring, silent extra time, and **Focus Lock** hold-to-exit ring) plus `− 1m` / `+ 1m` quick corrections.
+  - Added **Interval** habits (`Every N days` with presets and first due date, `Weekly` weekday buttons, `Rolling window`, inner `Checkbox`/`Counter`/`Checklist` goals, off-day visibility, and **Option B** due-day-only scoring).
+  - Synced the unstarted-habit scoring rule (`startedDate`), hidden-habit filtering, and decimal score display (`%.2f%`).
+  - Added macOS menu bar keyboard shortcuts (`⌘1`–`⌘4` navigation, `⌘N` New Habit, `⌘R` Sync Now), upgraded 4-dot circular keypad **PIN lock** with wrong-PIN shake, grouped macOS Settings form style, sidebar account footer, and static skeleton loading rows.
+
+- Added an opt-in **Blur screen when tabbed out** privacy setting in **Settings → Privacy & Security → PIN & lock** (`preferences.blurOnTabOut`, default off) that blurs the entire app when you switch tabs or windows and shows _"Tab back in to see your habiting"_.
+
+- Updated **Unlock Hidden Habits** to use the shared 4-dot + circular numeric keypad UI with wrong-PIN shake feedback, widened the desktop **Stats** popup (`900px`) so the full 53-week **Jan–Dec** activity chart fits without clipping, added a vertical mobile heatmap (`<= 600px`), and fixed `.dangerOutline` icon alignment so the trash icon sits to the left of **Delete**.
+
+- Added **Interval** as a standalone habit tracking type with **Option B (due day only)** scoring so off days never lower your daily score or Progress activity chart:
+  - Supports three customizable schedule modes: **Every N days** (with customizable start/anchor date and quick presets), **Weekly** (pick any combination of weekdays Sun–Sat), and **Rolling window** (completing the goal covers the next N−1 days).
+  - Supports three inner tracking formats (**Checkbox**, **Counter** with custom target/unit, and **Checklist** with named steps and optional per-step reminders) plus off-day visibility (**Show muted** with early logging, or **Hide until due** with an inline **Show** toggle).
+
+- Updated the web UI and design documentation (`CLAUDE.md`, `DESIGN.md`) to follow the Claude Code Design Playbook guidelines: flattened `/login` (removed eyebrow kicker and outer card, added `Last used` cue), removed decorative eyebrow kickers and `Coming soon` pill badges on `/` and `/settings/integrations`, replaced the blank loading spinner with a static gray workspace skeleton, converted mobile `ConfirmDialog` modals (`<= 600px`) into bottom sheets, added wrong-PIN shake feedback, centralized `--birthday` / `--on-birthday` tokens, aligned concentric corner radii across menus/popovers/toasts, and capped the Tracking listbox height on short landscape screens.
+
+- Added **Timer** as a fourth habit tracking type with an iOS-style fullscreen focus view (`Countdown`, `Stopwatch`, and `Clock` modes), optional **Focus Lock** hard mode with customizable hold-to-exit duration (default `15s`, pointer/touch and keyboard `Space`/`Enter`), per-habit **tab-hidden behavior** (`Keep counting` vs `Pause automatically`), silent extra-time tracking past the goal (with an optional **Keep hard lock active after reaching goal** toggle), Screen Wake Lock + fullscreen + `beforeunload` guard, `localStorage` session persistence, `− 1m` / `+ 1m` quick corrections, and proportional second-level scoring.
+
+- Added opt-in **Notifications** and **Checklist** support across Web, iOS/macOS, and Android:
+  - Added optional `reminderTime` (`HH:mm` in the account timezone) per habit (Checkbox/Counter) and per check-in item (Checklist), plus `preferences.notificationsEnabled` (default off). Hidden habits are excluded from reminders on every platform.
+  - **Web:** Added **Settings → Notifications** with live permission status, opt-in toggle, test button, scheduled reminder list, and deduplicated local browser `Notification` API checks while the tab is open (clearly noting background delivery requires the iOS/Android app).
+  - **iOS / macOS (`apps/apple`):** Added `NotificationScheduler` using `UNUserNotificationCenter` with repeating daily timezone-aware triggers, test notification, and full **Checklist** UI/commands.
+  - **Android (`apps/android`):** Added `NotificationScheduler` using `AlarmManager` (`POST_NOTIFICATIONS`, notification channel, `BOOT_COMPLETED` reschedule receiver), test notification, **Settings → Notifications** toggle, and `Checklist` / `CheckItem` model support.
+
+- Added **Checklist** as a new habit tracking type alongside **Checkbox** and **Counter**: define named check-ins (e.g., **Brush teeth** with **Morning** and **Evening**), check each part independently with proportional daily credit (`1/2 = 50%`), preserve historical check-in labels across edits, and see which specific check-in was missed in the **Progress** day preview.
+
+- Added a subtle CSS confetti burst around today’s percentage readout when completing a habit brings today’s score up to `100.00%` (uses semantic palette tokens, does not fire on reload or past days, and respects `prefers-reduced-motion`).
+
+- Moved the **Search all** (`⌘K` / `Ctrl K`) trigger in the desktop sidebar to sit directly above the **Habits** tab while keeping **Shortcuts** (`⌘/` / `Ctrl /`) and project links pinned at the bottom.
+
+- Added the **Log out…** button (with the shared confirmation dialog) to **Settings → Account** as well as **Settings → Danger zone**.
+
+- Unlocked **Settings → Hidden items** now gives full **Habits** and **Quit** controls without unhiding: hidden habits include a date switcher (to log today or past days), checkbox/counter logging, **Activity**, a **⋯** menu (**Edit**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button; hidden quits include daily check-in/undo, **Confirm yesterday too**, **Start again…** / **Earlier…**, **Stats** with **Edit history…**, a **⋯** menu (**Edit**, **Edit history…**, **Move to folder…**, **Unhide**, **Delete**), and a primary **Unhide** button.
+
+- Filtered merge commits (such as `Merge dev into main: ...`, `Merge branch ...`, `Merge dev: ...`, and multi-parent Git merges) out of `/api/changelog`, the **What’s New** pop-up, and the **Changelog** dialog so only actual changes are shown.
+
+- Reorganized the **Settings** tab into a categorized master-detail layout with a searchable left sidebar on desktop (grouped under **Account**, **App**, **Privacy & Security**, **Data & Updates**, and **Danger zone**), hairline-divided detail panels, a new **Keyboard shortcuts** category reusing the real shortcut list, a mobile category-list drill-down with a **← Settings** back button, and direct category deep-linking from **Search all** (`⌘K`/`Ctrl+K`) and the **Restore in Settings** delete toast.
+
+- Added a single **"What’s New"** floating pop-up shown only on `main` when a new commit arrives (never on `dev`), formatted with concise date and relative age, linked commit bullets, remaining change count, contributor/change summary link to GitHub, clear **×** close button, **"Don’t show these again"** action, and a **Show “What’s New” pop-up when main updates** toggle in **Settings → Changelog** (enabled by default).
+
+- Habits now only start counting toward daily scores, the Progress calendar, and per-habit Activity charts on the first local date you log progress (`count > 0`); unstarted habits stay visible in the Habits list with a subtle `"Starts when you first log it"` hint (and unchecking/decrementing the only logged day back to `0` treats the habit as unstarted again). The Progress birthday badge uses the earliest real action across started habits and quits (automatic quit start/resets, or confirmed check-ins/resets for daily check-in quits).
+
+- Fixed the Progress calendar birthday badge and visible day range so they start from your earliest habit or quit (including backdated quits) rather than only account creation date, and show no birthday badge when you have no habits or quits yet.
+
+- Added the **Changelog** section and **View changelog** dialog to the bottom of the landing page, sharing the same date-grouped GitHub commit viewer used in Settings.
+
+- Made modal dialogs and the 4-digit PIN keypad more compact on short landscape viewports (`<= 500px` tall) so all keys and actions stay reachable without excessive scrolling, and removed leftover top dividers inside the Habit and Quit stats dialogs.
+
+- Reset scroll position to the top when switching between Habits, Quit, Progress, and Settings so headings and primary actions aren't left scrolled out of view on short viewports, and tightened vertical spacing on short landscape phones (`<= 500px` height).
+
+- Moved the **Search habits** bar into the date row beside the date controls on desktop/tablet (and directly above the daily summary card on phones).
+
+- Added keycap hints (`/` inside search inputs, `⌘K` / `Ctrl K` on **Search all**, and `⌘/` / `Ctrl /` on **Shortcuts**) plus a **Keyboard shortcuts** dialog toggled by `Ctrl+/` or `⌘/` listing all active tracker shortcuts.
+
+- Quit milestones now animate open and closed like an FAQ dropdown (respecting `prefers-reduced-motion`), and **Reset default** sits beside **Add** underneath the amount/unit row.
+
+- Added subtle web animations adapted from `daily-streak-counter`, all respecting `prefers-reduced-motion`:
+  - Route navigation fade-in (`src/app/template.tsx`) and tab panel fade-in for Habits, Quit, Progress, and Settings (`fadeIn`, 250ms).
+  - Numeral pop (`pop`, 300ms) on habit counter increments, daily score increases, and daily check-in quit confirmations.
+  - Completion background wash (`400ms`) on habit rows, the daily summary card at 100%, and confirmed daily check-in quit cards (using existing semantic `--habit-tint` and `--quit-tint` tokens).
+  - Tactile button press scale (`scale(0.97)`, `100ms`) across shared button/link primitives and tracker/quit action controls.
+  - Intentionally skipped automatic check-in audio (`playDing`) because sound defaults off in this project.
+
+- Log a quit relapse now or choose an earlier date and time within the current streak. The timer and history use the selected time.
+
+- Adjusted web dialog padding and PIN keypad spacing. Habit and quit labels sit closer to their fields, and milestone amounts and units share a row on phones.
+
+- Milestones now open like Presets in New quit and Edit quit. The collapsed section shows the selected count.
+
+- The changelog keeps the same height across pages and scrolls long lists inside the dialog.
+
+- Set and confirm app and hidden-item PINs with a digits-only keypad or keyboard. Matching entries save automatically. Mobile PIN dots appear without a surrounding rectangle.
+
+- The web changelog opens without focusing search and shows one page per date. Search by keyword and use the arrows to navigate between matching dates.
+
+- Deleted habits and quits expire after 30 calendar days, including their history. Settings shows the deadline. Cleanup runs on tracker access and includes previously deleted items.
+
+- Added web search for Habits, Quits and Settings. Press / to focus the current search or ⌘K or Ctrl+K to search across tabs.
+- Moved habit and quit stats into dialogs and reused the regular card layouts for revealed items. Removed a duplicate calendar day dialog.
+- Separated the optional app and hidden-item PINs by default while preserving existing shared PINs.
+
 ### Fixed
+
+- Constrained quit date and time inputs inside their grid columns with a reset native appearance so they keep their gap and stay within mobile dialogs (including iOS Safari).
 
 - Escape closes the nested habit icon picker without also closing its parent editor. Updated browser expectations for the existing landing/tracker routing and custom Tracking dropdown, and wait for the editor animation before checking contrast.
 
 ### Added
+
+- Planet Fitness and 29 other gym/fitness-studio logos in a searchable Gyms category, available to both habits and quits. Bundled brand images use a light backdrop so dark marks remain visible in dark mode; no third-party requests occur when using them.
+
+- Habits and quits share a Restaurants icon category with 68 major chains (including McDonald's and Taco Bell), a generic Restaurant icon, searchable brand names and food/coffee terms, and visible restaurant labels. Brand images are bundled locally, with no third-party requests when choosing or displaying an icon.
 
 - Per-habit GitHub-style activity history on the web: expand the chart icon on a habit row for the past 365 days, proportional green shading, dated counts/targets and summary totals. Full-size date controls inspect days and open historical corrections. Untracked days stay distinct from tracked zeroes. Quit tracking and stored data are unchanged.
 

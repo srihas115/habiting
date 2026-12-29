@@ -1,71 +1,56 @@
 <div align="center">
-  <img src="public/home-screen-icon.svg" width="84" height="84" alt="habiting logo" />
+  <img src="public/home-screen-icon.svg" width="72" height="72" alt="" />
   <h1>habiting</h1>
-  <p><strong>Make progress visible. Make progress rewarding. Make perfection optional.</strong></p>
+  <p>A private tracker for habits you want to build and behaviors you want to quit.</p>
   <p>
-    A private habit and quit tracker built with Next.js, React, and TypeScript.
-  </p>
-  <p>
-    <a href="https://habiting.vercel.app">Live App</a> ·
-    <a href="https://habiting-git-dev-srihas115-projects.vercel.app">Dev Preview</a> ·
+    <a href="https://habiting.vercel.app">Open habiting</a> ·
+    <a href="https://habiting-git-dev-srihas115-projects.vercel.app">Dev preview</a> ·
     <a href="docs/README.md">Docs</a> ·
-    <a href="ROADMAP.md">Roadmap</a>
+    <a href="ROADMAP.md">Roadmap</a> ·
+    <a href="CHANGELOG.md">Changelog</a>
   </p>
 </div>
 
----
+[![habiting home screen showing the daily progress preview](docs/images/home.png)](https://habiting.vercel.app/home)
 
-## Screenshots
+## What you can track
 
-| Habits (Dark)                                               | Progress Calendar                                                    |
-| ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| ![Habits view in dark mode](docs/images/desktop-habits.jpg) | ![Monthly progress rings calendar](docs/images/desktop-progress.jpg) |
+- **Habits** — Check off a task or count toward a daily goal. Partial progress counts.
+- **Quits** — Use a live timer or daily check-ins, set milestones, and log slips without losing your history.
+- **Progress** — Review a day on the calendar or explore a full year of activity for any habit or quit.
 
-| Quits (Mobile)                                                                 | Home Screen Icon                                                                       |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| <img src="docs/images/mobile-quits.jpg" width="280" alt="Mobile Quits view" /> | <img src="docs/images/ios-icon.png" width="140" alt="habiting iOS Home Screen icon" /> |
+Press `/` to search the current list or settings. Use `⌘K` on Mac or `Ctrl+K` on Windows to search across tabs. Hidden items stay out of search.
 
-## Features
+## Install the web app on Android
 
-- **Daily Habits** — Track checkboxes and daily counters, organize with folders, customize icons (emoji, built-in icons, or uploads), and inspect 365-day activity heatmaps.
-- **Quit Tracking** — Live stopwatch timers, day counters, milestone progress rings with custom milestones, relapse history editing, and daily check-ins.
-- **Progress Calendar** — Monthly completion rings, day-by-day previews, and yearly account anniversary markers.
-- **Privacy & Security** — Google sign-in, optional 4-digit PIN lock, Hidden Habits protected by a separate password, and local JSON backup/restore.
+1. Open [habiting](https://habiting.vercel.app/habits) in a regular Chrome tab.
+2. Choose your preferred icon color under **Settings → Themes** before installing.
+3. Open Chrome’s **⋮** menu and tap **Install and create shortcut** (or **Add to Home screen**).
+4. Choose **Install** and confirm. **Create shortcut** opens the site in a Chrome tab instead.
 
-## Tech Stack
+The installed web app opens directly to Habits in its own window. Keep an internet connection for tracking and sync. The launcher icon may keep the theme you selected at installation. Native Android releases remain paused.
 
-- **Web**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Tabler Icons, Zod, Auth.js
-- **Database**: PostgreSQL / Supabase (migrations & RLS tests included)
-- **Testing**: Vitest, Playwright, ESLint, Prettier
+## Privacy and data
 
-## Run Locally
+Set separate optional PINs for the web app and hidden items. Export a JSON backup from Settings or restore deleted habits and quits within 30 days. Expired items and their history are permanently removed the next time the tracker is accessed.
 
-Requires Node **24.22.0** (see [`.nvmrc`](.nvmrc)):
+## Run the web app locally
+
+Use [Node.js 24.22.0](.nvmrc) with npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Copy `.env.example` to `.env.local` to configure Google sign-in or database sync.
+Open [the local app](http://127.0.0.1:3000). The tracker requires [Google sign-in](docs/operations/authentication-setup.md). Without [PostgreSQL sync](docs/operations/cloud-sync-setup.md), your data stays in this browser.
 
-### Common Commands
+Run `npm run check` for formatting, lint, types, unit tests, and a production build. Then run `npm run test:e2e` for browser tests.
 
-| Command            | Purpose                                        |
-| ------------------ | ---------------------------------------------- |
-| `npm run dev`      | Start local development server                 |
-| `npm run build`    | Create production build                        |
-| `npm test`         | Run unit tests (Vitest)                        |
-| `npm run check`    | Format, lint, typecheck, unit tests, and build |
-| `npm run test:e2e` | Run Playwright end-to-end tests                |
+[Contributing](CONTRIBUTING.md) · [Native apps](docs/operations/native-apps-handoff.md) · [GitHub Sponsors](https://github.com/sponsors/srihas115) · [Buy Me a Coffee](https://buymeacoffee.com/srihas)
 
-## Documentation
+### Testing iOS Home Screen widgets
 
-- [Documentation Index](docs/README.md) — architecture, authentication, deployment, and operations
-- [Roadmap](ROADMAP.md) — current development phases and planned features
-- [Changelog](CHANGELOG.md) — notable updates
-- [Contributing](CONTRIBUTING.md) — contribution guidelines
+Open `apps/apple/Habiting.xcodeproj` in Xcode. For a signed device build, select the same development team for Habiting and HabitingWidgets and provision the App Group `group.app.habiting.ios` for both identifiers. Run Habiting on iOS 17 or later, sign in and sync. Long-press the Home Screen, open the widget gallery and search for Habiting. Choose **Today** (small) or **Last 7 Days** (medium).
 
-## Support
-
-Support development via [GitHub Sponsors](https://github.com/sponsors/srihas115) or [Buy Me a Coffee](https://buymeacoffee.com/srihas).
+Widgets show aggregate progress only. An app PIN disables progress display. Open the app after midnight to refresh the summary. Native releases remain paused.

@@ -34,6 +34,30 @@ async function addQuit(
   await expect(page.getByRole("article", { name })).toBeVisible();
 }
 
+test("quit rings match the active theme accent", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await setup(page);
+  await addQuit(page, "Scrolling", "Automatically", {
+    date: "2026-12-20",
+    time: "09:30",
+  });
+  const ring = page
+    .getByRole("article", { name: "Scrolling" })
+    .locator("circle[stroke-dasharray]");
+  for (const [theme, palette, accent] of [
+    ["dark", "titanium", "rgb(167, 176, 186)"],
+    ["light", "ocean", "rgb(50, 105, 199)"],
+  ]) {
+    await page.evaluate(
+      ([theme, palette]) => {
+        Object.assign(document.documentElement.dataset, { theme, palette });
+      },
+      [theme, palette],
+    );
+    await expect(ring).toHaveCSS("stroke", accent);
+  }
+});
+
 test("an automatic quit counts up, and starting again keeps the best", async ({
   page,
 }) => {
@@ -48,11 +72,12 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
   const card = page.getByRole("article", { name: "Vaping" });
   await expect(card.getByText("11 days", { exact: true })).toBeVisible();
   await expect(card.getByRole("timer")).toContainText("11d 2h 30m");
-  await expect(card).toContainText("11 of 14 days to the next milestone");
+  await expect(card).toContainText("79% completed out of 2 weeks");
   await card.getByRole("button", { name: "Stats for Vaping" }).click();
   await expect(card).toContainText("Best 11 days");
   await expect(card).toContainText("3 milestones earned");
 
+  await page.keyboard.press("Escape");
   // A future start is refused.
   await page.getByRole("button", { name: "New quit", exact: true }).click();
   await page.getByLabel("What are you quitting?").fill("Later");
@@ -75,9 +100,8 @@ test("an automatic quit counts up, and starting again keeps the best", async ({
     page.getByRole("status").filter({ hasText: "new streak" }),
   ).toContainText("A new streak has started.");
   await expect(card.getByText("0 days", { exact: true })).toBeVisible();
-  await expect(card).toContainText("Best 11 days");
-  await expect(card).toContainText("3 milestones earned");
-  await expect(card).toContainText("1 slip day");
+  await card.getByRole("button", { name: "Stats for Vaping" }).click();
+  await expect(page.getByRole("dialog")).toContainText("1 slip day");
   await page.reload();
   await page.getByRole("tab", { name: "Quit", exact: true }).click();
   await expect(card.getByText("0 days", { exact: true })).toBeVisible();
@@ -131,6 +155,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   const deleted = page.getByRole("region", { name: "Deleted quits" });
   await deleted.getByRole("button", { name: "Restore Gaming" }).click();
   await expect(deleted).toHaveCount(0);
@@ -138,6 +166,10 @@ test("quits can be deleted with undo, restored and removed forever", async ({
   await habitAction(page, "Gaming", "Delete");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Deleted items", exact: true })
+    .click();
   await deleted.getByRole("button", { name: "Delete Gaming forever" }).click();
   await page
     .getByRole("dialog", { name: "Delete “Gaming” forever?" })
@@ -160,14 +192,24 @@ test("the Progress calendar shows quits as an inner ring", async ({ page }) => {
   const calendar = page.getByRole("table");
   await expect(
     calendar.getByRole("button", {
-      name: "Saturday, December 19: no habits tracked; quits 1 of 1 on track",
+      name: "First habit or quit, Saturday, December 19: no habits tracked; quits 1 of 1 on track",
     }),
   ).toBeVisible();
   await expect(
     calendar.getByRole("button", {
-      name: "Friday, December 18: no habits tracked; no quits tracked",
+      name: "Sunday, December 20: no habits tracked; quits 1 of 1 on track",
     }),
   ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: "Today, Monday, December 21: no habits tracked; quits 1 of 1 on track",
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole("button", {
+      name: /Friday, December 18/,
+    }),
+  ).toHaveCount(0);
   await expect(page.getByText("Quits on track").first()).toBeVisible();
 });
 
@@ -180,4 +222,175 @@ test("reduced motion hides the ticking seconds", async ({ page }) => {
     time: "11:00",
   });
   await expect(page.getByRole("timer")).toHaveText("1d 1h 0m");
+});
+
+test("searches quits by name", async ({ page }) => {
+  await setup(page);
+  await addQuit(page, "Walking", "Automatically");
+  const search = page.getByRole("searchbox", { name: "Search quits" });
+  await search.fill("  ALK ");
+  const card = page.getByRole("article", { name: "Walking" });
+  await expect(card).toBeVisible();
+  await search.fill("zzz");
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("No matching quits.")).toBeVisible();
+  await search.clear();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Walking" }).click();
+  const stats = page.getByRole("dialog", { name: "Stats for Walking" });
+  await expect(stats.locator("rect[data-state]")).toHaveCount(365);
+  await stats.getByRole("button", { name: "Edit history…" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "History — Walking" }),
+  ).toBeVisible();
+});
+
+test("revealed quits retain their timer and stats", async ({ page }) => {
+  await setup(page);
+  await addQuit(page, "Soda", "Automatically");
+  await habitAction(page, "Soda", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
+  await page.getByText("View hidden items").click();
+  const card = page.getByRole("article", { name: "Soda" });
+  await expect(card.getByRole("timer")).toBeVisible();
+  await card.getByRole("button", { name: "Stats for Soda" }).click();
+  await expect(
+    page.getByRole("dialog").locator("rect[data-state]"),
+  ).toHaveCount(365);
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Start again…" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await habitAction(page, "Soda", "Edit");
+  await expect(page.getByRole("dialog", { name: "Edit quit" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await card.getByRole("button", { name: "Unhide Soda" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("hidden daily check-in quits can be logged and reset without unhiding", async ({
+  page,
+}) => {
+  await setup(page);
+  await addQuit(page, "Late snacks", "Daily check-in");
+  await habitAction(page, "Late snacks", "Hidden Habits");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Hidden items", exact: true })
+    .click();
+  await page.getByText("View hidden items").click();
+  const card = page.getByRole("article", { name: "Late snacks" });
+  await card.getByRole("button", { name: "I stayed on track today" }).click();
+  await expect(
+    card.getByRole("button", { name: "Undo today’s check-in" }),
+  ).toBeVisible();
+  await card.getByRole("button", { name: "Undo today’s check-in" }).click();
+  await expect(
+    card.getByRole("button", { name: "I stayed on track today" }),
+  ).toBeVisible();
+  await habitAction(page, "Late snacks", "Unhide");
+  await expect(card).toHaveCount(0);
+});
+
+test("milestones collapse independently and keep custom selections", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const toggle = dialog.getByRole("button", { name: /^Milestones/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await dialog.getByLabel("What are you quitting?").fill("Scrolling");
+  await toggle.click();
+  const first = dialog
+    .getByRole("button", { name: /^Remove .* milestone$/ })
+    .first();
+  const label = await first.getAttribute("aria-label");
+  await first.click();
+  await toggle.click();
+  await expect(dialog.getByText("Reset default")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Start quitting" }).click();
+  await habitAction(page, "Scrolling", "Edit");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  const removed = dialog.getByRole("button", { name: label!, exact: true });
+  await expect(removed).toHaveCount(0);
+  await dialog.getByText("Reset default").click();
+  await expect(removed).toBeVisible();
+});
+
+test("quit editor keeps labels and milestone controls together on small phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await setup(page);
+  await page.getByRole("button", { name: "New quit", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Milestones/ }).click();
+  await expect(dialog.locator("form")).toHaveCSS("row-gap", "16px");
+  await expect(dialog.locator('label[for="quit-name"]')).toHaveCSS(
+    "margin-bottom",
+    "8px",
+  );
+  const amount = await dialog.getByLabel("Milestone amount").boundingBox();
+  const unit = await dialog.getByLabel("Milestone unit").boundingBox();
+  expect(amount!.y).toBe(unit!.y);
+  const addBtn = await dialog
+    .getByRole("button", { name: "Add", exact: true })
+    .boundingBox();
+  const resetBtn = await dialog
+    .getByRole("button", { name: "Reset default", exact: true })
+    .boundingBox();
+  expect(addBtn!.y).toBe(resetBtn!.y);
+  expect(addBtn!.x).toBeLessThan(resetBtn!.x);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
+
+test("backdated relapse uses tracker time and survives reload", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-21T18:00:00Z") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await addQuit(page, "Scrolling", "Automatically", {
+    date: "2026-12-10",
+    time: "09:30",
+  });
+  await page.getByRole("button", { name: "Start again…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "Now" })).toBeChecked();
+  await dialog.getByRole("radio", { name: "Earlier" }).check();
+  const dateInput = dialog.getByLabel("Relapse date");
+  const timeInput = dialog.getByLabel("Relapse time");
+  const dialogBox = (await dialog.boundingBox())!;
+  const dateBox = (await dateInput.boundingBox())!;
+  const timeBox = (await timeInput.boundingBox())!;
+  expect(dateBox.x).toBeGreaterThanOrEqual(dialogBox.x + 16);
+  expect(timeBox.x - (dateBox.x + dateBox.width)).toBeCloseTo(12, 0);
+  expect(timeBox.x + timeBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width - 16,
+  );
+  expect(Math.abs(dateBox.height - timeBox.height)).toBeLessThanOrEqual(1);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await timeInput.fill("23:30");
+  const save = dialog.getByRole("button", { name: /i relapsed/ });
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText("future");
+  await dateInput.fill("2026-12-20");
+  await save.click();
+  await expect(page.getByRole("timer")).toContainText("12h 30m");
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(page.getByRole("timer")).toContainText("12h 30m");
+  await expect(page.getByText("1 day", { exact: true })).toBeVisible();
 });

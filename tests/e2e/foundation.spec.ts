@@ -136,3 +136,32 @@ test("the home page links to the source code on GitHub", async ({ page }) => {
   );
   await expect(source).toHaveAttribute("target", "_blank");
 });
+
+test("the landing page bottom section opens the changelog dialog", async ({
+  page,
+}) => {
+  await page.route("**/api/changelog", (route) =>
+    route.fulfill({
+      json: {
+        branch: "dev",
+        commits: [
+          {
+            sha: "abc1234",
+            message: "feat: sample changelog entry",
+            date: "2026-12-26T18:00:00Z",
+            url: "https://github.com/srihas115/habiting/commit/abc1234",
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Recent updates" });
+  await expect(section).toBeVisible();
+  await section.getByRole("button", { name: "View changelog" }).click();
+  const dialog = page.getByRole("dialog", { name: "Changelog (dev)" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("feat: sample changelog entry");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});

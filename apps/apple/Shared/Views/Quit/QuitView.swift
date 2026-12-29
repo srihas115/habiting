@@ -4,11 +4,20 @@ struct QuitView: View {
     @EnvironmentObject private var store: TrackerStore
     @State private var showingNewSheet = false
     @State private var editingQuit: Quit?
+    @State private var historyQuit: Quit?
     @State private var confirmingResetQuit: Quit?
     @State private var deletingQuit: Quit?
+    @State private var searchText = ""
 
     private var activeQuits: [Quit] {
-        (store.data?.quits ?? []).filter { !QuitScoring.isDeleted($0) }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let base = (store.data?.quits ?? []).filter { !QuitScoring.isDeleted($0) && $0.hidden != true }
+        guard !query.isEmpty else { return base }
+        return base.filter { $0.name.lowercased().contains(query) }
+    }
+
+    private var confirmResetEnabled: Bool {
+        store.data?.preferences?.confirmQuitReset ?? true
     }
 
     var body: some View {
@@ -28,6 +37,7 @@ struct QuitView: View {
         }
         .background(HabitingTheme.background)
         .navigationTitle("Quit")
+        .searchable(text: $searchText, prompt: "Search quits")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -45,6 +55,9 @@ struct QuitView: View {
         }
         .sheet(item: $editingQuit) { quit in
             QuitEditorSheet(existing: quit)
+        }
+        .sheet(item: $historyQuit) { quit in
+            QuitHistorySheet(quitId: quit.id)
         }
         .confirmationDialog(
             "Start \"\(confirmingResetQuit?.name ?? "")\" again?",
@@ -125,7 +138,15 @@ struct QuitView: View {
 
                     Menu {
                         Button("Edit") { editingQuit = quit }
-                        Button("Start again", role: .destructive) { confirmingResetQuit = quit }
+                        Button("History…") { historyQuit = quit }
+                        Button("Hide") { Task { await store.setQuitHidden(quitId: quit.id, hidden: true) } }
+                        Button("Start again", role: .destructive) {
+                            if confirmResetEnabled {
+                                confirmingResetQuit = quit
+                            } else {
+                                Task { await store.resetQuit(quitId: quit.id) }
+                            }
+                        }
                         Button("Delete", role: .destructive) { deletingQuit = quit }
                     } label: {
                         Image(systemName: "ellipsis")
@@ -162,7 +183,11 @@ struct QuitView: View {
                     Spacer()
 
                     Button {
-                        confirmingResetQuit = quit
+                        if confirmResetEnabled {
+                            confirmingResetQuit = quit
+                        } else {
+                            Task { await store.resetQuit(quitId: quit.id) }
+                        }
                     } label: {
                         Text("Start again")
                             .font(.system(size: 13, weight: .medium))
@@ -239,5 +264,67 @@ private struct LiveQuitTimerLabel: View {
         let minutes = (totalSeconds % 3600) / 60
         let seconds = totalSeconds % 60
         return String(format: "%dd %02dh %02dm %02ds", days, hours, minutes, seconds)
+    }
+}
+
+private struct QuitHistorySheet: View {
+    @EnvironmentObject private var store: TrackerStore
+    @Environment(\.dismiss) private var dismiss
+    let quitId: String
+
+    private var quit: Quit? {
+        store.data?.quits?.first { $0.id == quitId }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let quit {
+                    Section {
+                        Text("Started \(quit.start.date)")
+                            .font(.system(size: 13))
+                            .foregroundStyle(HabitingTheme.foregroundMuted)
+                    }
+                    let sortedResets = quit.resets.sorted { $0.at > $1.at }
+                    if sortedResets.isEmpty {
+                        Text("No relapses logged.")
+                            .foregroundStyle(HabitingTheme.foregroundMuted)
+                    } else {
+                        Section("Relapses") {
+                            ForEach(sortedResets, id: \.at) { reset in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Relapse")
+                                            .font(.system(size: 14, weight: .semibold))
+                                        Text(reset.date)
+                                            .font(.system(size: 12))
+                                            .monospacedDigit()
+                                            .foregroundStyle(HabitingTheme.foregroundMuted)
+                                    }
+                                    Spacer()
+                                    Button(role: .destructive) {
+                                        Task { await store.deleteQuitReset(quitId: quit.id, at: reset.at, date: reset.date) }
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                            .font(.system(size: 13, weight: .medium))
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .tint(HabitingTheme.danger)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(quit.map { "History — \($0.name)" } ?? "History")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 340)
+        #endif
     }
 }

@@ -1,5 +1,7 @@
 import { progressFraction } from "../../domain/scoring";
+import { intervalStatusOn } from "../local-tracker/interval";
 import {
+  habitStartedDate,
   settingsOn,
   shiftDate,
   type LocalHabit,
@@ -8,7 +10,7 @@ import {
 
 export type HabitActivityDay = {
   date: string;
-  /** null means the habit was not active on this date. */
+  /** null means the habit was not active or not due on this date. */
   fraction: number | null;
   count: number | null;
   target: number | null;
@@ -17,7 +19,7 @@ export type HabitActivityDay = {
   level: number | null;
 };
 
-/** A rolling 365 local dates, preserving each date's settings and archive gaps. */
+/** A rolling 365 local dates, preserving each date's settings, intervals, and archive gaps. */
 export function habitActivity(
   habit: LocalHabit,
   progress: TrackerData["progress"],
@@ -29,10 +31,17 @@ export function habitActivity(
       .filter((entry) => entry.habitId === habit.id)
       .map((entry) => [entry.date, entry]),
   );
+  const completedDates = progress
+    .filter(
+      (entry) =>
+        entry.habitId === habit.id && entry.count >= entry.targetSnapshot,
+    )
+    .map((entry) => entry.date);
+  const startedDate = habitStartedDate(habit.id, progress);
   const days: HabitActivityDay[] = Array.from({ length: 365 }, (_, i) => {
     const date = shiftDate(start, i);
     const settings = settingsOn(habit, date);
-    if (!settings?.active)
+    if (!settings?.active || startedDate === null || date < startedDate)
       return {
         date,
         fraction: null,
@@ -42,12 +51,32 @@ export function habitActivity(
         recorded: false,
         level: null,
       };
+    if (settings.trackingType === "interval" && settings.interval) {
+      const prior = completedDates.filter((d) => d < date);
+      if (!intervalStatusOn(settings.interval, date, prior).due) {
+        return {
+          date,
+          fraction: null,
+          count: null,
+          target: null,
+          unit: "",
+          recorded: false,
+          level: null,
+        };
+      }
+    }
     const entry = entries.get(date);
     const count = entry?.count ?? 0;
     const fraction = progressFraction(
-      settings.trackingType === "boolean"
-        ? { type: "boolean", count, target: 1 }
-        : { type: "counter", count, target: settings.target },
+      settings.trackingType === "interval"
+        ? { type: "interval", count, target: settings.target }
+        : settings.trackingType === "boolean"
+          ? { type: "boolean", count, target: 1 }
+          : settings.trackingType === "checklist"
+            ? { type: "checklist", count, target: settings.target }
+            : settings.trackingType === "timer"
+              ? { type: "timer", count, target: settings.target }
+              : { type: "counter", count, target: settings.target },
     );
     return {
       date,

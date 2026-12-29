@@ -31,6 +31,8 @@ export const keywords: Record<string, string> = {
   "🌱": "grow growth plant",
   "🌅": "morning wake sunrise",
   "☕": "coffee caffeine",
+  "🍽️": "restaurant dining eat out eating out",
+  "🍴": "restaurant dining eat out eating out",
   "🫁": "breathe breathing",
 };
 export const iconKeywords: Record<string, string> = {
@@ -47,7 +49,10 @@ export const iconKeywords: Record<string, string> = {
   walk: "walking steps",
   pray: "prayer",
   yoga: "meditate meditation",
-  dental: "teeth brush floss",
+  dental: "teeth tooth brush floss",
+  "nail-biting": "nails biting fingernail finger manicure cuticle",
+  "back-of-hand": "nail biting fingernails fingers palm manicure",
+  toothbrush: "brush teeth tooth dental hygiene floss morning night",
   pill: "medicine vitamins",
   "smoking-no": "quit smoking",
   "glass-off": "alcohol quit",
@@ -65,8 +70,14 @@ export const iconKeywords: Record<string, string> = {
   cake: "sugar sweet dessert",
   salt: "sodium seasoning",
   milkshake: "soda pop drink beverage",
+  "brand-linkedin": "linkedin linked in social media jobs career networking",
   "brand-instagram": "instagram social media ig",
   "brand-tiktok": "tiktok social media video",
   "tools-kitchen-2": "restaurant eat out dining",
+  "building-store":
+    "restaurant restaurants eat out eating out dining diner cafe takeaway takeout fast food",
   "chef-hat": "restaurant chef cook dining",
+  "brand-mcdonalds": "mcdonalds mcdonald's fast food burger arches",
+  "brand-taco-bell": "taco bell fast food mexican",
+  coffee: "coffee caffeine cafe espresso latte starbucks dunkin",
 };

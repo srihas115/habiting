@@ -34,25 +34,28 @@ All color values live in `src/app/globals.css` under `:root` (light) and `[data-
 | `--background`       | `#f7f8fa`           | `#101113`           | Page canvas                                                                                |
 | `--surface`          | `#ffffff`           | `#191b1f`           | Elevated panels, sidebar, inputs                                                           |
 | `--surface-muted`    | `#eef0f3`           | `#23262c`           | Hover fills, tracks, subtle wells                                                          |
+| `--brand-surface`    | `#ffffff`           | `#ffffff`           | Bundled brand-image backdrop; keeps original dark marks visible in both themes             |
 | `--foreground`       | `#191b22`           | `#f2f3f5`           | Primary text and headings                                                                  |
 | `--foreground-muted` | `#606774`           | `#a8afbc`           | Secondary labels, captions, hints                                                          |
 | `--border`           | `#dee2e8`           | `#343840`           | Hairline dividers, card borders                                                            |
 | `--border-strong`    | `#88909d`           | `#686f7d`           | Interactive control boundaries (inputs, outline buttons, untracked rings; >= 3:1 contrast) |
-| `--primary`          | `#16734b`           | `#63d6a0`           | Primary CTAs, active nav, habit accent                                                     |
-| `--primary-hover`    | `#115d3c`           | `#87e3b7`           | Primary CTA hover                                                                          |
-| `--on-primary`       | `#ffffff`           | `#10271c`           | Text/icons on `--primary`                                                                  |
-| `--habit-progress`   | `#16734b`           | `#63d6a0`           | Habit rings, progress bars, status dot                                                     |
-| `--habit-tint`       | `#eaf3ee`           | `#1d3027`           | Active habit nav fill, complete mark tint                                                  |
-| `--quit-progress`    | `#7153b7`           | `#b39ae9`           | Quit rings, check-in CTA, quit accent                                                      |
+| `--primary`          | `#386641`           | `#a7c957`           | Primary CTAs, active nav, habit accent (Hunter Green / Yellow Green)                       |
+| `--primary-hover`    | `#2d5334`           | `#bad674`           | Primary CTA hover                                                                          |
+| `--on-primary`       | `#ffffff`           | `#1a2a11`           | Text/icons on `--primary`                                                                  |
+| `--habit-progress`   | `#386641`           | `#a7c957`           | Habit rings, progress bars, status dot                                                     |
+| `--habit-tint`       | `#eef2eb`           | `#212918`           | Active habit nav fill, complete mark tint                                                  |
+| `--quit-progress`    | `#7153b7`           | `#b39ae9`           | Calendar quit rings, check-in CTA, quit accent                                             |
 | `--on-quit`          | `#ffffff`           | `#1b122e`           | Text/icons on `--quit-progress`                                                            |
 | `--quit-tint`        | `#f0ecf8`           | `#2b253a`           | Quit accent tint                                                                           |
-| `--focus`            | `#16734b`           | `#63d6a0`           | Keyboard `:focus-visible` outline                                                          |
-| `--success`          | `#16734b`           | `#63d6a0`           | Positive confirmation                                                                      |
+| `--focus`            | `#386641`           | `#a7c957`           | Keyboard `:focus-visible` outline                                                          |
+| `--success`          | `#386641`           | `#a7c957`           | Positive confirmation                                                                      |
 | `--warning`          | `#8a5900`           | `#e8ba67`           | Cautionary border/text                                                                     |
-| `--warning-tint`     | `#faf3e4`           | `#332712`           | Cautionary callout fill                                                                    |
-| `--danger`           | `#b43246`           | `#f292a2`           | Destructive actions, errors                                                                |
-| `--on-danger`        | `#ffffff`           | `#2c0d14`           | Text/icons on `--danger`                                                                   |
-| `--danger-tint`      | `#fbecee`           | `#381d23`           | Destructive icon well, error tint                                                          |
+| `--warning-tint`     | `#f2e8cf`           | `#332712`           | Cautionary callout fill (Vanilla Cream in light mode)                                      |
+| `--danger`           | `#bc4749`           | `#e38688`           | Destructive actions, errors (Blushed Brick)                                                |
+| `--on-danger`        | `#ffffff`           | `#2b1314`           | Text/icons on `--danger`                                                                   |
+| `--danger-tint`      | `#fbf1f1`           | `#331e1f`           | Destructive icon well, error tint                                                          |
+| `--birthday`         | `#c8377a`           | `#ec6fa8`           | Tracking anniversary marker on Progress calendar                                           |
+| `--on-birthday`      | `#ffffff`           | `#240816`           | Text/icons on `--birthday`                                                                 |
 | `--backdrop`         | `rgb(0 0 0 / 0.45)` | `rgb(0 0 0 / 0.65)` | Modal dialog backdrop                                                                      |
 
 Habit activity charts also use `--habit-activity-1`, `--habit-activity-2` and `--habit-activity-3`, defined centrally as 25%, 50% and 75% mixes of `--habit-progress` with `--surface`. The fourth shade is `--habit-progress`; zero uses `--surface-muted` and untracked days have a dashed `--border-strong` outline. Compact squares are noninteractive visual marks with hover descriptions; full-size date and step controls provide keyboard/touch inspection.
@@ -87,16 +90,16 @@ Themes support **Light**, **Dark**, and **System** (`next-themes` with `attribut
 
 ### Spacing Scale
 
-Use the canonical 4px-based scale (`--space-1` through `--space-12`):
+Use the canonical 8pt-grid spacing scale (`--space-1` through `--space-16`, with `4px` and `12px` for tight spots and form fields):
 
 - `--space-1`: `4px` (tight icon/text gaps, counter buttons)
 - `--space-2`: `8px` (button gaps, compact row padding)
 - `--space-3`: `12px` (form field gaps, control groups)
 - `--space-4`: `16px` (mobile page gutters, panel compact padding)
-- `--space-5`: `20px` (standard card/row padding)
-- `--space-6`: `24px` (standard panel padding, stack gaps)
+- `--space-6`: `24px` (desktop/tablet page gutters, standard panel padding, stack gaps)
 - `--space-8`: `32px` (section spacing)
 - `--space-12`: `48px` (desktop workspace bottom/section breathing room)
+- `--space-16`: `64px` (large marketing/section spacing)
 
 ### Border Radius Scale
 
@@ -105,6 +108,8 @@ Use the canonical 4px-based scale (`--space-1` through `--space-12`):
 - `--radius-lg`: `12px` — panels, cards, dialogs, popovers, icon picker
 - `--radius-full`: `9999px` — progress rails, pills, circular marks
 
+**Concentric corner radius:** When a rounded control sits inside a padded rounded container (menus, popovers, previews, dialogs), set the inner radius to `outer radius - padding` (e.g. `12px` container with `4px` padding → `8px` inner item; `12px` with `8px` padding → `4px`–`6px` inner item).
+
 ### Elevation & Z-Index
 
 Prefer surface contrast and `1px solid var(--border)` hairlines over heavy shadows.
@@ -112,7 +117,7 @@ Prefer surface contrast and `1px solid var(--border)` hairlines over heavy shado
 - `--shadow-sm`: `0 1px 2px rgb(0 0 0 / 0.06)` (active theme segment)
 - `--shadow-md`: `0 10px 28px rgb(0 0 0 / 0.16)` (popovers, menus, icon picker, toasts)
 - `--shadow-lg`: `0 24px 64px rgb(0 0 0 / 0.32)` (modal dialogs)
-- `--shadow-card`: `0 20px 70px -40px #17251f30` (light mode marketing preview; `none` in dark mode)
+- `--shadow-card`: `0 20px 70px -40px #38664130` (light mode marketing preview; `none` in dark mode)
 
 Z-index layers:
 
@@ -150,9 +155,9 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 
 ## 6. Navigation & Responsive Layout
 
-- **Desktop (`>= 1024px`):** Fixed `224px` left sidebar with brand lockup, 4 primary destinations, and theme/utility links at the bottom. Centered main workspace up to `960px` max width (`padding: 0 44px 48px`). Do not duplicate the brand header above the workspace when the sidebar is visible.
+- **Desktop (`>= 1024px`):** Fixed `224px` left sidebar with brand lockup, 4 primary destinations, and theme/utility links at the bottom. Centered main workspace up to `920px` max width (`padding: 0 24px 48px`). Do not duplicate the brand header above the workspace when the sidebar is visible.
 - **Mobile / Tablet (`< 1024px`):** Compact top header (`min-height: 56px–64px`) for brand + `ThemeControl`, paired with a fixed 4-column bottom navigation bar (`padding-bottom: calc(8px + env(safe-area-inset-bottom))`). No hamburger menu hiding core sections.
-- **Viewport & Safe Areas:** `src/app/layout.tsx` exports `viewportFit: "cover"` so `env(safe-area-inset-bottom)` resolves accurately on iOS Safari and PWAs.
+- **Viewport & Safe Areas:** `src/app/layout.tsx` exports `viewportFit: "cover"` so the tracker header can leave 12px below the top safe area and `env(safe-area-inset-bottom)` resolves accurately on iOS Safari and PWAs.
 - **Small screens (`320px`–`600px`):** Single-column layout, `16px` horizontal gutters, zero horizontal overflow down to `320px`, and `overflow-wrap: anywhere` on user-provided names and emails.
 
 ---
@@ -160,7 +165,7 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 ## 7. Progress Indicators & Motion
 
 - **Habit Daily Ring:** `104px`–`120px` SVG ring, `stroke-width: 5`, `--surface-muted` track, `--habit-progress` fill, `-90deg` origin, `stroke-linecap: round`.
-- **Quit Milestone Ring:** `76px` SVG ring, `stroke-width: 4`, `--quit-progress` fill.
+- **Quit Milestone Ring:** `76px` SVG ring, `stroke-width: 4`, `--primary` stroke matching the New quit button.
 - **Monthly Calendar Rings:** Dual concentric SVG rings (`4` outer habit stroke, `3.5` inner quit stroke, dashed `1.5 4` `--border-strong` for untracked days).
 - **Linear Progress Bars:** `4px`–`5px` height, `--radius-full`, `--surface-muted` track, `--habit-progress` fill.
 - **Motion Tokens:** `--duration-fast: 160ms`, `--duration-normal: 200ms`, `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`.
@@ -172,7 +177,8 @@ Shared primitive classes are defined in `@layer components` in `src/app/globals.
 
 - **Focus Ring:** Visible `2px solid var(--focus)` outline with `2px`–`3px` offset on all links, buttons, inputs, selects, textareas, and `<summary>` elements (`:focus-visible`).
 - **Touch Targets:** Minimum `44×44px` on all interactive controls (including icon picker cells, toast close buttons, calendar day buttons, and sidebar utility links).
-- **Dialogs & Popovers:** Modal dialogs use `role="dialog"`, `aria-modal="true"`, `overflow-y: auto` for 200% zoom, Escape-to-close, and return focus to the triggering control on close.
+- **Dialogs & Popovers:** Modal dialogs use `role="dialog"`, `aria-modal="true"`, `overflow-y: auto` for 200% zoom, Escape-to-close, and return focus to the triggering control on close. On phones (`<= 600px`), dialogs present as bottom sheets anchored at the bottom edge with `env(safe-area-inset-bottom)` clearance.
+- **Loading states:** Prefer calm gray skeleton layouts matching the screen structure over blank centered spinners. Disable pulsing when `prefers-reduced-motion: reduce` is active.
 - **Screen Readers:** Announce async/import/filter updates politely (`aria-live="polite"`), use `.sr-only` instead of `font-size: 0` for visually hidden labels, and keep `<main id="main">` present in loading states.
 
 ---

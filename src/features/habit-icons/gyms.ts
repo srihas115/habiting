@@ -1,0 +1,75 @@
+/** Stable icon IDs for locally bundled gym and fitness-studio marks. */
+export const gyms = [
+  [
+    "planet-fitness",
+    "Planet Fitness",
+    "planetfitness.com",
+    "pf judgement free zone",
+  ],
+  ["crunch-fitness", "Crunch Fitness", "crunch.com", "crunch"],
+  ["la-fitness", "LA Fitness", "lafitness.com", "la"],
+  [
+    "anytime-fitness",
+    "Anytime Fitness",
+    "anytimefitness.com",
+    "anytime 24 hour",
+  ],
+  ["golds-gym", "Gold's Gym", "goldsgym.com", "golds bodybuilding weights"],
+  ["24-hour-fitness", "24 Hour Fitness", "24hourfitness.com", "24hour 24hr"],
+  ["equinox", "Equinox", "equinox.com", "equinox"],
+  ["life-time", "Life Time", "lifetime.life", "lifetime athletic club"],
+  [
+    "orangetheory",
+    "Orangetheory Fitness",
+    "orangetheory.com",
+    "orange theory otf cardio",
+  ],
+  ["f45", "F45 Training", "f45training.com", "f45 functional hiit"],
+  ["crossfit", "CrossFit", "crossfit.com", "cross fit functional weights"],
+  ["ymca", "YMCA", "ymca.org", "ymca the y swimming"],
+  ["9round", "9Round", "9round.com", "9 round nine round boxing kickboxing"],
+  ["pure-barre", "Pure Barre", "purebarre.com", "barre studio"],
+  ["barrys", "Barry's", "barrys.com", "barrys bootcamp cardio"],
+  ["solidcore", "solidcore", "solidcore.co", "solid core pilates studio"],
+  ["club-pilates", "Club Pilates", "clubpilates.com", "pilates studio"],
+  ["cyclebar", "CycleBar", "cyclebar.com", "cycle bar cycling spinning studio"],
+  ["snap-fitness", "Snap Fitness", "snapfitness.com", "snap 24 hour"],
+  [
+    "burn-boot-camp",
+    "Burn Boot Camp",
+    "burnbootcamp.com",
+    "bootcamp boot camp hiit",
+  ],
+  ["eos-fitness", "EoS Fitness", "eosfitness.com", "eos"],
+  ["vasa-fitness", "VASA Fitness", "vasafitness.com", "vasa"],
+  ["onelife-fitness", "Onelife Fitness", "onelifefitness.com", "one life"],
+  ["chuze-fitness", "Chuze Fitness", "chuzefitness.com", "chuze"],
+  [
+    "goodlife-fitness",
+    "GoodLife Fitness",
+    "goodlifefitness.com",
+    "good life canada",
+  ],
+  ["puregym", "PureGym", "puregym.com", "pure gym uk"],
+  [
+    "fitness-connection",
+    "Fitness Connection",
+    "fitnessconnection.com",
+    "connection",
+  ],
+  ["fitness-first", "Fitness First", "fitnessfirst.com", "fitness first"],
+  ["retro-fitness", "Retro Fitness", "retrofitness.com", "retro"],
+  ["workout-anytime", "Workout Anytime", "workoutanytime.com", "24 hour"],
+] as const;
+
+export const gymIcons = Object.fromEntries(
+  gyms.map(([id, name, domain, keywords]) => [
+    `brand-${id}`,
+    {
+      name,
+      domain,
+      keywords: `gym fitness workout exercise training ${keywords}`,
+      src: `/icons/gyms/${id}.png`,
+    },
+  ]),
+);

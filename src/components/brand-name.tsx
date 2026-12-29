@@ -8,6 +8,22 @@ const isDevPreview =
 
 const DEV_BRANCH_URL = "https://github.com/srihas115/habiting/tree/dev";
 
+export function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+        <path
+          d="m16 41 12-12 9 8 11-15m-12 0h12v12"
+          stroke="currentColor"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 /** The "habiting" wordmark with a small "by srihas" line beneath it. */
 export function BrandName() {
   function openDevBranch(event: React.MouseEvent | React.KeyboardEvent) {

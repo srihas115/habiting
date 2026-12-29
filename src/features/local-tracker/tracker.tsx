@@ -1,4 +1,18 @@
 "use client";
+import {
+  UniversalSearch,
+  matchingSettings,
+  type Setting,
+} from "./universal-search";
+import { KeyboardShortcuts, KeyboardShortcutsList } from "./keyboard-shortcuts";
+import { ListSearch } from "../local-tracker/list-search";
+import {
+  SETTINGS_GROUPS,
+  categoryForSetting,
+  getSettingsCategory,
+  type SettingsCategoryId,
+} from "./settings-categories";
+import settingsStyles from "./settings.module.css";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -21,15 +35,18 @@ import {
   IconChevronRight,
   IconCircleCheck,
   IconDownload,
+  IconEye,
   IconEyeOff,
   IconFolder,
   IconLock,
   IconMinus,
   IconMoodPlus,
   IconPencil,
+  IconPlayerPlay,
   IconPlus,
   IconSettings,
   IconShieldCheck,
+  IconTargetArrow,
   IconUpload,
   IconTrash,
   IconRefresh,
@@ -39,25 +56,36 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { ThemeControl } from "../../components/theme-control";
+import { ThemePaletteSetting } from "../../components/theme-palette-setting";
 import { SocialLinks } from "../../components/social-links";
 import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
-import { createPinHash, PIN_PATTERN, verifyPinHash } from "./pin";
+import { PinSetup, PinUnlockDialog } from "./pin-setup";
+import { PIN_PATTERN, verifyPinHash } from "./pin";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
+  DEFAULT_TIMER_CONFIG,
+  checklistItemsEqual,
   dayView,
+  effectiveTrackingType,
   habitInputSchema,
   parseBackup,
   settingsOn,
   shiftDate,
+  deletionExpiry,
+  timerConfigEqual,
   trackingSince,
   timeZoneSchema,
+  type ChecklistItem,
   type DeleteTiming,
   type HabitInput,
   type TrackerCommand,
   type LocalHabit,
+  type TimerConfig,
+  type TimerDisplay,
   type TrackerData,
+  type TrackingType,
 } from "./model";
 import {
   currentBackup,
@@ -76,7 +104,31 @@ import { SignOutButton } from "../auth/auth-buttons";
 import { MonthRings } from "../progress/month-rings";
 import { HabitActivityChart } from "../progress/habit-activity-chart";
 import { ConfirmDialog } from "./confirm-dialog";
-import { CHANGELOG_ENTRIES } from "./changelog-data";
+import { ChangelogSetting } from "./changelog-setting";
+import { FocusTimer } from "./focus-timer";
+import { NotificationsSetting } from "./notifications-setting";
+import { formatDuration } from "./timer";
+import {
+  defaultIntervalConfig,
+  describeIntervalSchedule,
+  intervalConfigEqual,
+  normalizeDaysOfWeek,
+  weekdayLabels,
+  type IntervalConfig,
+  type IntervalGoalType,
+  type IntervalMode,
+  type IntervalOffDayVisibility,
+} from "./interval";
+import {
+  collectReminders,
+  dueReminders,
+  formatReminderTime,
+  localTimeHHMM,
+  readSentReminders,
+  reminderNotificationContent,
+  writeSentReminders,
+} from "./reminders";
+import { WhatsNewPopup } from "./whats-new-popup";
 import {
   FolderBar,
   ManageFoldersDialog,
@@ -87,15 +139,17 @@ import { HabitMenu } from "./habit-menu";
 import { SortControl } from "./sort-control";
 import { defaultSortPreference, moveId, sortHabits } from "./sort";
 import styles from "./tracker.module.css";
-import { BrandName } from "@/components/brand-name";
+import { BrandMark, BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
-import { currentDays } from "../quit/model";
-import { DeletedQuits, QuitTab } from "../quit/quit-tab";
+
+import { HiddenQuitsList, DeletedQuits, QuitTab } from "../quit/quit-tab";
+import { YearlyTab } from "../yearly/yearly-tab";
 
 const sections = [
   { id: "habits", label: "Habits", Icon: IconCircleCheck },
   { id: "quit", label: "Quit", Icon: IconShieldCheck },
   { id: "progress", label: "Progress", Icon: IconChartBar },
+  { id: "yearly", label: "Yearly", Icon: IconTargetArrow },
   { id: "settings", label: "Settings", Icon: IconSettings },
 ] as const;
 type Section = (typeof sections)[number]["id"];
@@ -156,6 +210,46 @@ function HabitCheck({
   );
 }
 
+function HabitChecklistItem({
+  habitName,
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  habitName: string;
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => Promise<boolean>;
+}) {
+  const [requested, setRequested] = useState<boolean | null>(null);
+  const isChecked = requested ?? checked;
+  return (
+    <label
+      className={`${styles.checklistChip}${isChecked ? ` ${styles.checklistChipDone}` : ""}`}
+    >
+      <input
+        type="checkbox"
+        aria-label={`Mark ${habitName} — ${label} complete`}
+        aria-busy={requested !== null}
+        checked={isChecked}
+        disabled={disabled || requested !== null}
+        onChange={async (event) => {
+          const next = event.target.checked;
+          setRequested(next);
+          try {
+            await onChange(next);
+          } finally {
+            setRequested(null);
+          }
+        }}
+      />
+      <span>{requested !== null ? "Saving…" : label}</span>
+    </label>
+  );
+}
+
 /** Native dropdown of every IANA zone, grouped by region with current offsets. */
 function ZoneSelect({
   id,
@@ -206,7 +300,6 @@ function TimeZoneSetup({
   const [error, setError] = useState("");
   return (
     <section className={styles.panel} aria-labelledby="setup-title">
-      <p className={styles.eyebrow}>Getting started</p>
       <h1 id="setup-title">Set your timezone</h1>
       <p>
         {cloud
@@ -244,16 +337,61 @@ function TimeZoneSetup({
   );
 }
 
+/** Log out button paired with the shared sign-out confirmation dialog. */
+function LogOutButton({
+  pending,
+  className = styles.dangerOutline,
+}: {
+  pending: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        aria-haspopup="dialog"
+        disabled={pending}
+        onClick={() => setOpen(true)}
+      >
+        Log out…
+      </button>
+      <ConfirmDialog
+        open={open}
+        title="Log out of habiting?"
+        onClose={close}
+        actions={
+          <>
+            <button type="button" className={styles.button} onClick={close}>
+              Cancel
+            </button>
+            <SignOutButton />
+          </>
+        }
+      >
+        <p>
+          You’ll be signed out on this device. Your habits stay in your account
+          and come back when you sign in again.
+        </p>
+      </ConfirmDialog>
+    </>
+  );
+}
+
 type DangerAction = "logout" | "habits";
 /** Account-level and irreversible actions, each behind a pop-up warning. */
 function DangerZone({
   habitCount,
   pending,
   onDeleteAll,
+  showHeading = true,
 }: {
   habitCount: number;
   pending: boolean;
   onDeleteAll: () => Promise<boolean>;
+  showHeading?: boolean;
 }) {
   const [open, setOpen] = useState<DangerAction | null>(null);
   const [typed, setTyped] = useState("");
@@ -275,46 +413,33 @@ function DangerZone({
   return (
     <section
       className={`${styles.panel} ${styles.dangerZone}`}
-      aria-labelledby="danger-title"
+      aria-labelledby={showHeading ? "danger-title" : undefined}
+      aria-label={showHeading ? undefined : "Danger zone"}
     >
-      <h2 id="danger-title">Danger zone</h2>
+      {showHeading && <h2 id="danger-title">Danger zone</h2>}
       {rows.map(([action, title, description, label]) => (
         <div key={action} className={styles.dangerRow}>
           <div className={styles.dangerText}>
             <h3>{title}</h3>
             <p className={styles.hint}>{description}</p>
           </div>
-          <button
-            className={styles.dangerOutline}
-            aria-haspopup="dialog"
-            disabled={pending || (action === "habits" && !habitCount)}
-            onClick={() => {
-              setTyped("");
-              setOpen(action);
-            }}
-          >
-            {label}
-          </button>
+          {action === "logout" ? (
+            <LogOutButton pending={pending} />
+          ) : (
+            <button
+              className={styles.dangerOutline}
+              aria-haspopup="dialog"
+              disabled={pending || !habitCount}
+              onClick={() => {
+                setTyped("");
+                setOpen(action);
+              }}
+            >
+              {label}
+            </button>
+          )}
         </div>
       ))}
-      <ConfirmDialog
-        open={open === "logout"}
-        title="Log out of habiting?"
-        onClose={close}
-        actions={
-          <>
-            <button className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <SignOutButton />
-          </>
-        }
-      >
-        <p>
-          You’ll be signed out on this device. Your habits stay in your account
-          and come back when you sign in again.
-        </p>
-      </ConfirmDialog>
       <ConfirmDialog
         open={open === "habits"}
         title="Delete all habits?"
@@ -417,12 +542,14 @@ function PinGate({
 }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
   const [checking, setChecking] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!PIN_PATTERN.test(pin)) {
-      setError("Enter your 4-digit PIN.");
+      setError("Enter your app PIN.");
+      setShakeKey((k) => k + 1);
       return;
     }
     setChecking(true);
@@ -432,6 +559,7 @@ function PinGate({
         onUnlock();
       } else {
         setError("Incorrect PIN. Try again.");
+        setShakeKey((k) => k + 1);
         setPin("");
       }
     } finally {
@@ -445,14 +573,18 @@ function PinGate({
         <IconLock size={22} stroke={1.75} />
       </div>
       <h1 id="pin-gate-title">Enter PIN</h1>
-      <p className={styles.hint}>Enter your 4-digit PIN to unlock habits.</p>
+      <p className={styles.hint}>Enter your app PIN to unlock habits.</p>
       <form className={styles.form} onSubmit={submit}>
         <label htmlFor="pin-unlock-input" className="sr-only">
           4-digit PIN
         </label>
         <input
+          key={shakeKey}
           id="pin-unlock-input"
-          className={styles.pinInput}
+          className={
+            error ? `${styles.pinInput} ${styles.pinShake}` : styles.pinInput
+          }
+          aria-invalid={error ? true : undefined}
           type="password"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -484,91 +616,42 @@ function PinGate({
 }
 
 function PinLockSetting({
+  hidden = false,
   pinHash,
   pending,
   onSetPin,
   onLock,
 }: {
+  hidden?: boolean;
   pinHash?: string;
   pending: boolean;
   onSetPin: (hash: string | null) => Promise<boolean>;
   onLock: () => void;
 }) {
+  const titleId = useId();
   const [mode, setMode] = useState<PinDialogMode>(null);
-  const [currentPin, setCurrentPin] = useState("");
-  const [nextPin, setNextPin] = useState("");
-  const [confirmPin, setConfirmPin] = useState("");
-  const [error, setError] = useState("");
-  const [savingPin, setSavingPin] = useState(false);
-
-  function close() {
-    setMode(null);
-    setCurrentPin("");
-    setNextPin("");
-    setConfirmPin("");
-    setError("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setSavingPin(true);
-    try {
-      if (mode === "change" || mode === "remove") {
-        if (!pinHash || !(await verifyPinHash(currentPin, pinHash))) {
-          setError("Current PIN is incorrect.");
-          return;
-        }
-      }
-      if (mode === "remove") {
-        if (await onSetPin(null)) close();
-        return;
-      }
-      if (!PIN_PATTERN.test(nextPin)) {
-        setError("PIN must be 4 digits.");
-        return;
-      }
-      if (nextPin !== confirmPin) {
-        setError("PINs do not match.");
-        return;
-      }
-      const hash = await createPinHash(nextPin);
-      if (await onSetPin(hash)) close();
-    } finally {
-      setSavingPin(false);
-    }
-  }
-
-  const title =
-    mode === "change"
-      ? "Change PIN"
-      : mode === "remove"
-        ? "Remove PIN"
-        : "Set 4-digit PIN";
-
   return (
-    <section className={styles.panel} aria-labelledby="pin-lock-title">
-      <h2 id="pin-lock-title">PIN lock</h2>
+    <section className={styles.panel} aria-labelledby={titleId}>
+      <h2 id={titleId}>{hidden ? "Hidden items PIN" : "App PIN"}</h2>
       <p className={styles.hint}>
-        {pinHash
-          ? "A 4-digit PIN is required to open your habits and unlock Hidden Habits."
-          : "Optional 4-digit PIN to lock your habits and protect Hidden Habits."}
-      </p>
-      <p className={styles.error}>
-        Warning: There is no Forgot PIN reset option yet, so please remember
-        your PIN. Reset support is coming soon.
+        {hidden
+          ? "Protect hidden habits and quits with a separate 4-digit PIN."
+          : "Require a 4-digit PIN to open the app."}{" "}
+        There is no PIN recovery.
       </p>
       <div className={styles.actions}>
         {pinHash ? (
           <>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={pending}
-              onClick={onLock}
-            >
-              Lock now
-            </button>
+            {!hidden && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={pending}
+                onClick={onLock}
+              >
+                Lock now
+              </button>
+            )}
             <button
               type="button"
               className={styles.button}
@@ -597,111 +680,30 @@ function PinLockSetting({
           </button>
         )}
       </div>
-      <ConfirmDialog
-        open={mode !== null}
-        title={title}
-        destructive={mode === "remove"}
-        onClose={close}
-        actions={
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="pin-setting-form"
-              className={
-                mode === "remove" ? styles.dangerButton : styles.primary
-              }
-              disabled={pending || savingPin}
-            >
-              {mode === "remove" ? "Remove PIN" : "Save PIN"}
-            </button>
-          </>
-        }
-      >
-        <form id="pin-setting-form" className={styles.form} onSubmit={submit}>
-          {(mode === "change" || mode === "remove") && (
-            <div>
-              <label htmlFor="pin-current">Current PIN</label>
-              <input
-                id="pin-current"
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                autoComplete="off"
-                value={currentPin}
-                onChange={(event) =>
-                  setCurrentPin(
-                    event.target.value.replace(/\D/g, "").slice(0, 4),
-                  )
-                }
-                required
-                autoFocus
-              />
-            </div>
-          )}
-          {(mode === "set" || mode === "change") && (
-            <>
-              <div>
-                <label htmlFor="pin-next">
-                  {mode === "change" ? "New 4-digit PIN" : "4-digit PIN"}
-                </label>
-                <input
-                  id="pin-next"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={nextPin}
-                  onChange={(event) =>
-                    setNextPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                  autoFocus={mode === "set"}
-                />
-              </div>
-              <div>
-                <label htmlFor="pin-confirm">Confirm PIN</label>
-                <input
-                  id="pin-confirm"
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  autoComplete="off"
-                  value={confirmPin}
-                  onChange={(event) =>
-                    setConfirmPin(
-                      event.target.value.replace(/\D/g, "").slice(0, 4),
-                    )
-                  }
-                  required
-                />
-              </div>
-            </>
-          )}
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      </ConfirmDialog>
+      {mode && (
+        <PinSetup
+          key={pinHash}
+          mode={mode}
+          hidden={hidden}
+          pinHash={pinHash}
+          pending={pending}
+          onSetPin={onSetPin}
+          onClose={() => setMode(null)}
+        />
+      )}
     </section>
   );
 }
 
 function HiddenHabitsSetting({
+  renderHabit,
   data,
   today,
   pinHash,
   unlocked,
   pending,
+  perform,
+  notify,
   onUnlock,
   onLock,
   onUnhideHabit,
@@ -712,42 +714,33 @@ function HiddenHabitsSetting({
   pinHash?: string;
   unlocked: boolean;
   pending: boolean;
+  perform: (command: TrackerCommand) => Promise<boolean>;
+  notify: (value: Omit<Notice, "id">) => void;
   onUnlock: (hash: string) => void;
   onLock: () => void;
+  renderHabit: (
+    row: ReturnType<typeof dayView>["rows"][number],
+    day: string,
+    unhide: (id: string) => void,
+    onOpenDay: (date: string) => void,
+  ) => React.ReactNode;
   onUnhideHabit: (habitId: string) => void;
   onUnhideQuit: (quitId: string) => void;
 }) {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [revealWithoutPin, setRevealWithoutPin] = useState(false);
-  const [pin, setPin] = useState("");
-  const [error, setError] = useState("");
-  const [verifying, setVerifying] = useState(false);
+  const [hiddenDayChoice, setHiddenDayChoice] = useState("today");
 
   const hiddenHabits = data.habits.filter((habit) => habit.hidden);
   const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
   const showItems = pinHash ? unlocked : revealWithoutPin;
-
-  function close() {
-    setUnlockOpen(false);
-    setPin("");
-    setError("");
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setVerifying(true);
-    try {
-      if (!pinHash || !(await verifyPinHash(pin, pinHash))) {
-        setError("PIN is incorrect.");
-        return;
-      }
-      onUnlock(pinHash);
-      close();
-    } finally {
-      setVerifying(false);
-    }
-  }
+  const hiddenDay = hiddenDayChoice === "today" ? today : hiddenDayChoice;
+  const hiddenHabitRows = dayView(data, hiddenDay, {
+    includeHidden: true,
+  }).rows.filter((row) => row.habit.hidden);
+  const hiddenInactiveHabits = hiddenHabits.filter(
+    (h) => !settingsOn(h, hiddenDay)?.active,
+  );
 
   return (
     <section className={styles.panel} aria-labelledby="hidden-habits-title">
@@ -756,8 +749,8 @@ function HiddenHabitsSetting({
       </div>
       <p className={styles.hint}>
         {pinHash
-          ? "Hidden habits and quits are completely hidden from your lists. Enter your 4-digit PIN to view or unhide them."
-          : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN above to protect them."}
+          ? "Hidden habits and quits are completely hidden from your lists. Enter your hidden items PIN to view, log, or manage them."
+          : "Hidden habits and quits are completely hidden from your lists. Set a 4-digit PIN in PIN & lock to protect them."}
       </p>
       <div className={styles.actions}>
         {pinHash ? (
@@ -795,248 +788,126 @@ function HiddenHabitsSetting({
       </div>
 
       {showItems && (
-        <div className={styles.stack} style={{ marginTop: "0.75rem" }}>
+        <div className={styles.stack} style={{ marginTop: 12 }}>
           {hiddenHabits.length === 0 && hiddenQuits.length === 0 ? (
             <p className={styles.hint}>No hidden habits or quits.</p>
           ) : (
             <>
-              {hiddenHabits.map((habit) => (
-                <div key={habit.id} className={styles.archivedRow}>
-                  <div>
-                    <strong>
-                      {habit.icon && (
-                        <HabitIcon
-                          value={habit.icon}
-                          className={styles.habitIcon}
+              {hiddenHabits.length > 0 && (
+                <>
+                  <div className={styles.dateBar}>
+                    <div className={styles.dateControls}>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label="Previous day for hidden habits"
+                        onClick={() =>
+                          setHiddenDayChoice(shiftDate(hiddenDay, -1))
+                        }
+                      >
+                        <IconChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <label className={styles.dateLabel}>
+                        <span className="sr-only">
+                          Tracking date for hidden habits
+                        </span>
+                        <input
+                          type="date"
+                          aria-label="Tracking date for hidden habits"
+                          value={hiddenDay}
+                          max={today}
+                          onChange={(event) => {
+                            if (
+                              event.target.value &&
+                              event.target.value <= today
+                            )
+                              setHiddenDayChoice(
+                                event.target.value === today
+                                  ? "today"
+                                  : event.target.value,
+                              );
+                          }}
                         />
-                      )}
-                      {habit.name}
-                    </strong>
-                    <p className={styles.hint}>Hidden habit</p>
-                  </div>
-                  <div className={styles.actions}>
-                    <button
-                      type="button"
-                      className={styles.button}
-                      disabled={pending}
-                      aria-label={`Unhide ${habit.name}`}
-                      onClick={() => onUnhideHabit(habit.id)}
-                    >
-                      Unhide
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {hiddenQuits.map((quit) => {
-                const days = currentDays(quit, today);
-                return (
-                  <div key={quit.id} className={styles.archivedRow}>
-                    <div>
-                      <strong>
-                        {quit.icon && (
-                          <HabitIcon
-                            value={quit.icon}
-                            className={styles.habitIcon}
-                          />
-                        )}
-                        {quit.name}
-                      </strong>
-                      <p className={styles.hint}>
-                        Hidden quit · {days} {days === 1 ? "day" : "days"}
-                      </p>
+                      </label>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label="Next day for hidden habits"
+                        disabled={hiddenDay >= today}
+                        onClick={() =>
+                          setHiddenDayChoice(
+                            nextLocalDate(hiddenDay) === today
+                              ? "today"
+                              : nextLocalDate(hiddenDay),
+                          )
+                        }
+                      >
+                        <IconChevronRight size={20} aria-hidden="true" />
+                      </button>
                     </div>
-                    <div className={styles.actions}>
+                    {hiddenDay !== today && (
                       <button
                         type="button"
                         className={styles.button}
-                        disabled={pending}
-                        aria-label={`Unhide ${quit.name}`}
-                        onClick={() => onUnhideQuit(quit.id)}
+                        onClick={() => setHiddenDayChoice("today")}
                       >
-                        Unhide
+                        Today
                       </button>
-                    </div>
+                    )}
                   </div>
-                );
-              })}
+                  <div className={styles.habitList}>
+                    {hiddenHabitRows.map((row) =>
+                      renderHabit(row, hiddenDay, onUnhideHabit, (date) =>
+                        setHiddenDayChoice(date === today ? "today" : date),
+                      ),
+                    )}
+                  </div>
+                  {hiddenInactiveHabits.map((h) => (
+                    <button
+                      key={h.id}
+                      className={styles.button}
+                      disabled={pending}
+                      onClick={() => onUnhideHabit(h.id)}
+                    >
+                      Unhide {h.name}
+                    </button>
+                  ))}
+                </>
+              )}
+              {hiddenQuits.length > 0 && (
+                <HiddenQuitsList
+                  data={data}
+                  today={today}
+                  clockOffset={serverClockOffset()}
+                  pending={pending}
+                  perform={perform}
+                  notify={notify}
+                  onUnhide={onUnhideQuit}
+                />
+              )}
             </>
           )}
         </div>
       )}
 
-      <ConfirmDialog
-        open={unlockOpen}
-        title="Unlock Hidden Habits"
-        onClose={close}
-        actions={
-          <>
-            <button type="button" className={styles.button} onClick={close}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="hidden-pin-form"
-              className={styles.primary}
-              disabled={pending || verifying}
-            >
-              Unlock
-            </button>
-          </>
-        }
-      >
-        <form id="hidden-pin-form" className={styles.form} onSubmit={submit}>
-          <div>
-            <label htmlFor="hidden-pin-input">4-digit PIN</label>
-            <input
-              id="hidden-pin-input"
-              type="password"
-              inputMode="numeric"
-              pattern={PIN_PATTERN.source}
-              maxLength={4}
-              autoComplete="off"
-              value={pin}
-              onChange={(event) =>
-                setPin(event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-              required
-              autoFocus
-            />
-          </div>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      </ConfirmDialog>
+      {unlockOpen && pinHash && (
+        <PinUnlockDialog
+          title="Unlock Hidden Habits"
+          prompt="Enter your hidden items PIN"
+          pinHash={pinHash}
+          pending={pending}
+          onUnlock={() => {
+            onUnlock(pinHash);
+            setUnlockOpen(false);
+          }}
+          onClose={() => setUnlockOpen(false)}
+        />
+      )}
     </section>
   );
 }
 
-type RemoteCommit = {
-  sha: string;
-  message: string;
-  date: string;
-  url: string;
-};
-
-function ChangelogSetting() {
-  const [open, setOpen] = useState(false);
-  const [commits, setCommits] = useState<RemoteCommit[] | null>(null);
-  const [branch, setBranch] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function openChangelog() {
-    setOpen(true);
-    setLoading(commits === null);
-    try {
-      const response = await fetch("/api/changelog", { cache: "no-store" });
-      if (response.ok) {
-        const data = (await response.json()) as {
-          branch?: string;
-          commits?: RemoteCommit[];
-        };
-        if (data.branch) setBranch(data.branch);
-        if (Array.isArray(data.commits) && data.commits.length > 0) {
-          setCommits(data.commits);
-        } else if (commits === null) {
-          setCommits([]);
-        }
-      } else if (commits === null) {
-        setCommits([]);
-      }
-    } catch {
-      if (commits === null) setCommits([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <section className={styles.panel} aria-labelledby="changelog-title">
-      <h2 id="changelog-title">Changelog</h2>
-      <p className={styles.hint}>
-        See recent updates and improvements synced from GitHub.
-      </p>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.button}
-          aria-haspopup="dialog"
-          onClick={() => void openChangelog()}
-        >
-          View changelog
-        </button>
-      </div>
-      <ConfirmDialog
-        open={open}
-        title={branch ? `Changelog (${branch})` : "Changelog"}
-        onClose={() => setOpen(false)}
-        actions={
-          <button
-            type="button"
-            className={styles.button}
-            onClick={() => setOpen(false)}
-          >
-            Close
-          </button>
-        }
-      >
-        <div className={styles.stack}>
-          {loading && <p className={styles.hint}>Loading latest updates…</p>}
-          {commits && commits.length > 0 ? (
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {commits.map((commit) => {
-                const when = commit.date
-                  ? new Intl.DateTimeFormat("en", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }).format(new Date(commit.date))
-                  : "";
-                return (
-                  <li key={commit.sha} style={{ marginBottom: 8 }}>
-                    <span>{commit.message}</span>
-                    <span className={styles.hint} style={{ display: "block" }}>
-                      {when ? `${when} · ` : ""}
-                      <a
-                        href={commit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {commit.sha}
-                      </a>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            CHANGELOG_ENTRIES.map((entry) => (
-              <div key={entry.title}>
-                <p className={styles.hint} style={{ marginBottom: 4 }}>
-                  {entry.date}
-                </p>
-                <strong style={{ display: "block", marginBottom: 6 }}>
-                  {entry.title}
-                </strong>
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {entry.items.map((item) => (
-                    <li key={item} style={{ marginBottom: 4 }}>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </div>
-      </ConfirmDialog>
-    </section>
-  );
-}
-
-function AppearanceSetting() {
+function AppearanceSetting({ showHeading = true }: { showHeading?: boolean }) {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     useMemo(() => () => () => {}, []),
@@ -1050,10 +921,13 @@ function AppearanceSetting() {
     ["system", "System"],
   ];
   return (
-    <section className={styles.panel}>
+    <section
+      className={styles.panel}
+      aria-label={showHeading ? undefined : "Appearance"}
+    >
       <fieldset className={styles.choiceList}>
-        <legend>
-          <h2>Appearance</h2>
+        <legend className={showHeading ? undefined : "sr-only"}>
+          {showHeading ? <h2>Appearance</h2> : "Appearance"}
         </legend>
         {options.map(([key, label]) => (
           <label key={key}>
@@ -1188,9 +1062,12 @@ const IconPicker = dynamic(() => import("../habit-icons/picker"), {
   ssr: false,
 });
 
-const trackingOptions: { value: "boolean" | "counter"; label: string }[] = [
+const trackingOptions: { value: TrackingType; label: string }[] = [
   { value: "boolean", label: "Checkbox" },
   { value: "counter", label: "Counter" },
+  { value: "checklist", label: "Checklist" },
+  { value: "timer", label: "Timer" },
+  { value: "interval", label: "Interval" },
 ];
 
 function TrackingSelect({
@@ -1199,8 +1076,8 @@ function TrackingSelect({
   onChange,
 }: {
   id: string;
-  value: "boolean" | "counter";
-  onChange: (next: "boolean" | "counter") => void;
+  value: TrackingType;
+  onChange: (next: TrackingType) => void;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1286,10 +1163,19 @@ function TrackingSelect({
 const habitPresets: {
   name: string;
   icon: string;
-  trackingType: "boolean" | "counter";
+  trackingType: TrackingType;
   target: number;
   unit: string;
+  itemLabels?: string[];
 }[] = [
+  {
+    name: "Brush teeth",
+    icon: "icon:droplet",
+    trackingType: "checklist",
+    target: 2,
+    unit: "",
+    itemLabels: ["Morning", "Evening"],
+  },
   {
     name: "Reading",
     icon: "icon:book",
@@ -1334,27 +1220,81 @@ const habitPresets: {
   },
 ];
 
+function makeChecklistItem(label = ""): ChecklistItem {
+  return { id: crypto.randomUUID(), label };
+}
+
 function HabitForm({
   formId,
+  today,
   initial,
   onSave,
   onCancel,
 }: {
   formId: string;
+  today: string;
   initial?: HabitInput;
   onSave: (input: HabitInput, startsToday: boolean) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [startsToday, setStartsToday] = useState(true);
   const iconButton = useRef<HTMLButtonElement>(null);
-  const [type, setType] = useState<"boolean" | "counter">(
+  const [type, setType] = useState<TrackingType>(
     initial?.trackingType ?? "boolean",
   );
   const [target, setTarget] = useState(String(initial?.target ?? 1));
   const [unit, setUnit] = useState(initial?.unit ?? "");
+  const [reminderTime, setReminderTime] = useState(initial?.reminderTime ?? "");
+  const [timerMinutes, setTimerMinutes] = useState(() =>
+    initial?.trackingType === "timer"
+      ? String(Math.max(1, Math.round(initial.target / 60)))
+      : "20",
+  );
+  const [timerDisplay, setTimerDisplay] = useState<TimerDisplay>(
+    initial?.timer?.display ?? DEFAULT_TIMER_CONFIG.display,
+  );
+  const [focusLock, setFocusLock] = useState(
+    initial?.timer?.focusLock ?? DEFAULT_TIMER_CONFIG.focusLock,
+  );
+  const [holdSeconds, setHoldSeconds] = useState(
+    String(
+      initial?.timer?.holdToExitSeconds ??
+        DEFAULT_TIMER_CONFIG.holdToExitSeconds,
+    ),
+  );
+  const [pauseOnHidden, setPauseOnHidden] = useState(
+    initial?.timer?.pauseOnHidden ?? DEFAULT_TIMER_CONFIG.pauseOnHidden,
+  );
+  const [keepLockPastGoal, setKeepLockPastGoal] = useState(
+    initial?.timer?.keepLockPastGoal ?? DEFAULT_TIMER_CONFIG.keepLockPastGoal,
+  );
+  const [items, setItems] = useState<ChecklistItem[]>(() =>
+    initial?.items?.length
+      ? initial.items.map((item) => ({ ...item }))
+      : [makeChecklistItem("Morning"), makeChecklistItem("Evening")],
+  );
+  const initialInterval = initial?.interval ?? defaultIntervalConfig(today);
+  const [intervalMode, setIntervalMode] = useState<IntervalMode>(
+    initialInterval.mode,
+  );
+  const [intervalDays, setIntervalDays] = useState(
+    String(initialInterval.intervalDays),
+  );
+  const [intervalAnchor, setIntervalAnchor] = useState(
+    initialInterval.anchorDate,
+  );
+  const [intervalWeekdays, setIntervalWeekdays] = useState<number[]>(() =>
+    normalizeDaysOfWeek(initialInterval.daysOfWeek),
+  );
+  const [intervalGoalType, setIntervalGoalType] = useState<IntervalGoalType>(
+    initialInterval.goalType,
+  );
+  const [intervalOffDays, setIntervalOffDays] =
+    useState<IntervalOffDayVisibility>(initialInterval.offDays);
   const [error, setError] = useState("");
   const selectedPreset =
     habitPresets.find(
@@ -1363,26 +1303,121 @@ function HabitForm({
         icon === preset.icon &&
         type === preset.trackingType &&
         (type === "boolean" ||
-          (target === String(preset.target) && unit === preset.unit)),
+          (type === "checklist"
+            ? preset.itemLabels?.length === items.length &&
+              preset.itemLabels.every((label, i) => items[i]?.label === label)
+            : target === String(preset.target) && unit === preset.unit)),
     )?.name ?? "";
+  const trimmedItems = items.map((item) => ({
+    id: item.id,
+    label: item.label.trim(),
+    ...(item.reminderTime ? { reminderTime: item.reminderTime } : {}),
+  }));
+  const cleanReminderTime = reminderTime.trim() || undefined;
+  const parsedTimerConfig: TimerConfig = {
+    display: timerDisplay,
+    focusLock,
+    holdToExitSeconds: Math.min(60, Math.max(3, Number(holdSeconds) || 15)),
+    pauseOnHidden,
+    keepLockPastGoal,
+  };
+  const parsedTimerSeconds = Math.max(
+    60,
+    Math.min(86_400, Math.round((Number(timerMinutes) || 0) * 60)),
+  );
+  const effectiveGoal = type === "interval" ? intervalGoalType : type;
+  const parsedIntervalConfig: IntervalConfig = {
+    mode: intervalMode,
+    intervalDays: Math.min(365, Math.max(1, Number(intervalDays) || 3)),
+    anchorDate: /^\d{4}-\d{2}-\d{2}$/.test(intervalAnchor)
+      ? intervalAnchor
+      : today,
+    daysOfWeek: normalizeDaysOfWeek(
+      intervalWeekdays.length > 0 ? intervalWeekdays : [1, 3, 5],
+    ),
+    goalType: intervalGoalType,
+    offDays: intervalOffDays,
+  };
   const goalChanged =
     !!initial &&
     (initial.trackingType !== type ||
-      (type === "counter" &&
-        (String(initial.target) !== target || initial.unit !== unit)));
+      (effectiveGoal === "counter" &&
+        (String(initial.target) !== target || initial.unit !== unit)) ||
+      (type === "timer" &&
+        (initial.target !== parsedTimerSeconds ||
+          !timerConfigEqual(initial.timer, parsedTimerConfig))) ||
+      (type === "interval" &&
+        !intervalConfigEqual(initial.interval, parsedIntervalConfig)) ||
+      (effectiveGoal !== "checklist" &&
+        (initial.reminderTime ?? undefined) !== cleanReminderTime) ||
+      (effectiveGoal === "checklist" &&
+        !checklistItemsEqual(initial.items, trimmedItems)));
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const chosen = icon.trim();
+    if (
+      effectiveGoal === "checklist" &&
+      (trimmedItems.length < 1 || trimmedItems.some((item) => !item.label))
+    ) {
+      setError("Give every check-in a label (or remove empty rows).");
+      return;
+    }
+    if (
+      type === "timer" &&
+      (!Number.isFinite(Number(timerMinutes)) ||
+        Number(timerMinutes) < 1 ||
+        Number(timerMinutes) > 1440)
+    ) {
+      setError("Choose a goal duration between 1 and 1,440 minutes.");
+      return;
+    }
+    if (
+      type === "interval" &&
+      intervalMode !== "weekly" &&
+      (!Number.isInteger(Number(intervalDays)) ||
+        Number(intervalDays) < 1 ||
+        Number(intervalDays) > 365)
+    ) {
+      setError("Choose an interval between 1 and 365 days.");
+      return;
+    }
+    if (
+      type === "interval" &&
+      intervalMode === "weekly" &&
+      intervalWeekdays.length === 0
+    ) {
+      setError("Select at least one day of the week.");
+      return;
+    }
     const result = habitInputSchema.safeParse({
       name,
       ...(chosen ? { icon: chosen } : {}),
       trackingType: type,
-      target: type === "boolean" ? 1 : Number(target),
-      unit: type === "boolean" ? "" : unit,
+      target:
+        effectiveGoal === "boolean"
+          ? 1
+          : effectiveGoal === "checklist"
+            ? trimmedItems.length
+            : effectiveGoal === "timer"
+              ? parsedTimerSeconds
+              : Number(target),
+      unit: effectiveGoal === "counter" ? unit : "",
+      ...(effectiveGoal !== "checklist" && cleanReminderTime
+        ? { reminderTime: cleanReminderTime }
+        : {}),
+      ...(effectiveGoal === "checklist" ? { items: trimmedItems } : {}),
+      ...(type === "timer" ? { timer: parsedTimerConfig } : {}),
+      ...(type === "interval" ? { interval: parsedIntervalConfig } : {}),
     });
     if (!result.success) {
       setError(
-        "Use a name and a positive whole-number target, up to 1,000,000.",
+        effectiveGoal === "checklist"
+          ? "Add a habit name and 1–20 labeled check-ins."
+          : type === "timer"
+            ? "Add a habit name, goal minutes (1–1,440), and hold duration (3–60s)."
+            : type === "interval"
+              ? "Add a habit name and valid schedule settings."
+              : "Use a name and a positive whole-number target, up to 1,000,000.",
       );
       return;
     }
@@ -1421,50 +1456,110 @@ function HabitForm({
         )}
       </div>
       {!initial && (
-        <div>
-          <label htmlFor="habit-preset">Preset</label>
-          <select
-            id="habit-preset"
-            value={selectedPreset}
-            onChange={(event) => {
-              const preset = habitPresets.find(
-                (item) => item.name === event.target.value,
-              );
-              if (!preset) return;
-              setName(preset.name);
-              setIcon(preset.icon);
-              setType(preset.trackingType);
-              setTarget(String(preset.target));
-              setUnit(preset.unit);
-            }}
+        <div className={styles.presetAccordion}>
+          <button
+            type="button"
+            className={styles.presetToggle}
+            aria-expanded={presetsOpen}
+            aria-controls={`${formId}-presets`}
+            onClick={() => setPresetsOpen((open) => !open)}
           >
-            <option value="">Custom</option>
-            {habitPresets.map((preset) => (
-              <option key={preset.name} value={preset.name}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
+            <span className={styles.presetTitle}>
+              <span>Presets</span>
+              <span className={styles.presetMeta}>
+                {selectedPreset || "Optional"}
+              </span>
+            </span>
+            <span className={styles.presetChevron} aria-hidden="true">
+              <IconChevronDown size={16} stroke={1.75} />
+            </span>
+          </button>
+          {presetsOpen && (
+            <div id={`${formId}-presets`} className={styles.presetBody}>
+              <p className={styles.presetLabel}>
+                Choose a preset or add your own
+              </p>
+              <div className={styles.presetGrid}>
+                <button
+                  type="button"
+                  className={
+                    !selectedPreset
+                      ? `${styles.presetCard} ${styles.presetActive}`
+                      : styles.presetCard
+                  }
+                  onClick={() => {
+                    setName("");
+                    setIcon("");
+                    setType("boolean");
+                    setTarget("1");
+                    setUnit("");
+                    setItems([
+                      makeChecklistItem("Morning"),
+                      makeChecklistItem("Evening"),
+                    ]);
+                  }}
+                >
+                  <IconMoodPlus size={18} stroke={1.75} aria-hidden="true" />
+                  <span>Custom</span>
+                </button>
+                {habitPresets.map((preset) => {
+                  const selected = selectedPreset === preset.name;
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      className={
+                        selected
+                          ? `${styles.presetCard} ${styles.presetActive}`
+                          : styles.presetCard
+                      }
+                      onClick={() => {
+                        setName(preset.name);
+                        setIcon(preset.icon);
+                        setType(preset.trackingType);
+                        setTarget(String(preset.target));
+                        setUnit(preset.unit);
+                        if (preset.itemLabels?.length) {
+                          setItems(
+                            preset.itemLabels.map((label) =>
+                              makeChecklistItem(label),
+                            ),
+                          );
+                        }
+                      }}
+                    >
+                      <HabitIcon value={preset.icon} size={18} />
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
-      <label htmlFor="habit-name">Habit name</label>
-      <input
-        id="habit-name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={120}
-        required
-        autoFocus
-      />
+      <div>
+        <label htmlFor="habit-name">Habit name</label>
+        <input
+          id="habit-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          required
+          autoFocus
+        />
+      </div>
       <div className={styles.formColumns}>
         <div>
           <label htmlFor="habit-type">Tracking</label>
           <TrackingSelect id="habit-type" value={type} onChange={setType} />
         </div>
-        {type === "counter" && (
+        {effectiveGoal === "counter" && (
           <>
             <div>
-              <label htmlFor="habit-target">Daily target</label>
+              <label htmlFor="habit-target">
+                {type === "interval" ? "Interval target" : "Daily target"}
+              </label>
               <input
                 id="habit-target"
                 type="number"
@@ -1489,6 +1584,365 @@ function HabitForm({
           </>
         )}
       </div>
+      {type === "interval" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Interval schedule</legend>
+          <fieldset className={styles.choiceList}>
+            <legend>Schedule mode</legend>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "every_days"}
+                onChange={() => setIntervalMode("every_days")}
+              />
+              <span>
+                <strong>Every N days</strong>
+                <span className={styles.hint}>
+                  Due on a repeating fixed schedule from a start date.
+                </span>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "weekly"}
+                onChange={() => setIntervalMode("weekly")}
+              />
+              <span>
+                <strong>Weekly (specific days)</strong>
+                <span className={styles.hint}>
+                  Due on the days of the week you choose.
+                </span>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-mode"
+                checked={intervalMode === "rolling"}
+                onChange={() => setIntervalMode("rolling")}
+              />
+              <span>
+                <strong>Rolling window</strong>
+                <span className={styles.hint}>
+                  Complete it anytime in the window to cover the next N−1 days.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+          {intervalMode !== "weekly" ? (
+            <>
+              <div>
+                <label htmlFor="interval-days">
+                  {intervalMode === "rolling"
+                    ? "Window length (days)"
+                    : "Repeat every (days)"}
+                </label>
+                <input
+                  id="interval-days"
+                  type="number"
+                  min={1}
+                  max={365}
+                  step={1}
+                  value={intervalDays}
+                  onChange={(event) => setIntervalDays(event.target.value)}
+                  required
+                />
+              </div>
+              <div
+                className={styles.intervalPresets}
+                role="group"
+                aria-label="Quick interval presets"
+              >
+                {[2, 3, 4, 5, 7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={styles.intervalPresetBtn}
+                    aria-pressed={Number(intervalDays) === d}
+                    onClick={() => setIntervalDays(String(d))}
+                  >
+                    {d}d
+                  </button>
+                ))}
+              </div>
+              {intervalMode === "every_days" && (
+                <div>
+                  <label htmlFor="interval-anchor">First due date</label>
+                  <input
+                    id="interval-anchor"
+                    type="date"
+                    value={intervalAnchor}
+                    onChange={(event) => setIntervalAnchor(event.target.value)}
+                    required
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <div>
+              <p className={styles.hint} style={{ marginBottom: 8 }}>
+                Choose the days this habit is due:
+              </p>
+              <div
+                className={styles.intervalWeekdays}
+                role="group"
+                aria-label="Days of week"
+              >
+                {weekdayLabels.map((wd) => {
+                  const selected = intervalWeekdays.includes(wd.value);
+                  return (
+                    <button
+                      key={wd.value}
+                      type="button"
+                      className={styles.weekdayBtn}
+                      aria-label={wd.name}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setIntervalWeekdays((prev) =>
+                          prev.includes(wd.value)
+                            ? prev.filter((d) => d !== wd.value)
+                            : normalizeDaysOfWeek([...prev, wd.value]),
+                        )
+                      }
+                    >
+                      {wd.short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div>
+            <label htmlFor="interval-goal-type">Track each due day as</label>
+            <select
+              id="interval-goal-type"
+              value={intervalGoalType}
+              onChange={(event) =>
+                setIntervalGoalType(event.target.value as IntervalGoalType)
+              }
+            >
+              <option value="boolean">Checkbox (done / not done)</option>
+              <option value="counter">
+                Counter (custom target &amp; unit)
+              </option>
+              <option value="checklist">Checklist (named steps)</option>
+            </select>
+          </div>
+          <fieldset className={styles.choiceList}>
+            <legend>On off days</legend>
+            <label>
+              <input
+                type="radio"
+                name="interval-off-days"
+                checked={intervalOffDays === "muted"}
+                onChange={() => setIntervalOffDays("muted")}
+              />
+              <span>Show muted with next due date (lets you log early)</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="interval-off-days"
+                checked={intervalOffDays === "hide"}
+                onChange={() => setIntervalOffDays("hide")}
+              />
+              <span>Hide from Habits list until due</span>
+            </label>
+          </fieldset>
+          <p className={styles.hint}>
+            Only due days count toward your daily score — off days never lower
+            your percentage.
+          </p>
+        </fieldset>
+      )}
+      {type === "timer" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Timer &amp; focus lock</legend>
+          <div className={styles.formColumns}>
+            <div>
+              <label htmlFor="timer-minutes">Goal (minutes)</label>
+              <input
+                id="timer-minutes"
+                type="number"
+                min={1}
+                max={1440}
+                step={1}
+                value={timerMinutes}
+                onChange={(event) => setTimerMinutes(event.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="timer-display">Default view</label>
+              <select
+                id="timer-display"
+                value={timerDisplay}
+                onChange={(event) =>
+                  setTimerDisplay(event.target.value as TimerDisplay)
+                }
+              >
+                <option value="countdown">Countdown timer</option>
+                <option value="stopwatch">Stopwatch</option>
+                <option value="clock">Clock + progress</option>
+              </select>
+            </div>
+          </div>
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={focusLock}
+              onChange={(event) => setFocusLock(event.target.checked)}
+            />
+            <span>Focus lock (hold to exit in hard mode)</span>
+          </label>
+          {focusLock && (
+            <>
+              <div>
+                <label htmlFor="timer-hold-seconds">
+                  Hold to exit (seconds)
+                </label>
+                <input
+                  id="timer-hold-seconds"
+                  type="number"
+                  min={3}
+                  max={60}
+                  step={1}
+                  value={holdSeconds}
+                  onChange={(event) => setHoldSeconds(event.target.value)}
+                />
+              </div>
+              <label className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={keepLockPastGoal}
+                  onChange={(event) =>
+                    setKeepLockPastGoal(event.target.checked)
+                  }
+                />
+                <span>Keep hard lock active after reaching goal</span>
+              </label>
+              <fieldset className={styles.choiceList}>
+                <legend>When you leave this tab</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="timer-hidden-mode"
+                    checked={!pauseOnHidden}
+                    onChange={() => setPauseOnHidden(false)}
+                  />
+                  <span>Keep counting in background</span>
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="timer-hidden-mode"
+                    checked={pauseOnHidden}
+                    onChange={() => setPauseOnHidden(true)}
+                  />
+                  <span>Pause automatically when tab is hidden</span>
+                </label>
+              </fieldset>
+              <p className={styles.hint}>
+                Browsers can’t lock your OS, so Focus Lock uses fullscreen, Wake
+                Lock, and a hold-to-exit ring. After reaching the goal, it keeps
+                counting extra time until you tap Done (score caps at 100%).
+              </p>
+            </>
+          )}
+        </fieldset>
+      )}
+      {effectiveGoal !== "checklist" && (
+        <div>
+          <label htmlFor="habit-reminder">Reminder time (optional)</label>
+          <input
+            id="habit-reminder"
+            type="time"
+            value={reminderTime}
+            onChange={(event) => setReminderTime(event.target.value)}
+          />
+          <p className={styles.hint}>
+            Uses your account timezone. Turn on alerts in Settings →
+            Notifications.
+          </p>
+        </div>
+      )}
+      {effectiveGoal === "checklist" && (
+        <fieldset className={styles.checklistEditor}>
+          <legend>Check-ins</legend>
+          <p className={styles.hint}>
+            Name each part of the habit so you can see which one you completed
+            or missed, with an optional reminder time for each. Each check-in
+            earns equal credit toward today’s score.
+          </p>
+          <div className={styles.checklistEditorList}>
+            {items.map((item, idx) => (
+              <div key={item.id} className={styles.checklistEditorRow}>
+                <input
+                  value={item.label}
+                  aria-label={`Check-in ${idx + 1}`}
+                  placeholder={
+                    idx === 0
+                      ? "Morning"
+                      : idx === 1
+                        ? "Evening"
+                        : "Check-in label"
+                  }
+                  maxLength={60}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setItems((prev) =>
+                      prev.map((row) =>
+                        row.id === item.id ? { ...row, label: value } : row,
+                      ),
+                    );
+                  }}
+                />
+                <input
+                  type="time"
+                  aria-label={`Reminder time for check-in ${idx + 1}`}
+                  value={item.reminderTime ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value || undefined;
+                    setItems((prev) =>
+                      prev.map((row) =>
+                        row.id === item.id
+                          ? { ...row, reminderTime: value }
+                          : row,
+                      ),
+                    );
+                  }}
+                />
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={`Remove check-in ${idx + 1}`}
+                  disabled={items.length <= 1}
+                  onClick={() =>
+                    setItems((prev) => prev.filter((row) => row.id !== item.id))
+                  }
+                >
+                  <IconTrash size={18} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+          {items.length < 20 && (
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() =>
+                setItems((prev) => [...prev, makeChecklistItem("")])
+              }
+            >
+              <IconPlus size={18} aria-hidden="true" />
+              Add check-in
+            </button>
+          )}
+        </fieldset>
+      )}
       {goalChanged && (
         <fieldset className={styles.startChoice}>
           <legend>Start this change</legend>
@@ -1531,11 +1985,13 @@ function Backups({
   pending,
   onReplace,
   cloud = true,
+  showHeading = true,
 }: {
   data: TrackerData | null;
   pending: boolean;
   onReplace: (data: TrackerData) => Promise<boolean>;
   cloud?: boolean;
+  showHeading?: boolean;
 }) {
   const [candidate, setCandidate] = useState<TrackerData | null>(null);
   const [error, setError] = useState("");
@@ -1551,8 +2007,12 @@ function Backups({
     }
   }
   return (
-    <section className={styles.panel} aria-labelledby="backup-title">
-      <h2 id="backup-title">Backup &amp; restore</h2>
+    <section
+      className={styles.panel}
+      aria-labelledby={showHeading ? "backup-title" : undefined}
+      aria-label={showHeading ? undefined : "Backup & restore"}
+    >
+      {showHeading && <h2 id="backup-title">Backup &amp; restore</h2>}
       <p className={styles.hint}>
         Saves a .json file locally. Google Drive backup sync coming soon.
       </p>
@@ -1645,6 +2105,107 @@ function Backups({
   );
 }
 
+const CONFETTI_PIECES = [
+  {
+    dx: -76,
+    dy: -46,
+    rot: -210,
+    delay: 0,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -52,
+    dy: -66,
+    rot: 140,
+    delay: 20,
+    color: "var(--warning)",
+    round: true,
+  },
+  {
+    dx: -24,
+    dy: -74,
+    rot: -160,
+    delay: 10,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  { dx: 8, dy: -78, rot: 190, delay: 30, color: "var(--primary)", round: true },
+  {
+    dx: 36,
+    dy: -70,
+    rot: -120,
+    delay: 15,
+    color: "var(--warning)",
+    round: false,
+  },
+  {
+    dx: 64,
+    dy: -56,
+    rot: 220,
+    delay: 25,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  { dx: 84, dy: -28, rot: 150, delay: 5, color: "var(--primary)", round: true },
+  {
+    dx: 82,
+    dy: 12,
+    rot: -180,
+    delay: 40,
+    color: "var(--warning)",
+    round: false,
+  },
+  {
+    dx: 56,
+    dy: 34,
+    rot: 130,
+    delay: 35,
+    color: "var(--quit-progress)",
+    round: true,
+  },
+  {
+    dx: 22,
+    dy: 42,
+    rot: -140,
+    delay: 20,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -18,
+    dy: 40,
+    rot: 170,
+    delay: 30,
+    color: "var(--warning)",
+    round: true,
+  },
+  {
+    dx: -54,
+    dy: 30,
+    rot: -200,
+    delay: 15,
+    color: "var(--quit-progress)",
+    round: false,
+  },
+  {
+    dx: -82,
+    dy: 6,
+    rot: 160,
+    delay: 35,
+    color: "var(--primary)",
+    round: false,
+  },
+  {
+    dx: -86,
+    dy: -24,
+    rot: -130,
+    delay: 10,
+    color: "var(--warning)",
+    round: true,
+  },
+] as const;
+
 export type Notice = {
   id: number;
   text: string;
@@ -1670,25 +2231,156 @@ export function CloudTracker({
   const [purgeTarget, setPurgeTarget] = useState<string[] | null>(null);
   const [dayChoice, setDayChoice] = useState("today");
   const [editor, setEditor] = useState<"new" | LocalHabit | null>(null);
-  const [habitHistoryIds, setHabitHistoryIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [historyId, setHistoryId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [saving, setPending] = useState(false);
+  const [popScore, setPopScore] = useState(false);
+  const [confettiKey, setConfettiKey] = useState(0);
+  const [popHabits, setPopHabits] = useState<Record<string, boolean>>({});
+  const popScoreTimer = useRef<number | null>(null);
+  const popScoreFrame = useRef<number | null>(null);
+  const confettiTimer = useRef<number | null>(null);
+  const popHabitTimers = useRef<Record<string, number>>({});
+  const popHabitFrames = useRef<Record<string, number>>({});
+  useEffect(() => {
+    const habitTimers = popHabitTimers.current;
+    const habitFrames = popHabitFrames.current;
+    return () => {
+      if (popScoreTimer.current !== null)
+        window.clearTimeout(popScoreTimer.current);
+      if (popScoreFrame.current !== null)
+        window.cancelAnimationFrame(popScoreFrame.current);
+      if (confettiTimer.current !== null)
+        window.clearTimeout(confettiTimer.current);
+      Object.values(habitTimers).forEach((id) => window.clearTimeout(id));
+      Object.values(habitFrames).forEach((id) =>
+        window.cancelAnimationFrame(id),
+      );
+    };
+  }, []);
+  function triggerConfetti() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (confettiTimer.current !== null)
+      window.clearTimeout(confettiTimer.current);
+    setConfettiKey((k) => k + 1);
+    confettiTimer.current = window.setTimeout(() => {
+      confettiTimer.current = null;
+      setConfettiKey(0);
+    }, 950);
+  }
+  function maybeCelebrateToday(
+    targetDay: string,
+    previousScore: number | null,
+  ) {
+    if (targetDay !== today || previousScore === 100) return;
+    const latest = getSnapshot().data;
+    if (latest && dayView(latest, today).score === 100) triggerConfetti();
+  }
+  function triggerScorePop() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popScoreTimer.current !== null)
+      window.clearTimeout(popScoreTimer.current);
+    if (popScoreFrame.current !== null)
+      window.cancelAnimationFrame(popScoreFrame.current);
+    setPopScore(false);
+    popScoreFrame.current = window.requestAnimationFrame(() => {
+      popScoreFrame.current = null;
+      setPopScore(true);
+      popScoreTimer.current = window.setTimeout(() => {
+        popScoreTimer.current = null;
+        setPopScore(false);
+      }, 300);
+    });
+  }
+  function triggerHabitPop(habitId: string) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (popHabitTimers.current[habitId] !== undefined)
+      window.clearTimeout(popHabitTimers.current[habitId]);
+    if (popHabitFrames.current[habitId] !== undefined)
+      window.cancelAnimationFrame(popHabitFrames.current[habitId]);
+    setPopHabits((prev) =>
+      prev[habitId] ? { ...prev, [habitId]: false } : prev,
+    );
+    popHabitFrames.current[habitId] = window.requestAnimationFrame(() => {
+      delete popHabitFrames.current[habitId];
+      setPopHabits((prev) => ({ ...prev, [habitId]: true }));
+      popHabitTimers.current[habitId] = window.setTimeout(() => {
+        delete popHabitTimers.current[habitId];
+        setPopHabits((prev) => {
+          if (!prev[habitId]) return prev;
+          const next = { ...prev };
+          delete next[habitId];
+          return next;
+        });
+      }, 300);
+    });
+  }
   const [unlockedPinHash, setUnlockedPinHash] = useState<string | null>(null);
   const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
     null,
   );
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const settings = matchingSettings(query);
+  const [settingsCategory, setSettingsCategory] =
+    useState<SettingsCategoryId>("account");
+  const [mobileSettingsDetail, setMobileSettingsDetail] = useState(false);
+  const activeSettingsCategory = getSettingsCategory(settingsCategory);
+  const visibleSettings: readonly Setting[] = query
+    ? settings
+    : activeSettingsCategory.settings;
+  const [quitSearchKey, setQuitSearchKey] = useState(0);
+  const [searchYear, setSearchYear] = useState<number>();
+  const [yearlySearchKey, setYearlySearchKey] = useState(0);
   const [habitFolderFilter, setHabitFolderFilter] =
     useState<FolderFilter>("all");
+  const [showHiddenOffDays, setShowHiddenOffDays] = useState(false);
   const [manageFoldersOpen, setManageFoldersOpen] = useState(false);
   const [movingHabitId, setMovingHabitId] = useState<string | null>(null);
+  const [activeTimer, setActiveTimer] = useState<{
+    habitId: string;
+    date: string;
+  } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+  const notificationsEnabled = data?.preferences?.notificationsEnabled ?? false;
+  useEffect(() => {
+    if (
+      !data ||
+      !notificationsEnabled ||
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    ) {
+      return;
+    }
+    const check = () => {
+      if (Notification.permission !== "granted") return;
+      const now = new Date();
+      const todayLocal = localDateAt(now, data.timeZone);
+      const nowHHMM = localTimeHHMM(now, data.timeZone);
+      const reminders = collectReminders(data, todayLocal);
+      const sent = readSentReminders(todayLocal);
+      const due = dueReminders(reminders, todayLocal, nowHHMM, sent);
+      if (!due.length) return;
+      for (const reminder of due) {
+        const content = reminderNotificationContent(reminder);
+        new Notification(content.title, {
+          body: content.body,
+          tag: `${reminder.id}:${todayLocal}`,
+        });
+        sent.add(`${reminder.id}:${todayLocal}:${reminder.time}`);
+      }
+      writeSentReminders(sent);
+    };
+    check();
+    const timer = window.setInterval(check, 30_000);
+    return () => window.clearInterval(timer);
+  }, [data, notificationsEnabled]);
   const pending = saving || snapshot.uncertain;
   const today = data
     ? localDateAt(new Date(snapshot.clock), data.timeZone)
@@ -1715,31 +2407,43 @@ export function CloudTracker({
     window.requestAnimationFrame(() => returnFocusRef.current?.focus());
   }
   function selectSection(next: Section) {
+    setSearchYear(undefined);
     setEditor(null);
+    setSearch("");
     setSection(next);
+    if (next === "settings") setMobileSettingsDetail(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const key = event.key;
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
     event.preventDefault();
+    const visibleTabs =
+      data?.preferences?.showYearlyTab === false
+        ? sections.filter((item) => item.id !== "yearly")
+        : sections;
     const next =
       key === "Home"
         ? 0
         : key === "End"
-          ? sections.length - 1
-          : (index + (key === "ArrowRight" ? 1 : -1) + sections.length) %
-            sections.length;
-    selectSection(sections[next].id);
-    document.getElementById(`tab-${sections[next].id}`)?.focus();
+          ? visibleTabs.length - 1
+          : (index + (key === "ArrowRight" ? 1 : -1) + visibleTabs.length) %
+            visibleTabs.length;
+    selectSection(visibleTabs[next].id);
+    document.getElementById(`tab-${visibleTabs[next].id}`)?.focus();
   }
   // Setup, loading and error screens keep Sign out in the header; in the
   // tracker itself it lives in Settings.
   const pinHash = data?.preferences?.pinHash;
   const isPinLocked = Boolean(pinHash) && unlockedPinHash !== pinHash;
-  const isHiddenUnlocked = Boolean(pinHash) && unlockedHiddenHash === pinHash;
+  const storedHiddenPin = data?.preferences?.hiddenPasswordHash;
+  const hiddenPin =
+    storedHiddenPin === undefined ? pinHash : (storedHiddenPin ?? undefined);
+  const isHiddenUnlocked = !!hiddenPin && unlockedHiddenHash === hiddenPin;
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
+        <BrandMark />
         <BrandName />
       </Link>
       <div className={styles.actions}>
@@ -1749,7 +2453,10 @@ export function CloudTracker({
             className={styles.lockButton}
             aria-label="Lock habits"
             title="Lock habits"
-            onClick={() => setUnlockedPinHash(null)}
+            onClick={() => {
+              setUnlockedHiddenHash(null);
+              setUnlockedPinHash(null);
+            }}
           >
             <IconLock size={18} stroke={1.75} aria-hidden="true" />
           </button>
@@ -1765,13 +2472,39 @@ export function CloudTracker({
   );
   if (!ready)
     return (
-      <div className={styles.setup}>
-        <main id="main" className={styles.loading}>
-          <div role="status" aria-label="Opening your habits">
-            <span className={styles.spinner} aria-hidden="true" />
-            <span className="sr-only">Opening your habits…</span>
+      <div className={styles.app} aria-busy="true">
+        <div className={styles.skeletonSidebar} aria-hidden="true">
+          <div className={`${styles.skeletonBlock} ${styles.skeletonBrand}`} />
+          <div className={styles.skeletonNav}>
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
+            <div className={styles.skeletonBlock} />
           </div>
-        </main>
+        </div>
+        <div className={styles.workspace}>
+          <main
+            id="main"
+            className={styles.main}
+            role="status"
+            aria-label="Opening your habits"
+          >
+            <span className="sr-only">Opening your habits…</span>
+            <div className={styles.skeletonStack} aria-hidden="true">
+              <div
+                className={`${styles.skeletonBlock} ${styles.skeletonTitle}`}
+              />
+              <div
+                className={`${styles.skeletonBlock} ${styles.skeletonSummary}`}
+              />
+              <div className={styles.skeletonList}>
+                <div className={styles.skeletonRow} />
+                <div className={styles.skeletonRow} />
+                <div className={styles.skeletonRow} />
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     );
   if (snapshot.locked)
@@ -1878,6 +2611,444 @@ export function CloudTracker({
       </div>
     );
   }
+  const renderHabit = (
+    {
+      habit,
+      settings,
+      entry,
+      count,
+      fraction,
+      startedDate,
+      intervalStatus,
+    }: ReturnType<typeof dayView>["rows"][number],
+    day: string,
+    order?: {
+      rowIndex: number;
+      orderedIds: string[];
+      habitSort: typeof defaultSortPreference;
+      total: number;
+    },
+    unhide?: (id: string) => void,
+    onOpenDayOverride?: (date: string) => void,
+  ) => {
+    const goal = effectiveTrackingType(settings);
+    const isOffDay = intervalStatus !== null && !intervalStatus.due;
+    const tomorrow = settingsOn(habit, nextLocalDate(today))!;
+    const changing =
+      tomorrow.target !== settings.target ||
+      tomorrow.trackingType !== settings.trackingType ||
+      tomorrow.unit !== settings.unit ||
+      !checklistItemsEqual(tomorrow.items, settings.items) ||
+      !timerConfigEqual(tomorrow.timer, settings.timer) ||
+      !intervalConfigEqual(tomorrow.interval, settings.interval);
+    const checklistItems =
+      goal === "checklist"
+        ? (entry?.itemsSnapshot ?? settings.items ?? [])
+        : [];
+    const checkedIds = new Set(entry?.checkedItems ?? []);
+    return (
+      <article
+        key={habit.id}
+        className={`${styles.habit} ${fraction === 1 ? styles.complete : ""} ${isOffDay ? styles.habitOffDay : ""}`}
+        aria-label={habit.name}
+      >
+        <div className={styles.habitInfo}>
+          <h2>
+            {habit.icon && (
+              <HabitIcon value={habit.icon} className={styles.habitIcon} />
+            )}
+            {habit.name}
+          </h2>
+          {(goal === "counter" || goal === "checklist" || goal === "timer") && (
+            <>
+              <p>
+                {goal === "timer"
+                  ? `${formatDuration(count)} / ${formatDuration(settings.target)}`
+                  : `${count} / ${settings.target}${goal === "counter" && settings.unit ? ` ${settings.unit}` : ""}`}
+              </p>
+              <progress
+                max={settings.target}
+                value={count}
+                aria-label={`${habit.name} progress`}
+              />
+            </>
+          )}
+          {goal === "checklist" && checklistItems.length > 0 && (
+            <div className={styles.checklistItems}>
+              {checklistItems.map((item) => (
+                <HabitChecklistItem
+                  key={`${habit.id}:${day}:${item.id}`}
+                  habitName={habit.name}
+                  label={
+                    item.reminderTime
+                      ? `${item.label} · ${formatReminderTime(item.reminderTime)}`
+                      : item.label
+                  }
+                  checked={checkedIds.has(item.id)}
+                  disabled={pending}
+                  onChange={async (checked) => {
+                    const previousScore =
+                      checked && day === today
+                        ? dayView(data!, today).score
+                        : null;
+                    const ok = await run(() =>
+                      perform({
+                        type: "checkItem",
+                        habitId: habit.id,
+                        date: day,
+                        itemId: item.id,
+                        checked,
+                        expectedVersion: entry?.version ?? 0,
+                        expectedToday: today,
+                      }),
+                    );
+                    if (ok && checked) {
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
+                    }
+                    return ok;
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {settings.trackingType === "interval" &&
+            settings.interval &&
+            intervalStatus && (
+              <span className={styles.hint}>
+                {describeIntervalSchedule(settings.interval)} ·{" "}
+                {intervalStatus.label}
+              </span>
+            )}
+          {startedDate === null ? (
+            <span className={styles.hint}>Starts when you first log it</span>
+          ) : (
+            day < startedDate && (
+              <span className={styles.hint}>
+                First logged {formatDay(startedDate)}
+              </span>
+            )
+          )}
+          {day === today && !tomorrow.active && (
+            <span className={styles.hint}>Deletes tomorrow</span>
+          )}
+          {day === today && changing && (
+            <span className={styles.hint}>
+              Tomorrow: {tomorrow.target}{" "}
+              {tomorrow.unit ||
+                (tomorrow.trackingType === "boolean"
+                  ? "check-in"
+                  : tomorrow.trackingType === "checklist"
+                    ? tomorrow.target === 1
+                      ? "check-in"
+                      : "check-ins"
+                    : "steps")}
+            </span>
+          )}
+        </div>
+        <div className={styles.habitActions}>
+          {goal === "boolean" ? (
+            <HabitCheck
+              key={`${habit.id}:${day}`}
+              name={habit.name}
+              checked={count === 1}
+              disabled={pending}
+              onChange={async (checked) => {
+                const previousScore =
+                  checked && day === today ? dayView(data!, today).score : null;
+                const ok = await run(() =>
+                  perform({
+                    type: "check",
+                    habitId: habit.id,
+                    date: day,
+                    checked,
+                    expectedVersion: entry?.version ?? 0,
+                    expectedToday: today,
+                  }),
+                );
+                if (ok && checked) {
+                  triggerScorePop();
+                  maybeCelebrateToday(day, previousScore);
+                }
+                return ok;
+              }}
+            />
+          ) : goal === "counter" ? (
+            <div className={styles.counter}>
+              <button
+                className={styles.iconButton}
+                aria-label={`Decrease ${habit.name}`}
+                disabled={pending || count === 0}
+                onClick={() => {
+                  void run(() =>
+                    perform({
+                      type: "delta",
+                      habitId: habit.id,
+                      date: day,
+                      delta: -1,
+                      expectedToday: today,
+                    }),
+                  );
+                }}
+              >
+                <IconMinus size={19} aria-hidden="true" />
+              </button>
+              <span
+                className={`${styles.count}${popHabits[habit.id] ? " pop" : ""}`}
+              >
+                {count}
+              </span>
+              <button
+                className={styles.iconButton}
+                aria-label={`Increase ${habit.name}`}
+                disabled={pending || count === settings.target}
+                onClick={() => {
+                  const previousScore =
+                    day === today ? dayView(data!, today).score : null;
+                  void run(() =>
+                    perform({
+                      type: "delta",
+                      habitId: habit.id,
+                      date: day,
+                      delta: 1,
+                      expectedToday: today,
+                    }),
+                  ).then((ok) => {
+                    if (ok) {
+                      triggerHabitPop(habit.id);
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
+                    }
+                  });
+                }}
+              >
+                <IconPlus size={19} aria-hidden="true" />
+              </button>
+            </div>
+          ) : goal === "timer" ? (
+            <div className={styles.counter}>
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Remove 1 minute from ${habit.name}`}
+                disabled={pending || count === 0}
+                onClick={() =>
+                  void run(() =>
+                    perform({
+                      type: "setSeconds",
+                      habitId: habit.id,
+                      date: day,
+                      seconds: Math.max(0, count - 60),
+                      expectedToday: today,
+                    }),
+                  )
+                }
+              >
+                <IconMinus size={19} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={styles.primary}
+                aria-label={`${count > 0 && count < settings.target ? "Resume" : "Start"} ${habit.name}`}
+                disabled={pending}
+                onClick={() => setActiveTimer({ habitId: habit.id, date: day })}
+              >
+                <IconPlayerPlay size={17} aria-hidden="true" />
+                {count > 0 && count < settings.target ? "Resume" : "Start"}
+              </button>
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={`Add 1 minute to ${habit.name}`}
+                disabled={pending || count >= settings.target}
+                onClick={() => {
+                  const previousScore =
+                    day === today ? dayView(data!, today).score : null;
+                  void run(() =>
+                    perform({
+                      type: "setSeconds",
+                      habitId: habit.id,
+                      date: day,
+                      seconds: Math.min(settings.target, count + 60),
+                      expectedToday: today,
+                    }),
+                  ).then((ok) => {
+                    if (ok) {
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
+                    }
+                  });
+                }}
+              >
+                <IconPlus size={19} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.activityToggle}`}
+            aria-label={`Activity for ${habit.name}`}
+            aria-haspopup="dialog"
+            aria-expanded={historyId === habit.id}
+            aria-controls={
+              historyId === habit.id ? `habit-history-${habit.id}` : undefined
+            }
+            title="Activity history"
+            onClick={() => setHistoryId(habit.id)}
+          >
+            <IconChartBar size={20} stroke={1.75} aria-hidden="true" />
+          </button>
+          <HabitMenu
+            name={habit.name}
+            disabled={pending}
+            items={[
+              ...(order &&
+              !query &&
+              habitFolderFilter === "all" &&
+              order.habitSort.by === "custom" &&
+              order.total > 1
+                ? [
+                    {
+                      label: "Move up",
+                      icon: <IconArrowUp size={18} aria-hidden="true" />,
+                      disabled: order.rowIndex === 0,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "reorder",
+                            target: "habits",
+                            ids: moveId(order.orderedIds, habit.id, "up"),
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                    {
+                      label: "Move down",
+                      icon: <IconArrowDown size={18} aria-hidden="true" />,
+                      disabled: order.rowIndex === order.total - 1,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "reorder",
+                            target: "habits",
+                            ids: moveId(order.orderedIds, habit.id, "down"),
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                  ]
+                : []),
+              {
+                label: "Edit",
+                icon: <IconPencil size={18} aria-hidden="true" />,
+                onSelect: () => openEditor(habit),
+              },
+              {
+                label: "Move to folder…",
+                icon: <IconFolder size={18} aria-hidden="true" />,
+                onSelect: () => setMovingHabitId(habit.id),
+              },
+              ...(unhide
+                ? [
+                    {
+                      label: "Unhide",
+                      icon: <IconEye size={18} aria-hidden="true" />,
+                      onSelect: () => unhide(habit.id),
+                    },
+                  ]
+                : [
+                    {
+                      label: "Hidden Habits",
+                      icon: <IconEyeOff size={18} aria-hidden="true" />,
+                      onSelect: () =>
+                        void run(() =>
+                          perform({
+                            type: "habitHidden",
+                            habitId: habit.id,
+                            hidden: true,
+                            expectedToday: today,
+                          }),
+                        ),
+                    },
+                  ]),
+              {
+                label: tomorrow.active ? "Delete" : "Cancel delete",
+                icon: tomorrow.active ? (
+                  <IconTrash size={18} aria-hidden="true" />
+                ) : (
+                  <IconArrowBackUp size={18} aria-hidden="true" />
+                ),
+                danger: tomorrow.active,
+                disabled: day !== today,
+                onSelect: () => {
+                  if (!tomorrow.active)
+                    void run(() =>
+                      perform({
+                        type: "active",
+                        habitId: habit.id,
+                        active: true,
+                        expectedToday: today,
+                      }),
+                    );
+                  else if (deleteTiming === "tomorrow") remove(habit.id, false);
+                  else setConfirmDelete(habit.id);
+                },
+              },
+            ]}
+          />
+          {unhide && (
+            <button
+              type="button"
+              className={styles.primary}
+              aria-label={`Unhide ${habit.name}`}
+              disabled={pending}
+              onClick={() => unhide(habit.id)}
+            >
+              <IconEye size={18} aria-hidden="true" />
+              Unhide
+            </button>
+          )}
+        </div>
+        {historyId === habit.id && (
+          <ConfirmDialog
+            open
+            size="xl"
+            title={`Stats for ${habit.name}`}
+            onClose={() => setHistoryId(null)}
+            actions={
+              <button
+                className={styles.button}
+                onClick={() => setHistoryId(null)}
+              >
+                Close
+              </button>
+            }
+          >
+            <HabitActivityChart
+              id={`habit-history-${habit.id}`}
+              habit={habit}
+              progress={data!.progress}
+              today={today}
+              selectedDay={day}
+              onOpenDay={
+                onOpenDayOverride
+                  ? (date) => {
+                      setHistoryId(null);
+                      onOpenDayOverride(date);
+                    }
+                  : order
+                    ? (date) => {
+                        setHistoryId(null);
+                        setDayChoice(date === today ? "today" : date);
+                      }
+                    : undefined
+              }
+            />
+          </ConfirmDialog>
+        )}
+      </article>
+    );
+  };
   const since = trackingSince(data);
   const act = (command: TrackerCommand) => run(() => perform(command));
   const notify = (value: Omit<Notice, "id">) =>
@@ -1905,7 +3076,11 @@ export function CloudTracker({
           action: startsToday
             ? {
                 label: "Restore in Settings",
-                onClick: () => selectSection("settings"),
+                onClick: () => {
+                  selectSection("settings");
+                  setSettingsCategory("deleted");
+                  setMobileSettingsDetail(true);
+                },
               }
             : {
                 label: "Undo",
@@ -1938,6 +3113,21 @@ export function CloudTracker({
         trackingType: editInput.trackingType,
         target: editInput.target,
         unit: editInput.unit,
+        ...(editInput.reminderTime
+          ? { reminderTime: editInput.reminderTime }
+          : {}),
+        ...(editInput.items
+          ? { items: editInput.items.map((item) => ({ ...item })) }
+          : {}),
+        ...(editInput.timer ? { timer: { ...editInput.timer } } : {}),
+        ...(editInput.interval
+          ? {
+              interval: {
+                ...editInput.interval,
+                daysOfWeek: [...editInput.interval.daysOfWeek],
+              },
+            }
+          : {}),
       }
     : undefined;
   return (
@@ -1949,6 +3139,7 @@ export function CloudTracker({
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
             <Link className={styles.sidebarBrand} href="/home">
+              <BrandMark />
               <BrandName />
             </Link>
             {pinHash && (
@@ -1957,18 +3148,56 @@ export function CloudTracker({
                 className={styles.lockButton}
                 aria-label="Lock habits"
                 title="Lock habits"
-                onClick={() => setUnlockedPinHash(null)}
+                onClick={() => {
+                  setUnlockedHiddenHash(null);
+                  setUnlockedPinHash(null);
+                }}
               >
                 <IconLock size={18} stroke={1.75} aria-hidden="true" />
               </button>
             )}
+          </div>
+          <div className={styles.sidebarSearch}>
+            <UniversalSearch
+              data={data}
+              today={today}
+              onPick={(result) => {
+                selectSection(result.section);
+                if (result.section === "settings") {
+                  setSettingsCategory(categoryForSetting(result.id as Setting));
+                  setMobileSettingsDetail(true);
+                  setSearch("");
+                  return;
+                }
+                setSearch(result.label);
+                setSearchYear(result.year);
+                if (result.section === "habits") {
+                  setDayChoice("today");
+                  setHabitFolderFilter("all");
+                }
+                if (result.section === "quit") setQuitSearchKey((k) => k + 1);
+                if (result.section === "yearly")
+                  setYearlySearchKey((k) => k + 1);
+                requestAnimationFrame(() => {
+                  const field = document.querySelector<HTMLInputElement>(
+                    '[role="tabpanel"] input[type="search"]',
+                  );
+                  field?.focus();
+                  field?.select();
+                  field?.scrollIntoView({ block: "center" });
+                });
+              }}
+            />
           </div>
           <div
             className={styles.nav}
             role="tablist"
             aria-label="Tracker sections"
           >
-            {sections.map(({ id, label, Icon }, index) => (
+            {(data.preferences?.showYearlyTab === false
+              ? sections.filter((item) => item.id !== "yearly")
+              : sections
+            ).map(({ id, label, Icon }, index) => (
               <button
                 key={id}
                 role="tab"
@@ -1985,6 +3214,7 @@ export function CloudTracker({
             ))}
           </div>
           <div className={styles.sidebarFooter}>
+            <KeyboardShortcuts />
             <SocialLinks className={styles.sidebarLinks} />
           </div>
         </aside>
@@ -2016,7 +3246,7 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-habits"
                 aria-labelledby="tab-habits"
-                className={styles.stack}
+                className={`${styles.stack} page-fade`}
               >
                 <div className={styles.titleRow}>
                   <h1>Habits</h1>
@@ -2121,72 +3351,59 @@ export function CloudTracker({
                       Today
                     </button>
                   )}
-                </div>
-                <ConfirmDialog
-                  open={Boolean(editor)}
-                  wide
-                  title={
-                    editor && editor !== "new" ? "Edit habit" : "New habit"
-                  }
-                  onClose={closeEditor}
-                  actions={
-                    <>
-                      <button
-                        className={styles.button}
-                        type="button"
-                        onClick={closeEditor}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        className={styles.primary}
-                        type="submit"
-                        form="habit-editor-form"
-                        disabled={pending}
-                      >
-                        {editor && editor !== "new"
-                          ? "Save changes"
-                          : "Save habit"}
-                      </button>
-                    </>
-                  }
-                >
-                  {editor && (
-                    <HabitForm
-                      key={editor === "new" ? "new" : editor.id}
-                      formId="habit-editor-form"
-                      initial={initial}
-                      onCancel={closeEditor}
-                      onSave={(input, startsToday) =>
-                        run(() =>
-                          perform(
-                            editor === "new"
-                              ? { type: "add", input, expectedToday: today }
-                              : {
-                                  type: "edit",
-                                  habitId: editor.id,
-                                  input,
-                                  ...(startsToday ? { startsToday } : {}),
-                                  expectedToday: today,
-                                },
-                          ),
-                        )
-                      }
+                  <div className={styles.dateSearch}>
+                    <ListSearch
+                      items="habits"
+                      value={search}
+                      onChange={setSearch}
                     />
-                  )}
-                </ConfirmDialog>
-                <section className={styles.summary} aria-label="Daily summary">
+                  </div>
+                </div>
+                <section
+                  className={`${styles.summary}${view!.score === 100 ? ` ${styles.summaryComplete}` : ""}`}
+                  aria-label="Daily summary"
+                >
                   <div>
                     <p className={styles.eyebrow}>{formatDay(day)}</p>
-                    <output
-                      aria-label="Daily progress"
-                      aria-live="polite"
-                      className={styles.score}
-                    >
-                      {view!.score === null
-                        ? "—"
-                        : `${view!.score.toFixed(2)}%`}
-                    </output>
+                    <span className={styles.scoreWrap}>
+                      <output
+                        aria-label="Daily progress"
+                        aria-live="polite"
+                        className={`${styles.score}${popScore ? " pop" : ""}`}
+                      >
+                        {view!.score === null
+                          ? "—"
+                          : `${view!.score.toFixed(2)}%`}
+                      </output>
+                      {confettiKey > 0 && day === today && (
+                        <span
+                          key={confettiKey}
+                          className={styles.confettiBurst}
+                          aria-hidden="true"
+                          data-testid="score-confetti"
+                        >
+                          {CONFETTI_PIECES.map((piece, idx) => (
+                            <i
+                              key={idx}
+                              className={
+                                piece.round
+                                  ? `${styles.confettiPiece} ${styles.confettiDot}`
+                                  : styles.confettiPiece
+                              }
+                              style={
+                                {
+                                  "--dx": `${piece.dx}px`,
+                                  "--dy": `${piece.dy}px`,
+                                  "--rot": `${piece.rot}deg`,
+                                  "--delay": `${piece.delay}ms`,
+                                  "--piece-color": piece.color,
+                                } as React.CSSProperties
+                              }
+                            />
+                          ))}
+                        </span>
+                      )}
+                    </span>
                     <p>
                       {view!.total
                         ? `${view!.completed} of ${view!.total} habits complete.`
@@ -2248,7 +3465,7 @@ export function CloudTracker({
                       const orderedIds = sortedRows.map((row) => row.habit.id);
                       const folders = data.folders ?? [];
                       const validFolderIds = new Set(folders.map((f) => f.id));
-                      const visibleRows =
+                      const folderRows =
                         habitFolderFilter === "all"
                           ? sortedRows
                           : habitFolderFilter === "unfiled"
@@ -2260,310 +3477,77 @@ export function CloudTracker({
                             : sortedRows.filter(
                                 (r) => r.habit.folderId === habitFolderFilter,
                               );
-                      if (visibleRows.length === 0) {
+                      const matchedRows = folderRows.filter((row) =>
+                        row.habit.name.toLowerCase().includes(query),
+                      );
+                      const hiddenOffDayCount =
+                        query || showHiddenOffDays
+                          ? 0
+                          : matchedRows.filter(
+                              (row) =>
+                                row.settings.interval?.offDays === "hide" &&
+                                row.intervalStatus !== null &&
+                                !row.intervalStatus.due &&
+                                row.count === 0,
+                            ).length;
+                      const visibleRows =
+                        hiddenOffDayCount > 0
+                          ? matchedRows.filter(
+                              (row) =>
+                                !(
+                                  row.settings.interval?.offDays === "hide" &&
+                                  row.intervalStatus !== null &&
+                                  !row.intervalStatus.due &&
+                                  row.count === 0
+                                ),
+                            )
+                          : matchedRows;
+                      if (visibleRows.length === 0 && hiddenOffDayCount === 0) {
                         return (
                           <p className={styles.hint}>
-                            No habits in this folder.
+                            {query
+                              ? "No matching habits."
+                              : "No habits in this folder."}
                           </p>
                         );
                       }
-                      return visibleRows.map(
-                        (
-                          { habit, settings, entry, count, fraction },
-                          rowIndex,
-                        ) => {
-                          const tomorrow = settingsOn(
-                            habit,
-                            nextLocalDate(today),
-                          )!;
-                          const changing =
-                            tomorrow.target !== settings.target ||
-                            tomorrow.trackingType !== settings.trackingType ||
-                            tomorrow.unit !== settings.unit;
-                          return (
-                            <article
-                              key={habit.id}
-                              className={`${styles.habit} ${fraction === 1 ? styles.complete : ""}`}
-                              aria-label={habit.name}
-                            >
-                              <div className={styles.habitInfo}>
-                                <h2>
-                                  {habit.icon && (
-                                    <HabitIcon
-                                      value={habit.icon}
-                                      className={styles.habitIcon}
-                                    />
-                                  )}
-                                  {habit.name}
-                                </h2>
-                                {settings.trackingType === "counter" && (
-                                  <>
-                                    <p>
-                                      {`${count} / ${settings.target}${settings.unit ? ` ${settings.unit}` : ""}`}
-                                    </p>
-                                    <progress
-                                      max={settings.target}
-                                      value={count}
-                                      aria-label={`${habit.name} progress`}
-                                    />
-                                  </>
-                                )}
-                                {day === today && !tomorrow.active && (
-                                  <span className={styles.hint}>
-                                    Deletes tomorrow
-                                  </span>
-                                )}
-                                {day === today && changing && (
-                                  <span className={styles.hint}>
-                                    Tomorrow: {tomorrow.target}{" "}
-                                    {tomorrow.unit ||
-                                      (tomorrow.trackingType === "boolean"
-                                        ? "check-in"
-                                        : "steps")}
-                                  </span>
-                                )}
-                              </div>
-                              <div className={styles.habitActions}>
-                                {settings.trackingType === "boolean" ? (
-                                  <HabitCheck
-                                    key={`${habit.id}:${day}`}
-                                    name={habit.name}
-                                    checked={count === 1}
-                                    disabled={pending}
-                                    onChange={(checked) =>
-                                      run(() =>
-                                        perform({
-                                          type: "check",
-                                          habitId: habit.id,
-                                          date: day,
-                                          checked,
-                                          expectedVersion: entry?.version ?? 0,
-                                          expectedToday: today,
-                                        }),
-                                      )
-                                    }
-                                  />
-                                ) : (
-                                  <div className={styles.counter}>
-                                    <button
-                                      className={styles.iconButton}
-                                      aria-label={`Decrease ${habit.name}`}
-                                      disabled={pending || count === 0}
-                                      onClick={() => {
-                                        void run(() =>
-                                          perform({
-                                            type: "delta",
-                                            habitId: habit.id,
-                                            date: day,
-                                            delta: -1,
-                                            expectedToday: today,
-                                          }),
-                                        );
-                                      }}
-                                    >
-                                      <IconMinus size={19} aria-hidden="true" />
-                                    </button>
-                                    <span className={styles.count}>
-                                      {count}
-                                    </span>
-                                    <button
-                                      className={styles.iconButton}
-                                      aria-label={`Increase ${habit.name}`}
-                                      disabled={
-                                        pending || count === settings.target
-                                      }
-                                      onClick={() => {
-                                        void run(() =>
-                                          perform({
-                                            type: "delta",
-                                            habitId: habit.id,
-                                            date: day,
-                                            delta: 1,
-                                            expectedToday: today,
-                                          }),
-                                        );
-                                      }}
-                                    >
-                                      <IconPlus size={19} aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                )}
-                                <button
-                                  type="button"
-                                  className={`${styles.iconButton} ${styles.activityToggle}`}
-                                  aria-label={`Activity for ${habit.name}`}
-                                  aria-expanded={habitHistoryIds.has(habit.id)}
-                                  aria-controls={
-                                    habitHistoryIds.has(habit.id)
-                                      ? `habit-history-${habit.id}`
-                                      : undefined
-                                  }
-                                  title="Activity history"
-                                  onClick={() =>
-                                    setHabitHistoryIds((previous) => {
-                                      const next = new Set(previous);
-                                      if (next.has(habit.id))
-                                        next.delete(habit.id);
-                                      else next.add(habit.id);
-                                      return next;
-                                    })
-                                  }
-                                >
-                                  <IconChartBar
-                                    size={20}
-                                    stroke={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                                <HabitMenu
-                                  name={habit.name}
-                                  disabled={pending}
-                                  items={[
-                                    ...(habitFolderFilter === "all" &&
-                                    habitSort.by === "custom" &&
-                                    sortedRows.length > 1
-                                      ? [
-                                          {
-                                            label: "Move up",
-                                            icon: (
-                                              <IconArrowUp
-                                                size={18}
-                                                aria-hidden="true"
-                                              />
-                                            ),
-                                            disabled: rowIndex === 0,
-                                            onSelect: () =>
-                                              void run(() =>
-                                                perform({
-                                                  type: "reorder",
-                                                  target: "habits",
-                                                  ids: moveId(
-                                                    orderedIds,
-                                                    habit.id,
-                                                    "up",
-                                                  ),
-                                                  expectedToday: today,
-                                                }),
-                                              ),
-                                          },
-                                          {
-                                            label: "Move down",
-                                            icon: (
-                                              <IconArrowDown
-                                                size={18}
-                                                aria-hidden="true"
-                                              />
-                                            ),
-                                            disabled:
-                                              rowIndex ===
-                                              sortedRows.length - 1,
-                                            onSelect: () =>
-                                              void run(() =>
-                                                perform({
-                                                  type: "reorder",
-                                                  target: "habits",
-                                                  ids: moveId(
-                                                    orderedIds,
-                                                    habit.id,
-                                                    "down",
-                                                  ),
-                                                  expectedToday: today,
-                                                }),
-                                              ),
-                                          },
-                                        ]
-                                      : []),
-                                    {
-                                      label: "Edit",
-                                      icon: (
-                                        <IconPencil
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () => openEditor(habit),
-                                    },
-                                    {
-                                      label: "Move to folder…",
-                                      icon: (
-                                        <IconFolder
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () =>
-                                        setMovingHabitId(habit.id),
-                                    },
-                                    {
-                                      label: "Hidden Habits",
-                                      icon: (
-                                        <IconEyeOff
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      onSelect: () =>
-                                        void run(() =>
-                                          perform({
-                                            type: "habitHidden",
-                                            habitId: habit.id,
-                                            hidden: true,
-                                            expectedToday: today,
-                                          }),
-                                        ),
-                                    },
-                                    {
-                                      label: tomorrow.active
-                                        ? "Delete"
-                                        : "Cancel delete",
-                                      icon: tomorrow.active ? (
-                                        <IconTrash
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ) : (
-                                        <IconArrowBackUp
-                                          size={18}
-                                          aria-hidden="true"
-                                        />
-                                      ),
-                                      danger: tomorrow.active,
-                                      disabled: day !== today,
-                                      onSelect: () => {
-                                        if (!tomorrow.active)
-                                          void run(() =>
-                                            perform({
-                                              type: "active",
-                                              habitId: habit.id,
-                                              active: true,
-                                              expectedToday: today,
-                                            }),
-                                          );
-                                        else if (deleteTiming === "tomorrow")
-                                          remove(habit.id, false);
-                                        else setConfirmDelete(habit.id);
-                                      },
-                                    },
-                                  ]}
-                                />
-                              </div>
-                              {habitHistoryIds.has(habit.id) && (
-                                <HabitActivityChart
-                                  id={`habit-history-${habit.id}`}
-                                  habit={habit}
-                                  progress={data.progress}
-                                  today={today}
-                                  selectedDay={day}
-                                  onOpenDay={(date) =>
-                                    setDayChoice(
-                                      date === today ? "today" : date,
-                                    )
-                                  }
-                                />
-                              )}
-                            </article>
-                          );
-                        },
+                      return (
+                        <>
+                          {visibleRows.map((row, rowIndex) =>
+                            renderHabit(row, day, {
+                              rowIndex,
+                              orderedIds,
+                              habitSort,
+                              total: sortedRows.length,
+                            }),
+                          )}
+                          {(hiddenOffDayCount > 0 ||
+                            (showHiddenOffDays &&
+                              matchedRows.some(
+                                (r) =>
+                                  r.settings.interval?.offDays === "hide" &&
+                                  r.intervalStatus !== null &&
+                                  !r.intervalStatus.due &&
+                                  r.count === 0,
+                              ))) && (
+                            <div className={styles.offDaysToggleBar}>
+                              <span>
+                                {hiddenOffDayCount > 0
+                                  ? `${hiddenOffDayCount} off-day interval ${hiddenOffDayCount === 1 ? "habit" : "habits"} hidden`
+                                  : "Showing off-day interval habits"}
+                              </span>
+                              <button
+                                type="button"
+                                className={styles.button}
+                                onClick={() =>
+                                  setShowHiddenOffDays((open) => !open)
+                                }
+                              >
+                                {showHiddenOffDays ? "Hide off-days" : "Show"}
+                              </button>
+                            </div>
+                          )}
+                        </>
                       );
                     })()}
                   </div>
@@ -2598,6 +3582,8 @@ export function CloudTracker({
             )}
             {section === "quit" && (
               <QuitTab
+                key={quitSearchKey}
+                initialSearch={search}
                 data={data}
                 today={today}
                 clockOffset={serverClockOffset()}
@@ -2611,7 +3597,7 @@ export function CloudTracker({
                 role="tabpanel"
                 id="panel-progress"
                 aria-labelledby="tab-progress"
-                className={styles.stack}
+                className={`${styles.stack} page-fade`}
               >
                 <div>
                   <h1>Progress</h1>
@@ -2634,289 +3620,595 @@ export function CloudTracker({
                 />
               </section>
             )}
+            {section === "yearly" &&
+              data.preferences?.showYearlyTab !== false && (
+                <YearlyTab
+                  key={yearlySearchKey}
+                  initialYear={searchYear}
+                  initialSearch={search}
+                  data={data}
+                  today={today}
+                  pending={pending}
+                  perform={act}
+                  notify={(text) => notify({ text })}
+                />
+              )}
             {section === "settings" && (
               <section
                 role="tabpanel"
                 id="panel-settings"
                 aria-labelledby="tab-settings"
-                className={styles.stack}
+                className={`${settingsStyles.shell} page-fade`}
               >
-                <div>
-                  <h1>Settings</h1>
-                </div>
-                <div className={styles.settingsList}>
-                  <section className={styles.panel}>
-                    <h2>Your account</h2>
-                    <p>Signed in with Google as {email}.</p>
-                    <p>
-                      {cloud
-                        ? "Your habits sync to any device signed in with this Google account."
-                        : "Saved only in this browser. Keep a backup before switching devices."}
-                    </p>
-                    {since && (
-                      <TrackingSince since={since} timeZone={data.timeZone} />
-                    )}
-                  </section>
-                  <TimeZoneSettings
-                    key={data.timeZone}
-                    current={data.timeZone}
-                    pending={pending}
-                    onSave={(zone) =>
-                      run(() =>
-                        perform({
-                          type: "timezone",
-                          timeZone: zone.trim(),
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <AppearanceSetting />
-                  <DeleteTimingSetting
-                    key={deleteTiming}
-                    value={deleteTiming}
-                    pending={pending}
-                    onChange={(value) =>
-                      run(() =>
-                        perform({
-                          type: "preferences",
-                          deleteTiming: value,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <section className={styles.panel}>
-                    <div className={styles.choiceList}>
-                      <h2>Habits</h2>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={
-                            data.preferences?.moveCompletedToBottom ?? false
-                          }
-                          disabled={pending}
-                          onChange={(event) =>
-                            void run(() =>
-                              perform({
-                                type: "preferences",
-                                moveCompletedToBottom: event.target.checked,
-                                expectedToday: today,
-                              }),
-                            )
-                          }
-                        />
-                        <span>Move completed habits to the bottom</span>
-                      </label>
+                <div
+                  className={settingsStyles.layout}
+                  data-mobile-view={
+                    mobileSettingsDetail || query ? "detail" : "list"
+                  }
+                >
+                  <div className={settingsStyles.rail}>
+                    <h1 className={settingsStyles.railHeading}>Settings</h1>
+                    <div className={settingsStyles.searchSlot}>
+                      <ListSearch
+                        items="settings"
+                        value={search}
+                        onChange={setSearch}
+                      />
                     </div>
-                  </section>
-                  <section className={styles.panel}>
-                    <div className={styles.choiceList}>
-                      <h2>Quit</h2>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={data.preferences?.confirmQuitReset ?? true}
-                          disabled={pending}
-                          onChange={(event) =>
-                            void run(() =>
-                              perform({
-                                type: "preferences",
-                                confirmQuitReset: event.target.checked,
-                                expectedToday: today,
-                              }),
-                            )
-                          }
-                        />
-                        <span>Ask before resetting a quit streak</span>
-                      </label>
-                    </div>
-                  </section>
-                  <PinLockSetting
-                    pinHash={pinHash}
-                    pending={pending}
-                    onLock={() => setUnlockedPinHash(null)}
-                    onSetPin={async (hash) => {
-                      const done = await run(() =>
-                        perform({
-                          type: "preferences",
-                          pinHash: hash,
-                          expectedToday: today,
-                        }),
-                      );
-                      if (done) setUnlockedPinHash(hash);
-                      return done;
-                    }}
-                  />
-                  <HiddenHabitsSetting
-                    data={data}
-                    today={today}
-                    pinHash={pinHash}
-                    unlocked={isHiddenUnlocked}
-                    pending={pending}
-                    onUnlock={(hash) => setUnlockedHiddenHash(hash)}
-                    onLock={() => setUnlockedHiddenHash(null)}
-                    onUnhideHabit={(habitId) =>
-                      void run(() =>
-                        perform({
-                          type: "habitHidden",
-                          habitId,
-                          hidden: false,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                    onUnhideQuit={(quitId) =>
-                      void run(() =>
-                        perform({
-                          type: "quitHidden",
-                          quitId,
-                          hidden: false,
-                          expectedToday: today,
-                        }),
-                      )
-                    }
-                  />
-                  <ChangelogSetting />
-                  <section
-                    className={styles.panel}
-                    aria-labelledby="deleted-title"
-                  >
-                    <div className={styles.panelHead}>
-                      <h2 id="deleted-title">Deleted habits</h2>
-                      {deleted.length > 0 && (
-                        <button
-                          className={styles.dangerOutline}
-                          aria-haspopup="dialog"
-                          disabled={pending}
-                          onClick={() =>
-                            setPurgeTarget(deleted.map((habit) => habit.id))
-                          }
+                    <nav
+                      className={settingsStyles.nav}
+                      aria-label="Settings categories"
+                    >
+                      {SETTINGS_GROUPS.map((group) => (
+                        <div
+                          key={group.id}
+                          className={settingsStyles.groupWrap}
                         >
-                          Delete all forever…
-                        </button>
-                      )}
-                    </div>
-                    {deleted.length ? (
-                      deleted.map((habit) => {
-                        const next = settingsOn(habit, nextLocalDate(today))!;
-                        const restore = (startsToday: boolean) =>
-                          void run(() =>
-                            perform({
-                              type: "active",
-                              habitId: habit.id,
-                              active: true,
-                              ...(startsToday ? { startsToday } : {}),
-                              expectedToday: today,
-                            }),
-                          );
-                        return (
-                          <div key={habit.id} className={styles.archivedRow}>
-                            <div>
-                              <strong>
-                                {habit.icon && (
-                                  <HabitIcon
-                                    value={habit.icon}
-                                    className={styles.habitIcon}
-                                  />
-                                )}
-                                {habit.name}
-                              </strong>
-                              <p className={styles.hint}>
-                                {next.active
-                                  ? "Restores tomorrow"
-                                  : "Its history is kept."}
-                              </p>
-                            </div>
-                            <div className={styles.actions}>
-                              {next.active ? (
+                          {group.id !== "danger" && (
+                            <p className={settingsStyles.groupLabel}>
+                              {group.label}
+                            </p>
+                          )}
+                          <div className={settingsStyles.group}>
+                            {group.items.map((item) => {
+                              const active =
+                                !query && settingsCategory === item.id;
+                              return (
                                 <button
-                                  className={styles.button}
+                                  key={item.id}
+                                  type="button"
+                                  aria-current={active ? "page" : undefined}
+                                  className={`${settingsStyles.navButton} ${
+                                    item.danger
+                                      ? settingsStyles.navButtonDanger
+                                      : ""
+                                  }`}
+                                  onClick={() => {
+                                    setSearch("");
+                                    setSettingsCategory(item.id);
+                                    setMobileSettingsDetail(true);
+                                    window.scrollTo({
+                                      top: 0,
+                                      behavior: "auto",
+                                    });
+                                  }}
+                                >
+                                  <item.Icon
+                                    size={18}
+                                    stroke={1.75}
+                                    className={settingsStyles.navIcon}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={settingsStyles.navLabel}>
+                                    {item.label}
+                                  </span>
+                                  <IconChevronRight
+                                    size={16}
+                                    stroke={1.75}
+                                    className={settingsStyles.navChevron}
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </nav>
+                  </div>
+                  <div className={settingsStyles.detail}>
+                    <button
+                      type="button"
+                      className={settingsStyles.backButton}
+                      onClick={() => {
+                        setSearch("");
+                        setMobileSettingsDetail(false);
+                        window.scrollTo({ top: 0, behavior: "auto" });
+                      }}
+                    >
+                      <IconChevronLeft
+                        size={18}
+                        stroke={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Settings</span>
+                    </button>
+                    <header className={settingsStyles.detailHead}>
+                      <h2
+                        className={`${settingsStyles.detailTitle} ${
+                          !query && activeSettingsCategory.danger
+                            ? settingsStyles.detailTitleDanger
+                            : ""
+                        }`}
+                      >
+                        {query
+                          ? "Search results"
+                          : activeSettingsCategory.label}
+                      </h2>
+                      <p className={settingsStyles.detailSubtitle}>
+                        {query
+                          ? settings.length === 1
+                            ? "1 matching setting"
+                            : `${settings.length} matching settings`
+                          : activeSettingsCategory.description}
+                      </p>
+                    </header>
+                    {query && !settings.length ? (
+                      <p className={settingsStyles.emptySearch} role="status">
+                        No matching settings.
+                      </p>
+                    ) : (
+                      <div className={settingsStyles.sections}>
+                        {visibleSettings.includes("account") && (
+                          <section className={styles.panel}>
+                            <h2>Your account</h2>
+                            <p>Signed in with Google as {email}.</p>
+                            <p>
+                              {cloud
+                                ? "Your habits sync to any device signed in with this Google account."
+                                : "Saved only in this browser. Keep a backup before switching devices."}
+                            </p>
+                            {since && (
+                              <TrackingSince
+                                since={since}
+                                timeZone={data.timeZone}
+                              />
+                            )}
+                            <div className={styles.actions}>
+                              <LogOutButton
+                                pending={pending}
+                                className={styles.button}
+                              />
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("timezone") && (
+                          <TimeZoneSettings
+                            key={data.timeZone}
+                            current={data.timeZone}
+                            pending={pending}
+                            onSave={(zone) =>
+                              run(() =>
+                                perform({
+                                  type: "timezone",
+                                  timeZone: zone.trim(),
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("appearance") && (
+                          <AppearanceSetting showHeading={Boolean(query)} />
+                        )}
+                        {visibleSettings.includes("themes") && (
+                          <ThemePaletteSetting showHeading={Boolean(query)} />
+                        )}
+                        {visibleSettings.includes("habits") && (
+                          <section className={styles.panel}>
+                            <div className={styles.choiceList}>
+                              <h2>Behavior</h2>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.moveCompletedToBottom ??
+                                    false
+                                  }
                                   disabled={pending}
-                                  aria-label={`Cancel restore for ${habit.name}`}
-                                  onClick={() =>
+                                  onChange={(event) =>
                                     void run(() =>
                                       perform({
-                                        type: "active",
-                                        habitId: habit.id,
-                                        active: false,
+                                        type: "preferences",
+                                        moveCompletedToBottom:
+                                          event.target.checked,
                                         expectedToday: today,
                                       }),
                                     )
                                   }
-                                >
-                                  Cancel restore
-                                </button>
-                              ) : deleteTiming === "ask" ? (
-                                <>
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Restore ${habit.name} today`}
-                                    onClick={() => restore(true)}
-                                  >
-                                    Restore today
-                                  </button>
-                                  <button
-                                    className={styles.button}
-                                    disabled={pending}
-                                    aria-label={`Restore ${habit.name} tomorrow`}
-                                    onClick={() => restore(false)}
-                                  >
-                                    Restore tomorrow
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  className={styles.button}
+                                />
+                                <span>Move completed habits to the bottom</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("deletion") && (
+                          <DeleteTimingSetting
+                            key={deleteTiming}
+                            value={deleteTiming}
+                            pending={pending}
+                            onChange={(value) =>
+                              run(() =>
+                                perform({
+                                  type: "preferences",
+                                  deleteTiming: value,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("quit") && (
+                          <section
+                            className={styles.panel}
+                            aria-label={query ? undefined : "Quit"}
+                          >
+                            <div className={styles.choiceList}>
+                              {Boolean(query) && <h2>Quit</h2>}
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.confirmQuitReset ?? true
+                                  }
                                   disabled={pending}
-                                  aria-label={`Restore ${habit.name}`}
+                                  onChange={(event) =>
+                                    void run(() =>
+                                      perform({
+                                        type: "preferences",
+                                        confirmQuitReset: event.target.checked,
+                                        expectedToday: today,
+                                      }),
+                                    )
+                                  }
+                                />
+                                <span>Ask before resetting a quit streak</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("yearly") && (
+                          <section
+                            className={styles.panel}
+                            aria-label={query ? undefined : "Yearly"}
+                          >
+                            <div className={styles.choiceList}>
+                              {Boolean(query) && <h2>Yearly</h2>}
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    data.preferences?.showYearlyTab !== false
+                                  }
+                                  disabled={pending}
+                                  onChange={(event) => {
+                                    const checked = event.target.checked;
+                                    void run(() =>
+                                      perform({
+                                        type: "preferences",
+                                        showYearlyTab: checked,
+                                        expectedToday: today,
+                                      }),
+                                    );
+                                  }}
+                                />
+                                <span>Show Yearly tab in navigation</span>
+                              </label>
+                            </div>
+                          </section>
+                        )}
+                        {visibleSettings.includes("notifications") && (
+                          <NotificationsSetting
+                            showHeading={Boolean(query)}
+                            data={data}
+                            today={today}
+                            enabled={notificationsEnabled}
+                            pending={pending}
+                            onToggle={(enabled) =>
+                              run(() =>
+                                perform({
+                                  type: "preferences",
+                                  notificationsEnabled: enabled,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("shortcuts") && (
+                          <section
+                            className={styles.panel}
+                            aria-labelledby={
+                              query ? "shortcuts-setting-title" : undefined
+                            }
+                            aria-label={
+                              query ? undefined : "Keyboard shortcuts"
+                            }
+                          >
+                            {Boolean(query) && (
+                              <h2 id="shortcuts-setting-title">
+                                Keyboard shortcuts
+                              </h2>
+                            )}
+                            <KeyboardShortcutsList />
+                          </section>
+                        )}
+                        {visibleSettings.includes("appPin") && (
+                          <PinLockSetting
+                            pinHash={pinHash}
+                            pending={pending}
+                            onLock={() => {
+                              setUnlockedHiddenHash(null);
+                              setUnlockedPinHash(null);
+                            }}
+                            onSetPin={async (hash) => {
+                              const done = await run(() =>
+                                perform({
+                                  type: "preferences",
+                                  pinHash: hash,
+                                  expectedToday: today,
+                                }),
+                              );
+                              if (done) setUnlockedPinHash(hash);
+                              return done;
+                            }}
+                          />
+                        )}
+                        {visibleSettings.includes("hiddenPin") && (
+                          <PinLockSetting
+                            hidden
+                            pinHash={hiddenPin}
+                            pending={pending}
+                            onLock={() => setUnlockedHiddenHash(null)}
+                            onSetPin={async (hash) => {
+                              const done = await act({
+                                type: "preferences",
+                                hiddenPasswordHash: hash,
+                                expectedToday: today,
+                              });
+                              if (done) setUnlockedHiddenHash(null);
+                              return done;
+                            }}
+                          />
+                        )}
+                        {visibleSettings.includes("hidden") && (
+                          <HiddenHabitsSetting
+                            renderHabit={(row, targetDay, unhide, onOpenDay) =>
+                              renderHabit(
+                                row,
+                                targetDay,
+                                undefined,
+                                unhide,
+                                onOpenDay,
+                              )
+                            }
+                            key={hiddenPin ?? "none"}
+                            data={data}
+                            today={today}
+                            pinHash={hiddenPin}
+                            unlocked={isHiddenUnlocked}
+                            pending={pending}
+                            perform={act}
+                            notify={notify}
+                            onUnlock={(hash) => setUnlockedHiddenHash(hash)}
+                            onLock={() => setUnlockedHiddenHash(null)}
+                            onUnhideHabit={(habitId) =>
+                              void run(() =>
+                                perform({
+                                  type: "habitHidden",
+                                  habitId,
+                                  hidden: false,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                            onUnhideQuit={(quitId) =>
+                              void run(() =>
+                                perform({
+                                  type: "quitHidden",
+                                  quitId,
+                                  hidden: false,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("changelog") && (
+                          <ChangelogSetting
+                            showHeading={Boolean(query)}
+                            showWhatsNew={
+                              data.preferences?.showWhatsNew ?? true
+                            }
+                            disabled={pending}
+                            onToggleWhatsNew={(showWhatsNew) =>
+                              void run(() =>
+                                perform({
+                                  type: "preferences",
+                                  showWhatsNew,
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("deleted") && (
+                          <section
+                            className={styles.panel}
+                            aria-labelledby="deleted-title"
+                          >
+                            <div className={styles.panelHead}>
+                              <h2 id="deleted-title">Deleted habits</h2>
+                              {deleted.length > 0 && (
+                                <button
+                                  className={styles.dangerOutline}
+                                  aria-haspopup="dialog"
+                                  disabled={pending}
                                   onClick={() =>
-                                    restore(deleteTiming === "now")
+                                    setPurgeTarget(
+                                      deleted.map((habit) => habit.id),
+                                    )
                                   }
                                 >
-                                  Restore
+                                  Delete all forever…
                                 </button>
                               )}
-                              <button
-                                className={styles.dangerOutline}
-                                aria-haspopup="dialog"
-                                disabled={pending}
-                                aria-label={`Delete ${habit.name} forever`}
-                                onClick={() => setPurgeTarget([habit.id])}
-                              >
-                                Delete forever…
-                              </button>
                             </div>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className={styles.hint}>No deleted habits.</p>
+                            {deleted.length ? (
+                              deleted.map((habit) => {
+                                const next = settingsOn(
+                                  habit,
+                                  nextLocalDate(today),
+                                )!;
+                                const restore = (startsToday: boolean) =>
+                                  void run(() =>
+                                    perform({
+                                      type: "active",
+                                      habitId: habit.id,
+                                      active: true,
+                                      ...(startsToday ? { startsToday } : {}),
+                                      expectedToday: today,
+                                    }),
+                                  );
+                                return (
+                                  <div
+                                    key={habit.id}
+                                    className={styles.archivedRow}
+                                  >
+                                    <div>
+                                      <strong>
+                                        {habit.icon && (
+                                          <HabitIcon
+                                            value={habit.icon}
+                                            className={styles.habitIcon}
+                                          />
+                                        )}
+                                        {habit.name}
+                                      </strong>
+                                      <p className={styles.hint}>
+                                        {next.active
+                                          ? "Restores tomorrow"
+                                          : `Permanently deletes on ${deletionExpiry(settingsOn(habit, today)!.from)}.`}
+                                      </p>
+                                    </div>
+                                    <div className={styles.actions}>
+                                      {next.active ? (
+                                        <button
+                                          className={styles.button}
+                                          disabled={pending}
+                                          aria-label={`Cancel restore for ${habit.name}`}
+                                          onClick={() =>
+                                            void run(() =>
+                                              perform({
+                                                type: "active",
+                                                habitId: habit.id,
+                                                active: false,
+                                                expectedToday: today,
+                                              }),
+                                            )
+                                          }
+                                        >
+                                          Cancel restore
+                                        </button>
+                                      ) : deleteTiming === "ask" ? (
+                                        <>
+                                          <button
+                                            className={styles.button}
+                                            disabled={pending}
+                                            aria-label={`Restore ${habit.name} today`}
+                                            onClick={() => restore(true)}
+                                          >
+                                            Restore today
+                                          </button>
+                                          <button
+                                            className={styles.button}
+                                            disabled={pending}
+                                            aria-label={`Restore ${habit.name} tomorrow`}
+                                            onClick={() => restore(false)}
+                                          >
+                                            Restore tomorrow
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <button
+                                          className={styles.button}
+                                          disabled={pending}
+                                          aria-label={`Restore ${habit.name}`}
+                                          onClick={() =>
+                                            restore(deleteTiming === "now")
+                                          }
+                                        >
+                                          Restore
+                                        </button>
+                                      )}
+                                      <button
+                                        className={styles.dangerOutline}
+                                        aria-haspopup="dialog"
+                                        disabled={pending}
+                                        aria-label={`Delete ${habit.name} forever`}
+                                        onClick={() =>
+                                          setPurgeTarget([habit.id])
+                                        }
+                                      >
+                                        Delete forever…
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <p className={styles.hint}>No deleted habits.</p>
+                            )}
+                          </section>
+                        )}
+                        {visibleSettings.includes("deletedQuits") && (
+                          <DeletedQuits
+                            data={data}
+                            today={today}
+                            pending={pending}
+                            perform={act}
+                            notify={notify}
+                          />
+                        )}
+                        {visibleSettings.includes("backups") && (
+                          <Backups
+                            showHeading={Boolean(query)}
+                            cloud={cloud}
+                            data={data}
+                            pending={pending}
+                            onReplace={(value) =>
+                              run(() => replaceWithBackup(value))
+                            }
+                          />
+                        )}
+                        {visibleSettings.includes("danger") && (
+                          <DangerZone
+                            showHeading={Boolean(query)}
+                            habitCount={data.habits.length}
+                            pending={pending}
+                            onDeleteAll={() =>
+                              run(() =>
+                                perform({
+                                  type: "clearAll",
+                                  expectedToday: today,
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                      </div>
                     )}
-                  </section>
-                  <DeletedQuits
-                    data={data}
-                    today={today}
-                    pending={pending}
-                    perform={act}
-                    notify={notify}
-                  />
-                  <Backups
-                    cloud={cloud}
-                    data={data}
-                    pending={pending}
-                    onReplace={(value) => run(() => replaceWithBackup(value))}
-                  />
-                  <DangerZone
-                    habitCount={data.habits.length}
-                    pending={pending}
-                    onDeleteAll={() =>
-                      run(() =>
-                        perform({ type: "clearAll", expectedToday: today }),
-                      )
-                    }
-                  />
+                  </div>
                 </div>
               </section>
             )}
@@ -2967,11 +4259,62 @@ export function CloudTracker({
           >
             <p>
               {count > 0 && "Deleting now discards today’s progress for it. "}
-              Earlier days are kept, and you can restore it in Settings.
+              Restore it in Settings within 30 days before its history is
+              permanently deleted.
             </p>
           </ConfirmDialog>
         );
       })()}
+      <ConfirmDialog
+        open={Boolean(editor)}
+        wide
+        title={editor && editor !== "new" ? "Edit habit" : "New habit"}
+        onClose={closeEditor}
+        actions={
+          <>
+            <button
+              className={styles.button}
+              type="button"
+              onClick={closeEditor}
+            >
+              Cancel
+            </button>
+            <button
+              className={styles.primary}
+              type="submit"
+              form="habit-editor-form"
+              disabled={pending}
+            >
+              {editor && editor !== "new" ? "Save changes" : "Save habit"}
+            </button>
+          </>
+        }
+      >
+        {editor && (
+          <HabitForm
+            key={editor === "new" ? "new" : editor.id}
+            formId="habit-editor-form"
+            today={today}
+            initial={initial}
+            onCancel={closeEditor}
+            onSave={(input, startsToday) =>
+              run(() =>
+                perform(
+                  editor === "new"
+                    ? { type: "add", input, expectedToday: today }
+                    : {
+                        type: "edit",
+                        habitId: editor.id,
+                        input,
+                        ...(startsToday ? { startsToday } : {}),
+                        expectedToday: today,
+                      },
+                ),
+              )
+            }
+          />
+        )}
+      </ConfirmDialog>
       <ManageFoldersDialog
         open={manageFoldersOpen}
         folders={data.folders ?? []}
@@ -3110,6 +4453,68 @@ export function CloudTracker({
           </div>
         )}
       </div>
+      <WhatsNewPopup
+        enabled={data.preferences?.showWhatsNew ?? true}
+        onDisable={() =>
+          run(() =>
+            perform({
+              type: "preferences",
+              showWhatsNew: false,
+              expectedToday: today,
+            }),
+          )
+        }
+      />
+      {(() => {
+        if (!activeTimer) return null;
+        const timerHabit = data.habits.find(
+          (item) => item.id === activeTimer.habitId,
+        );
+        const timerSettings =
+          timerHabit && settingsOn(timerHabit, activeTimer.date);
+        if (
+          !timerHabit ||
+          !timerSettings?.active ||
+          timerSettings.trackingType !== "timer" ||
+          !timerSettings.timer
+        ) {
+          return null;
+        }
+        const existingEntry = data.progress.find(
+          (row) =>
+            row.habitId === timerHabit.id && row.date === activeTimer.date,
+        );
+        return (
+          <FocusTimer
+            key={`${timerHabit.id}:${activeTimer.date}`}
+            habitId={timerHabit.id}
+            habitName={timerHabit.name}
+            date={activeTimer.date}
+            timeZone={data.timeZone}
+            targetSeconds={timerSettings.target}
+            initialSeconds={existingEntry?.count ?? 0}
+            config={timerSettings.timer}
+            onSaveAndClose={async (elapsedSeconds) => {
+              const previousScore =
+                activeTimer.date === today ? dayView(data, today).score : null;
+              const ok = await run(() =>
+                perform({
+                  type: "setSeconds",
+                  habitId: timerHabit.id,
+                  date: activeTimer.date,
+                  seconds: Math.min(timerSettings.target, elapsedSeconds),
+                  expectedToday: today,
+                }),
+              );
+              setActiveTimer(null);
+              if (ok) {
+                triggerScorePop();
+                maybeCelebrateToday(activeTimer.date, previousScore);
+              }
+            }}
+          />
+        );
+      })()}
     </>
   );
 }

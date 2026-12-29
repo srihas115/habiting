@@ -20,6 +20,8 @@ Follow [the original specification](docs/product/specification.md) and [product 
 
 ## Read the relevant design documents
 
+For UI spacing changes, consult the [spacing checklist and audit prompt](docs/product/spacing-guide.md). Use the existing tokens in [DESIGN.md](DESIGN.md).
+
 - [Historical foundation plan](docs/archive/phase-0-plan.md): proposed stack, first deliverable, policies requiring review.
 - [Architecture](docs/engineering/architecture.md): versioned tables/RLS, dated configuration, proposed mutation protocol and identity mapping. [Database guide](docs/operations/database.md): local tests and operator-only staging application.
 - [Authentication](docs/engineering/authentication.md): evidence, caveats and live proof checklist; provider selection is provisional.
@@ -27,6 +29,30 @@ Follow [the original specification](docs/product/specification.md) and [product 
 - [Testing](docs/engineering/testing.md), [security](docs/engineering/security.md), [development and costs](docs/operations/development.md).
 - [Design system](DESIGN.md): Canonical design tokens, typography, spacing, layout, accessibility (WCAG 2.2 AA), and component rules. All UI changes must follow `DESIGN.md`.
 - [Design guide](docs/product/design.md): Historical design direction notes; superseded by [DESIGN.md](DESIGN.md) for implementation rules.
+
+## UI/UX Rules (Design Playbook)
+
+Apply these rules on every screen built or changed:
+
+1. Every tap target is at least `44px` (`44pt`).
+2. Body text and form inputs are at least `16px`.
+3. Proximity: label sits close over its own field, fields have more space between them, and groups more again.
+4. Actions taking longer than `400ms` show progress right away.
+5. Break lists or menus over about seven items into logical groups.
+6. Text contrast is at least `4.5:1` against its background.
+7. Group related settings together in one calm container.
+8. Place the most important items first or last (serial position).
+9. Carry complexity in the app with smart defaults and minimal busywork.
+10. Multi-step or progress flows show how close the user is to done.
+11. Show, don't explain: let affordances speak without noisy helper walls.
+12. Reserve muted gray for dates and metadata; keep primary values and instructions high-contrast.
+13. Keep the main feature one tap from home; never bury it in menus.
+14. Buttons react within `100ms` (press scale or loading state) on tap.
+15. Keep the primary button the same color, shape, and style on every screen.
+16. Ask for permissions or accounts in context when needed, never prematurely.
+17. Write specific inline errors under the field, never generic "invalid input" messages.
+18. Offer Undo for a few seconds after reversible deletes/resets where supported.
+19. Make buttons look like buttons, not tiny plain text links; use bottom sheets on small phones instead of centered modals, skeleton layouts instead of blank spinners, concentric corner radii (`inner = outer - padding`), and zero decorative eyebrow kickers or emojis as icons.
 
 ## Engineering direction
 
@@ -38,7 +64,7 @@ The supplied Three.js skills and hackathon-tools links are reference material, n
 
 ## Non-negotiable domain rules
 
-1. Daily score is `100 * mean(clamp(count / target, 0, 1))` over eligible habits. Every increment earns proportional credit. Keep precision internally; round only for display. Empty eligibility means no score, not 100% or a failure.
+1. Daily score is `100 * mean(clamp(count / target, 0, 1))` over eligible habits. Every increment earns proportional credit. Keep precision internally; round only for display. Empty eligibility means no score, not 100% or a failure. On 2026-12-26 the owner decided a habit only starts counting toward daily scores, calendar rings, activity charts, and the tracking birthday on its first local date with `count > 0` (unchecking/decrementing the only logged day back to `0` un-starts it again; unstarted habits stay visible in the Habits list with a muted hint).
 2. Counters stay between zero and a positive integer target. Boolean target is 1. Decrement/uncheck supports corrections even after completion. Completed habit count is separate from the fractional score.
 3. Regression fixture: `[2/3, 9/10, 1, 0]` gives 64.166666…%; reading one more page gives 66.666666…%, a 2.5-point change.
 4. UTC event times and immutable local calendar dates have different purposes. Use the user's confirmed IANA zone. Switch day records at midnight; do not delete or overwrite yesterday. Never use elapsed 24-hour division as local-day arithmetic.

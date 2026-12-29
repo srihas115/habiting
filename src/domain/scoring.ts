@@ -1,7 +1,10 @@
 /** Immutable input for one eligible habit/day; historical callers supply that day's target. */
 export type HabitProgress =
   | { type: "boolean"; count: number; target: 1 }
-  | { type: "counter"; count: number; target: number };
+  | { type: "counter"; count: number; target: number }
+  | { type: "checklist"; count: number; target: number }
+  | { type: "timer"; count: number; target: number }
+  | { type: "interval"; count: number; target: number };
 
 export function progressFraction(progress: HabitProgress): number {
   if (!Number.isSafeInteger(progress.target) || progress.target <= 0) {
@@ -10,7 +13,13 @@ export function progressFraction(progress: HabitProgress): number {
   if (!Number.isSafeInteger(progress.count)) {
     throw new RangeError("Progress must be a safe integer");
   }
-  if (progress.type !== "boolean" && progress.type !== "counter") {
+  if (
+    progress.type !== "boolean" &&
+    progress.type !== "counter" &&
+    progress.type !== "checklist" &&
+    progress.type !== "timer" &&
+    progress.type !== "interval"
+  ) {
     throw new TypeError("Unknown tracking type");
   }
   if (progress.type === "boolean" && progress.target !== 1) {

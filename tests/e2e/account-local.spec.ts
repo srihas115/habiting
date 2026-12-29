@@ -53,6 +53,10 @@ test("dev works without a database and locks browser history to the same Google 
   ).toBeChecked();
   expect(writes).toEqual([]);
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Danger zone", exact: true })
+    .click();
   await page.getByRole("button", { name: "Log out…", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Log out of habiting?" })
@@ -140,6 +144,10 @@ test("account-local backups require explicit browser-only replacement", async ({
     })
     .check();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Backup & restore", exact: true })
+    .click();
   const saved = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download backup", exact: true })
@@ -152,6 +160,10 @@ test("account-local backups require explicit browser-only replacement", async ({
     })
     .uncheck();
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Backup & restore", exact: true })
+    .click();
   await page
     .getByLabel("Restore a habiting backup", { exact: false })
     .setInputFiles(file!);

@@ -48,6 +48,24 @@ afterAll(async () => {
   await admin.end();
 });
 describe("real PostgreSQL cloud tracker", () => {
+  it("persists expiration once across concurrent reads", async () => {
+    const { owner, doc } = await tracker();
+    const settings = doc.data!.habits[0].settings[0];
+    settings.active = false;
+    settings.from = "2020-01-01";
+    await admin.query(
+      "UPDATE habiting_sync.accounts SET state=$1::jsonb WHERE id=$2",
+      [JSON.stringify(doc.data), doc.accountId],
+    );
+    const results = await Promise.all([
+      repository.read(owner),
+      repository.read(owner),
+    ]);
+    for (const result of results) {
+      expect(result.data?.habits).toEqual([]);
+      expect(result.revision).toBe(doc.revision + 1);
+    }
+  });
   it("keeps Google subjects separate even when email would be the same", async () => {
     const a = await tracker();
     const b = identity();
