@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Increased mobile tracker header top spacing (`padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-12))`) so the `habiting` logo and wordmark clear the iOS Dynamic Island and status-bar edge blur cleanly.
+
 - Added optional custom iOS dock arrow logos (`1024×1024` PNG and SVG variants for iOS dark green, bright green, and light-mode solid green) under `public/icons/ios-dock/` without changing the default app icon.
 
 - Removed the duplicate **Shortcuts** button from the desktop sidebar footer (keyboard shortcuts remain in **Settings → Keyboard shortcuts** and still open via `Ctrl+/` / `⌘/`).
