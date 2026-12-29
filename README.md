@@ -32,8 +32,6 @@ The installed web app opens directly to Habits in its own window. Keep an intern
 
 ## Privacy and data
 
-Cloud deployments can enable [server-side tracker encryption](docs/operations/cloud-sync-setup.md#tracker-encryption-rollout). It requires separate setup. The application server can still read tracker data.
-
 Set separate optional PINs for the web app and hidden items. Export a JSON backup from Settings or restore deleted habits and quits within 30 days. Expired items and their history are permanently removed the next time the tracker is accessed.
 
 ## Run the web app locally

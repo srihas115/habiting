@@ -4,9 +4,9 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
-- Added the themed Home Screen arrow beside the tracker wordmark and extra clearance below the mobile status bar.
+- Reverted the opt-in server-side tracker encryption implementation (`af6532c`) and parked it on branch `feat/tracker-encryption` for later rollout (**ENH-25**); no hosted env vars or database rows were changed.
 
-Added optional server-side encryption and a migration tool for cloud tracker documents. Hosted activation is pending.
+- Added the themed Home Screen arrow beside the tracker wordmark and extra clearance below the mobile status bar.
 
 - Enabled standalone web app installation in Android Chrome. All themes share one app identity and launch into Habits.
 
