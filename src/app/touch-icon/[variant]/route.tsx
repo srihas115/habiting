@@ -15,13 +15,20 @@ const themes = COLOR_PALETTES.flatMap(({ id }) => {
 
 const androidSizes = [192, 512];
 const variants = themes.flatMap((theme) => [
-  { ...theme, variant: theme.key + ".png", width: 180 },
+  { ...theme, variant: theme.key + ".png", width: 180, rounded: false },
+  { ...theme, variant: theme.key + "-favicon.png", width: 192, rounded: true },
   ...androidSizes.map((width) => ({
     ...theme,
     variant: `${theme.key}-${width}.png`,
     width,
+    rounded: false,
   })),
-  { ...theme, variant: theme.key + ".webmanifest", width: null },
+  {
+    ...theme,
+    variant: theme.key + ".webmanifest",
+    width: null,
+    rounded: false,
+  },
 ]);
 
 export const dynamicParams = false;
@@ -61,7 +68,11 @@ export async function GET(
   }
   const size = { width: colors.width, height: colors.width };
   const source = await readFile(
-    join(process.cwd(), "public", "home-screen-icon.svg"),
+    join(
+      process.cwd(),
+      "public",
+      colors.rounded ? "icon.svg" : "home-screen-icon.svg",
+    ),
     "utf8",
   );
   const svg = Buffer.from(
