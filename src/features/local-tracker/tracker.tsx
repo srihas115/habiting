@@ -3356,6 +3356,7 @@ export function CloudTracker({
                       items="habits"
                       value={search}
                       onChange={setSearch}
+                      autoSize
                     />
                   </div>
                 </div>

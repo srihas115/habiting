@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Made the desktop **Search habits** and **Search quits** bars compact by default (`280px`) and auto-expand smoothly when the typed query exceeds that width (capped to the remaining row width; stay full-width on narrow mobile screens).
+
 - Updated browser tab favicons (`/touch-icon/[palette]-[mode]-favicon.png`) to use the rounded `public/icon.svg` shape with transparent corners while keeping iOS `apple-touch-icon` and Android manifest icons full-bleed.
 
 - Tuned mobile tracker header top spacing to `padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-8))` (between the previous `var(--space-3)` and `var(--space-12)`) so the `habiting` logo and wordmark clear the iOS Dynamic Island and status-bar edge blur without excessive top gap.

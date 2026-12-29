@@ -194,6 +194,41 @@ for (const vp of viewports) {
       overlaps(dateBox, searchBox),
       `${vp.name}: date input overlaps Search habits`,
     ).toBe(false);
+    if (vp.width >= 1024) {
+      const searchInput = page.getByRole("searchbox", {
+        name: "Search habits",
+      });
+      expect(
+        Math.abs(searchBox.width - 280),
+        `${vp.name}: Search habits starts compact at 280px`,
+      ).toBeLessThanOrEqual(2);
+      await searchInput.fill("Read");
+      expect(
+        Math.abs((await searchInput.boundingBox())!.width - 280),
+        `${vp.name}: short query keeps compact width`,
+      ).toBeLessThanOrEqual(2);
+      await searchInput.fill(
+        "Read pages and review notes every morning before work",
+      );
+      const expandedBox = (await searchInput.boundingBox())!;
+      expect(
+        expandedBox.width,
+        `${vp.name}: long query expands Search habits`,
+      ).toBeGreaterThan(340);
+      expect(
+        Math.abs(expandedBox.y - dateBox.y),
+        `${vp.name}: expanded Search habits stays inline`,
+      ).toBeLessThanOrEqual(2);
+      expect(
+        expandedBox.x + expandedBox.width,
+        `${vp.name}: expanded Search habits stays inside viewport`,
+      ).toBeLessThanOrEqual(vp.width + 1);
+      await searchInput.fill("");
+      expect(
+        Math.abs((await searchInput.boundingBox())!.width - 280),
+        `${vp.name}: clearing query returns to compact width`,
+      ).toBeLessThanOrEqual(2);
+    }
     if (vp.width > 600) {
       expect(
         Math.abs(searchBox.y - dateBox.y),
@@ -269,11 +304,40 @@ for (const vp of viewports) {
       vp,
       `${vp.name} New quit`,
     );
-    await expectInViewport(
+    const quitSearchBox = await expectInViewport(
       page.getByRole("searchbox", { name: "Search quits" }),
       vp,
       `${vp.name} Search quits`,
     );
+    if (vp.width >= 1024) {
+      const quitSearch = page.getByRole("searchbox", { name: "Search quits" });
+      expect(
+        Math.abs(quitSearchBox.width - 280),
+        `${vp.name}: Search quits starts compact at 280px`,
+      ).toBeLessThanOrEqual(2);
+      await quitSearch.fill("Sugar");
+      expect(
+        Math.abs((await quitSearch.boundingBox())!.width - 280),
+        `${vp.name}: short quit query keeps compact width`,
+      ).toBeLessThanOrEqual(2);
+      await quitSearch.fill(
+        "Late night scrolling on social media apps before going to sleep",
+      );
+      const expandedQuitBox = (await quitSearch.boundingBox())!;
+      expect(
+        expandedQuitBox.width,
+        `${vp.name}: long quit query expands Search quits`,
+      ).toBeGreaterThan(340);
+      expect(
+        expandedQuitBox.x + expandedQuitBox.width,
+        `${vp.name}: expanded Search quits stays inside viewport`,
+      ).toBeLessThanOrEqual(vp.width + 1);
+      await quitSearch.fill("");
+      expect(
+        Math.abs((await quitSearch.boundingBox())!.width - 280),
+        `${vp.name}: clearing quit query returns to compact width`,
+      ).toBeLessThanOrEqual(2);
+    }
     if (vp.height >= 720) {
       const quitBox = await page
         .getByRole("article", { name: "Sugar" })
