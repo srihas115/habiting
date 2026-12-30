@@ -255,6 +255,7 @@ test("switches between List and Gallery view and persists selection", async ({
   await expect(
     sodaCard.getByText(/completed out of|milestone reached/i),
   ).toBeAttached();
+  await expect(sodaCard.getByRole("timer")).toBeVisible();
   await expect(
     sodaCard.getByRole("button", { name: "Start again…" }),
   ).toBeVisible();
@@ -262,8 +263,25 @@ test("switches between List and Gallery view and persists selection", async ({
   await expect(
     sodaCard.getByRole("button", { name: "Stats for Soda" }),
   ).toHaveCount(0);
+  // Open Stats via the three-dots menu in Gallery view.
+  await sodaCard
+    .getByRole("button", { name: "More actions for Soda", exact: true })
+    .click();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-menu.png`,
+    });
+  }
+  await page
+    .getByRole("menu", { name: "Actions for Soda" })
+    .getByRole("menuitem", { name: "Stats", exact: true })
+    .click();
   await expect(
-    sodaCard.getByRole("button", { name: "More options for Soda" }),
+    page.getByRole("dialog", { name: "Stats for Soda" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "Stats for Soda" }),
   ).toHaveCount(0);
 
   // Check zero horizontal overflow at both desktop and 320px narrow phone.

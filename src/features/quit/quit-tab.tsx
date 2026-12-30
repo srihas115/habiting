@@ -970,25 +970,13 @@ type QuitActions = {
   canMoveDown?: boolean;
   perform: Perform;
 };
-function QuitGalleryCard({
-  quit,
-  today,
-  clockOffset,
-  pending,
-  indicator = "ring",
-  confirmRestart,
-  onStartAgain,
-}: {
-  quit: Quit;
-  today: string;
-  clockOffset: number;
-  pending: boolean;
-  indicator?: QuitIndicator;
-  confirmRestart: boolean;
-  onStartAgain: () => void;
-}) {
+function QuitGalleryCard(props: CardProps & QuitActions) {
+  const { quit, today, clockOffset, pending, indicator = "ring" } = props;
+  const actions = props;
   const cardRef = useRef<HTMLElement>(null);
+  const [showStats, setShowStats] = useState(false);
   const days = currentDays(quit, today);
+  const best = bestDays(quit, today);
   const milestones = milestoneHoursFor(quit);
   const since = quit.mode === "automatic" ? runStart(quit).at : undefined;
   const { nextHours, fraction, percent } = useMilestoneProgress({
@@ -997,6 +985,8 @@ function QuitGalleryCard({
     offset: clockOffset,
     milestones,
   });
+  const earned = earnedMilestones(best).length;
+  const totals = quitTotals(quit, today);
   return (
     <article
       ref={cardRef}
@@ -1007,12 +997,81 @@ function QuitGalleryCard({
       {indicator === "border" && (
         <CardBorderProgress targetRef={cardRef} fraction={fraction} />
       )}
-      <h2 className={styles.galleryTitle}>
-        {quit.icon && (
-          <HabitIcon value={quit.icon} className={base.habitIcon} />
-        )}
-        <span>{quit.name}</span>
-      </h2>
+      <div className={styles.galleryHead}>
+        <h2 className={styles.galleryTitle}>
+          {quit.icon && <HabitIcon value={quit.icon} size={18} />}
+          <span>{quit.name}</span>
+        </h2>
+        <div className={styles.galleryMenuWrap}>
+          <HabitMenu
+            name={quit.name}
+            disabled={pending}
+            items={[
+              {
+                label: "Stats",
+                icon: <IconChartBar size={18} aria-hidden="true" />,
+                onSelect: () => setShowStats(true),
+              },
+              ...(actions.onMove
+                ? [
+                    {
+                      label: "Move up",
+                      icon: <IconArrowUp size={18} aria-hidden="true" />,
+                      disabled: !actions.canMoveUp,
+                      onSelect: () => actions.onMove?.("up"),
+                    },
+                    {
+                      label: "Move down",
+                      icon: <IconArrowDown size={18} aria-hidden="true" />,
+                      disabled: !actions.canMoveDown,
+                      onSelect: () => actions.onMove?.("down"),
+                    },
+                  ]
+                : []),
+              {
+                label: "Edit",
+                icon: <IconPencil size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  actions.onEdit(
+                    cardRef.current?.querySelector<HTMLButtonElement>(
+                      'button[aria-haspopup="menu"]',
+                    ) ?? null,
+                  ),
+              },
+              {
+                label: "Edit history…",
+                icon: <IconHistory size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  actions.onHistory(
+                    cardRef.current?.querySelector<HTMLButtonElement>(
+                      'button[aria-haspopup="menu"]',
+                    ) ?? null,
+                  ),
+              },
+              {
+                label: "Move to folder…",
+                icon: <IconFolder size={18} aria-hidden="true" />,
+                onSelect: actions.onMoveToFolder,
+              },
+              ...(actions.onHide
+                ? [
+                    {
+                      label: "Hidden Habits",
+                      icon: <IconEyeOff size={18} aria-hidden="true" />,
+                      onSelect: actions.onHide,
+                    },
+                  ]
+                : []),
+              {
+                label: "Delete",
+                icon: <IconTrash size={18} aria-hidden="true" />,
+                danger: true,
+                onSelect: actions.onDelete,
+              },
+            ]}
+          />
+        </div>
+      </div>
       {indicator === "ring" ? (
         <MilestoneRing
           days={days}
@@ -1023,16 +1082,69 @@ function QuitGalleryCard({
       ) : (
         <MilestoneReadout nextHours={nextHours} percent={percent} gallery />
       )}
-      <button
-        type="button"
-        className={`${base.button} ${styles.galleryAction}`}
-        aria-haspopup={confirmRestart ? "dialog" : undefined}
-        disabled={pending}
-        onClick={onStartAgain}
+      <div className={styles.galleryFooter}>
+        {quit.mode === "automatic" ? (
+          <LiveTimer since={runStart(quit).at} offset={clockOffset} />
+        ) : (
+          <p className={styles.galleryElapsed}>
+            {days} {days === 1 ? "day" : "days"}
+          </p>
+        )}
+        <button
+          type="button"
+          className={`${base.button} ${styles.galleryAction}`}
+          aria-haspopup={actions.confirmRestart ? "dialog" : undefined}
+          disabled={pending}
+          onClick={actions.onStartAgain}
+        >
+          <IconRefresh size={18} aria-hidden="true" />
+          {actions.confirmRestart ? "Start again…" : "Start again now"}
+        </button>
+      </div>
+      <ConfirmDialog
+        open={showStats}
+        size="xl"
+        title={`Stats for ${quit.name}`}
+        onClose={() => setShowStats(false)}
+        actions={
+          <>
+            <button
+              type="button"
+              className={base.button}
+              disabled={pending}
+              onClick={() => {
+                setShowStats(false);
+                actions.onHistory(
+                  cardRef.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-haspopup="menu"]',
+                  ) ?? null,
+                );
+              }}
+            >
+              <IconHistory size={16} aria-hidden="true" /> Edit history…
+            </button>
+            <button className={base.button} onClick={() => setShowStats(false)}>
+              Close
+            </button>
+          </>
+        }
       >
-        <IconRefresh size={18} aria-hidden="true" />
-        {confirmRestart ? "Start again…" : "Start again now"}
-      </button>
+        <div className={styles.stats}>
+          <QuitStatsCards quit={quit} today={today} clockOffset={clockOffset} />
+          <p>
+            <NextMilestoneCountdown
+              days={days}
+              since={quit.mode === "automatic" ? runStart(quit).at : undefined}
+              offset={clockOffset}
+              milestones={milestones}
+            />{" "}
+            · {plural(earned, "milestone")} earned ·{" "}
+            {plural(totals.successful, "successful day")} ·{" "}
+            {plural(totals.slips, "slip day")}
+          </p>
+          <QuitActivityChart quit={quit} today={today} />
+        </div>
+      </ConfirmDialog>
     </article>
   );
 }
@@ -1771,7 +1883,7 @@ export function QuitTab({
       </div>
       {quitView === "gallery" && quits.length > 0 ? (
         <div className={styles.galleryGrid}>
-          {quits.map((quit) => (
+          {quits.map((quit, index) => (
             <QuitGalleryCard
               key={quit.id}
               quit={quit}
@@ -1779,11 +1891,47 @@ export function QuitTab({
               clockOffset={clockOffset}
               pending={pending}
               indicator={quitIndicator}
-              confirmRestart={confirmRestart}
+              perform={perform}
+              onMove={
+                !query &&
+                folderFilter === "all" &&
+                quitSort.by === "custom" &&
+                allQuits.length > 1
+                  ? (direction) =>
+                      void perform({
+                        type: "reorder",
+                        target: "quits",
+                        ids: moveId(orderedIds, quit.id, direction),
+                        expectedToday: today,
+                      })
+                  : undefined
+              }
+              canMoveUp={index > 0}
+              canMoveDown={index < quits.length - 1}
+              onEdit={(trigger) => {
+                returnFocusRef.current = trigger;
+                setEditor(quit);
+              }}
+              onHistory={(trigger) => {
+                returnFocusRef.current = trigger;
+                setHistoryQuitId(quit.id);
+              }}
+              onMoveToFolder={() => setMovingQuitId(quit.id)}
+              onDelete={() => setRemove(quit)}
+              onHide={() =>
+                void perform({
+                  type: "quitHidden",
+                  quitId: quit.id,
+                  hidden: true,
+                  expectedToday: today,
+                })
+              }
+              onEarlier={() => setRestart({ id: quit.id, earlier: true })}
               onStartAgain={() => {
                 if (confirmRestart) setRestart({ id: quit.id, earlier: false });
                 else logRelapse(quit);
               }}
+              confirmRestart={confirmRestart}
             />
           ))}
         </div>
