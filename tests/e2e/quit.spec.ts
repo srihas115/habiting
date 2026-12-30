@@ -224,6 +224,253 @@ test("reduced motion hides the ticking seconds", async ({ page }) => {
   await expect(page.getByRole("timer")).toHaveText("1d 1h 0m");
 });
 
+test("switches between List and Gallery view and persists selection", async ({
+  page,
+}) => {
+  await setup(page);
+  await addQuit(page, "Soda", "Automatically");
+  await addQuit(page, "Sugar", "Daily check-in");
+
+  const viewGroup = page.getByRole("group", { name: "Quits view" });
+  const listBtn = viewGroup.getByRole("button", { name: "List", exact: true });
+  const galleryBtn = viewGroup.getByRole("button", {
+    name: "Gallery",
+    exact: true,
+  });
+
+  await expect(listBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(galleryBtn).toHaveAttribute("aria-pressed", "false");
+  const sodaList = page.getByRole("article", { name: "Soda" });
+  await expect(sodaList.getByText("Automatic")).toBeVisible();
+  await expect(
+    sodaList.getByRole("button", { name: "Stats for Soda" }),
+  ).toBeVisible();
+
+  await galleryBtn.click();
+  await expect(galleryBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(listBtn).toHaveAttribute("aria-pressed", "false");
+
+  const sodaCard = page.getByRole("article", { name: "Soda" });
+  await expect(sodaCard.getByRole("heading", { name: "Soda" })).toBeVisible();
+  await expect(
+    sodaCard.getByText(/completed out of|milestone reached/i),
+  ).toBeAttached();
+  await expect(
+    sodaCard.getByRole("button", { name: "Start again…" }),
+  ).toBeVisible();
+  await expect(sodaCard.getByText("Automatic")).toHaveCount(0);
+  await expect(
+    sodaCard.getByRole("button", { name: "Stats for Soda" }),
+  ).toHaveCount(0);
+  await expect(
+    sodaCard.getByRole("button", { name: "More options for Soda" }),
+  ).toHaveCount(0);
+
+  // Check zero horizontal overflow at both desktop and 320px narrow phone.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-desktop.png`,
+    });
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 320, height: 640 });
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-320.png`,
+    });
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-390.png`,
+    });
+  }
+
+  // Persists across reload.
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(
+    page
+      .getByRole("group", { name: "Quits view" })
+      .getByRole("button", { name: "Gallery", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // Start again opens the restart confirmation dialog in Gallery view.
+  await page
+    .getByRole("article", { name: "Soda" })
+    .getByRole("button", { name: "Start again…" })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Switching back to List restores the full card controls.
+  await page
+    .getByRole("group", { name: "Quits view" })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
+  await expect(
+    page.getByRole("article", { name: "Soda" }).getByText("Automatic"),
+  ).toBeVisible();
+});
+
+test("configures quit view and progress indicators (ring, border bar, tank fill) in Settings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await setup(page);
+  const now = new Date();
+  const prev = new Date(now.getTime() - 2 * 86_400_000);
+  const twoDaysAgo = prev.toISOString().slice(0, 10);
+  await addQuit(page, "Soda", "Automatically", {
+    date: twoDaysAgo,
+    time: "08:00",
+  });
+  await addQuit(page, "Sugar", "Daily check-in");
+
+  // Open Stats and verify QuitLoop-style statistics cards appear.
+  await page.getByRole("button", { name: "Stats for Soda" }).click();
+  const stats = page.getByRole("dialog", { name: "Stats for Soda" });
+  const statCards = stats.getByLabel("Streak statistics");
+  await expect(statCards.getByText("Day you started")).toBeVisible();
+  await expect(statCards.getByText("Largest streak")).toBeVisible();
+  await expect(statCards.getByText("Smallest streak")).toBeVisible();
+  await expect(statCards.getByText("Total relapses")).toBeVisible();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-stats-dialog.png`,
+    });
+  }
+  await page.keyboard.press("Escape");
+
+  // Open Settings -> Quit and check both controls exist and persist.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Quit", exact: true })
+    .click();
+  const viewGroup = page.getByRole("radiogroup", { name: "Quit view" });
+  const indicatorGroup = page.getByRole("radiogroup", {
+    name: "Progress indicator",
+  });
+  await expect(viewGroup.getByRole("radio", { name: "List" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(
+    indicatorGroup.getByRole("radio", { name: "Ring" }),
+  ).toHaveAttribute("aria-checked", "true");
+
+  // Switch to Gallery + Border bar.
+  await viewGroup.getByRole("radio", { name: "Gallery" }).click();
+  await indicatorGroup.getByRole("radio", { name: "Border bar" }).click();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/settings-quit.png`,
+    });
+  }
+
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(
+    page
+      .getByRole("article", { name: "Soda" })
+      .locator('[data-indicator="border"]'),
+  ).toBeVisible();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-border.png`,
+    });
+  }
+
+  // Reload preserves both settings.
+  await page.reload();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(
+    page
+      .getByRole("group", { name: "Quits view" })
+      .getByRole("button", { name: "Gallery", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page
+      .getByRole("article", { name: "Soda" })
+      .locator('[data-indicator="border"]'),
+  ).toBeVisible();
+
+  // Switch to Tank fill in Settings and inspect Gallery + List.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Quit", exact: true })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Progress indicator" })
+    .getByRole("radio", { name: "Tank fill" })
+    .click();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(
+    page
+      .getByRole("article", { name: "Soda" })
+      .locator('[data-indicator="tank"]'),
+  ).toBeVisible();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-gallery-tank.png`,
+    });
+  }
+
+  await page
+    .getByRole("group", { name: "Quits view" })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("group", { name: "Quits view" })
+      .getByRole("button", { name: "List", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page
+      .getByRole("article", { name: "Soda" })
+      .locator('[data-indicator="tank"]'),
+  ).toBeVisible();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-list-tank.png`,
+    });
+  }
+
+  // Also check List + Border bar.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Quit", exact: true })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Progress indicator" })
+    .getByRole("radio", { name: "Border bar" })
+    .click();
+  await page.getByRole("tab", { name: "Quit", exact: true }).click();
+  await expect(
+    page
+      .getByRole("article", { name: "Soda" })
+      .locator('[data-indicator="border"]'),
+  ).toBeVisible();
+  if (process.env.GALLERY_SHOTS_DIR) {
+    await page.screenshot({
+      path: `${process.env.GALLERY_SHOTS_DIR}/quit-list-border.png`,
+    });
+  }
+});
+
 test("searches quits by name", async ({ page }) => {
   await setup(page);
   await addQuit(page, "Walking", "Automatically");

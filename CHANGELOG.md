@@ -4,6 +4,14 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added **Duolingo** icons to **Learning & work** in the habit and quit icon picker: a simple outline SVG (`public/icons/duolingo.svg`, `icon:duolingo`) and the official rounded bird PNG (`public/icons/duolingo.png`, `icon:duolingo-logo`).
+
+- Tightened vertical spacing between the **habiting** wordmark and **by srihas** byline in `src/app/globals.css`.
+
+- Added **Day you started**, **Largest streak**, **Smallest streak**, and **Total relapses** summary cards inside each quit's **Stats** dialog (`quitStreakStats`, `formatStreakDuration`).
+
+- Added **Quit view** (**List** / **Gallery**) and **Progress indicator** (**Ring** / **Border bar** / **Tank fill**) options under **Settings → Quit** (`preferences.quitView`, `preferences.quitIndicator`), synced live with the **List | Gallery** toggle on the **Quits** tab. Both **List** and **Gallery** cards render the selected indicator cleanly while preserving menu/dialog overflow and reduced-motion preferences.
+
 - Added custom **Nose** (`public/icons/nose.svg`, `icon:nose`) and **Nose side** (`public/icons/nose-side.svg`, `icon:nose-side`) SVG icons to **People** in the habit and quit icon picker.
 
 - Added custom **Mouth** (`public/icons/mouth.svg`, `icon:mouth`) and **Zipper mouth** (`public/icons/zipper-mouth.svg`, `icon:zipper-mouth`) SVG icons to **People** in the habit and quit icon picker.

@@ -35,7 +35,7 @@ export const iconGroups = [
   ],
   [
     "Learning & work",
-    "book book-2 notebook pencil writing school certificate language bulb code terminal-2 device-laptop device-mobile device-mobile-off briefcase mail messages phone brand-instagram brand-linkedin brand-tiktok",
+    "book book-2 notebook pencil writing school certificate language duolingo duolingo-logo bulb code terminal-2 device-laptop device-mobile device-mobile-off briefcase mail messages phone brand-instagram brand-linkedin brand-tiktok",
   ],
   [
     "Home & places",

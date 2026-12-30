@@ -14,7 +14,7 @@ export const settingsIndex = {
     "Themes|color palette hunter green sage cream midnight lime lavender indigo ocean blue terracotta sand mint charcoal metallic brushed titanium gunmetal electric blue black steel gold",
   deletion: "When I delete a habit|timing tomorrow",
   habits: "Habits|move completed to bottom",
-  quit: "Quit|ask before resetting streak confirmation",
+  quit: "Quit|ask before resetting streak confirmation view list gallery indicator ring border bar tank fill",
   yearly: "Yearly|annual goals books tab show hide",
   notifications: "Notifications|reminders alerts time schedule push",
   shortcuts: "Keyboard shortcuts|hotkeys keybindings keystrokes ctrl cmd slash",

@@ -275,6 +275,8 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   school: IconSchool,
   certificate: IconCertificate,
   language: IconLanguage,
+  duolingo: IconDuolingo,
+  "duolingo-logo": IconDuolingoLogo,
   bulb: IconBulb,
   code: IconCode,
   "terminal-2": IconTerminal2,
@@ -434,6 +436,42 @@ function IconNoseSide(props: OutlineProps) {
       <path d="M 8.2 3.5 C 8.6 5.2 9.2 6.9 10.5 9.1 C 12.4 12.2 15.4 13.8 17 15.5 C 18.2 16.8 17.5 18.8 15.6 19.2 C 13.6 19.6 11.3 19.1 9.5 18.4 C 8.3 17.9 7.8 16.5 8.5 15.2" />
       <path d="M 11.5 17.1 C 12.1 15.9 13.5 15.8 14.4 16.8" strokeWidth="1.5" />
     </OutlineIcon>
+  );
+}
+
+function IconDuolingo(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props}>
+      <path d="M 4.4 9.5 C 4.2 6.2 4.9 4.2 6.2 3.9 C 7.4 3.6 8.9 5 9.9 6.3 Q 12 5.4 14.1 6.3 C 15.1 5 16.6 3.6 17.8 3.9 C 19.1 4.2 19.8 6.2 19.6 9.5 C 20.4 11.4 20.6 13.4 20.4 15 C 20 18.4 16.8 20.5 12 20.5 C 7.2 20.5 4 18.4 3.6 15 C 3.4 13.4 3.6 11.4 4.4 9.5 Z" />
+      <ellipse cx="8.1" cy="11.6" rx="2.3" ry="2.8" strokeWidth="1.45" />
+      <ellipse cx="15.9" cy="11.6" rx="2.3" ry="2.8" strokeWidth="1.45" />
+      <circle cx="8.3" cy="11.8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15.7" cy="11.8" r="1" fill="currentColor" stroke="none" />
+      <path
+        d="M 10.6 15.3 Q 12 14.3 13.4 15.3 Q 12 17.6 10.6 15.3 Z"
+        strokeWidth="1.4"
+      />
+    </OutlineIcon>
+  );
+}
+
+function IconDuolingoLogo({
+  size = 24,
+  className,
+  "aria-hidden": ariaHidden,
+}: OutlineProps) {
+  return (
+    // Bundled Duolingo app icon mark; no third-party request at runtime.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/icons/duolingo.png"
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden={ariaHidden}
+      className={className}
+      style={{ objectFit: "contain" }}
+    />
   );
 }
 
