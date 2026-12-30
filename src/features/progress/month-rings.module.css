@@ -85,6 +85,7 @@
   height: 100%;
 }
 .track,
+.trackComplete,
 .untracked,
 .birthdayTrack,
 .value {
@@ -109,6 +110,9 @@
 }
 .track {
   stroke: var(--surface-muted);
+}
+.trackComplete {
+  stroke: transparent;
 }
 .untracked {
   stroke: var(--border);
@@ -191,6 +195,20 @@
 }
 .swatchUntracked {
   border: 2px solid var(--border);
+}
+.classicRings .track,
+.classicRings .day:hover .track {
+  stroke: #ff0800;
+}
+.classicRings .value {
+  stroke: #008000;
+}
+.classicRings .swatchValue {
+  background: #008000;
+}
+.classicRings .swatchTrack {
+  background: #ff0800;
+  box-shadow: none;
 }
 .summary {
   display: grid;

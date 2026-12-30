@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added a **Use classic green & red habit rings** toggle under **Settings → App → Appearance** (`preferences.habitRingColors`: `theme` or `classic`) so the Progress calendar’s **Habits** rings can optionally use classic green (`#008000`) for completed progress and red (`#FF0800`) for remaining progress instead of following the active theme.
+
 - Refined **Quits → Gallery** cards: added the `⋯` menu with **Stats** inside the dropdown, removed extra double spacing between the icon and quit name, and added the live elapsed timer (or day count) right above **Start again…**.
 
 - Added **Duolingo** icons to **Learning & work** in the habit and quit icon picker: a simple outline SVG (`public/icons/duolingo.svg`, `icon:duolingo`) and the official rounded bird PNG (`public/icons/duolingo.png`, `icon:duolingo-logo`).

@@ -244,6 +244,8 @@ export const quitViews = ["list", "gallery"] as const;
 export type QuitView = (typeof quitViews)[number];
 export const quitIndicators = ["ring", "border", "tank"] as const;
 export type QuitIndicator = (typeof quitIndicators)[number];
+export const habitRingColorModes = ["theme", "classic"] as const;
+export type HabitRingColorMode = (typeof habitRingColorModes)[number];
 const preferencesSchema = z.strictObject({
   /** When Delete/Restore take effect: right away, from tomorrow, or ask each time. */
   deleteTiming: z.enum(deleteTimings).optional(),
@@ -251,6 +253,7 @@ const preferencesSchema = z.strictObject({
   quitSort: sortPreferenceSchema.optional(),
   quitView: z.enum(quitViews).optional(),
   quitIndicator: z.enum(quitIndicators).optional(),
+  habitRingColors: z.enum(habitRingColorModes).optional(),
   moveCompletedToBottom: z.boolean().optional(),
   confirmQuitReset: z.boolean().optional(),
   notificationsEnabled: z.boolean().optional(),
@@ -306,6 +309,7 @@ export type TrackerCommand = Dated &
         deleteTiming?: DeleteTiming;
         quitView?: QuitView;
         quitIndicator?: QuitIndicator;
+        habitRingColors?: HabitRingColorMode;
         moveCompletedToBottom?: boolean;
         confirmQuitReset?: boolean;
         notificationsEnabled?: boolean;
@@ -778,6 +782,9 @@ export function applyCommand(
       ...(command.quitView !== undefined ? { quitView: command.quitView } : {}),
       ...(command.quitIndicator !== undefined
         ? { quitIndicator: command.quitIndicator }
+        : {}),
+      ...(command.habitRingColors !== undefined
+        ? { habitRingColors: command.habitRingColors }
         : {}),
       ...(command.moveCompletedToBottom !== undefined
         ? { moveCompletedToBottom: command.moveCompletedToBottom }

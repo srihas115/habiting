@@ -6,6 +6,7 @@ import { hiddenPasswordHashSchema, pinHashSchema } from "../local-tracker/pin";
 import {
   deleteTimings,
   habitInputSchema,
+  habitRingColorModes,
   quitIndicators,
   quitViews,
   sortPreferenceSchema,
@@ -37,6 +38,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     deleteTiming: z.enum(deleteTimings).optional(),
     quitView: z.enum(quitViews).optional(),
     quitIndicator: z.enum(quitIndicators).optional(),
+    habitRingColors: z.enum(habitRingColorModes).optional(),
     moveCompletedToBottom: z.boolean().optional(),
     confirmQuitReset: z.boolean().optional(),
     notificationsEnabled: z.boolean().optional(),

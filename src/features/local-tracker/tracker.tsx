@@ -80,6 +80,7 @@ import {
   type ChecklistItem,
   type DeleteTiming,
   type HabitInput,
+  type HabitRingColorMode,
   type TrackerCommand,
   type LocalHabit,
   type TimerConfig,
@@ -946,6 +947,81 @@ function AppearanceSetting({ showHeading = true }: { showHeading?: boolean }) {
           </label>
         ))}
       </fieldset>
+    </section>
+  );
+}
+
+function HabitRingColorsSetting({
+  value,
+  pending,
+  onChange,
+}: {
+  value: HabitRingColorMode;
+  pending: boolean;
+  onChange: (value: HabitRingColorMode) => Promise<boolean>;
+}) {
+  const [checked, setChecked] = useState(value === "classic");
+  return (
+    <section className={styles.panel}>
+      <div className={styles.choiceList}>
+        <h2>Habit ring colors</h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={checked}
+            disabled={pending}
+            onChange={(event) => {
+              const next = event.target.checked;
+              setChecked(next);
+              void onChange(next ? "classic" : "theme").then((saved) => {
+                if (!saved) setChecked(value === "classic");
+              });
+            }}
+          />
+          <span>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <span>Use classic green &amp; red habit rings</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    backgroundColor: "#008000",
+                    boxShadow: "inset 0 0 0 1px var(--border)",
+                  }}
+                />
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    backgroundColor: "#ff0800",
+                    boxShadow: "inset 0 0 0 1px var(--border)",
+                  }}
+                />
+              </span>
+            </span>
+            <span className={styles.muted}>
+              Completed in #008000 and remaining in #FF0800 on the Progress
+              calendar.
+            </span>
+          </span>
+        </label>
+      </div>
     </section>
   );
 }
@@ -3805,7 +3881,25 @@ export function CloudTracker({
                           />
                         )}
                         {visibleSettings.includes("appearance") && (
-                          <AppearanceSetting showHeading={Boolean(query)} />
+                          <>
+                            <AppearanceSetting showHeading={Boolean(query)} />
+                            <HabitRingColorsSetting
+                              key={data.preferences?.habitRingColors ?? "theme"}
+                              value={
+                                data.preferences?.habitRingColors ?? "theme"
+                              }
+                              pending={pending}
+                              onChange={(habitRingColors) =>
+                                run(() =>
+                                  perform({
+                                    type: "preferences",
+                                    habitRingColors,
+                                    expectedToday: today,
+                                  }),
+                                )
+                              }
+                            />
+                          </>
                         )}
                         {visibleSettings.includes("themes") && (
                           <ThemePaletteSetting showHeading />

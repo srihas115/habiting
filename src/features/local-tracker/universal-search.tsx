@@ -9,7 +9,8 @@ import styles from "./tracker.module.css";
 export const settingsIndex = {
   account: "Your account|Google email tracking since",
   timezone: "Timezone|time zone",
-  appearance: "Appearance|dark light theme system",
+  appearance:
+    "Appearance|dark light theme system ring rings progress green red classic #008000 #ff0800",
   themes:
     "Themes|color palette hunter green sage cream midnight lime lavender indigo ocean blue terracotta sand mint charcoal metallic brushed titanium gunmetal electric blue black steel gold",
   deletion: "When I delete a habit|timing tomorrow",
