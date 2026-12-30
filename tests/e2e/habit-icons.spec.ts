@@ -93,6 +93,12 @@ test("the icon picker offers emoji, icons and uploads, with search, shuffle and 
       picker.getByRole("button", { name, exact: true }).locator("svg"),
     ).toBeVisible();
   }
+  await picker.getByLabel("Filter icons").fill("nose");
+  for (const name of ["nose", "nose side"]) {
+    await expect(
+      picker.getByRole("button", { name, exact: true }).locator("svg"),
+    ).toBeVisible();
+  }
   await picker.getByLabel("Filter icons").fill("building mosque");
   await picker
     .getByRole("button", { name: "building mosque", exact: true })
