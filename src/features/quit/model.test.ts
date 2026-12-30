@@ -4,10 +4,12 @@ import {
   bestDays,
   currentDays,
   earnedMilestones,
+  formatStreakDuration,
   nextMilestone,
   quitDayState,
   quitDaySummary,
   quitIsConsistent,
+  quitStreakStats,
   quitTotals,
   type Quit,
 } from "./model";
@@ -154,5 +156,54 @@ describe("calendar summary and consistency", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("quit streak statistics", () => {
+  it("formats compact mo/d/h/m/s durations skipping zero middle units", () => {
+    expect(formatStreakDuration(0)).toBe("0s");
+    expect(formatStreakDuration(45_000)).toBe("45s");
+    expect(
+      formatStreakDuration((2 * 86_400 + 3_600 + 54 * 60 + 1) * 1000),
+    ).toBe("2d 1h 54m 1s");
+    expect(
+      formatStreakDuration(
+        (3 * 30 * 86_400 + 17 * 86_400 + 32 * 60 + 5) * 1000,
+      ),
+    ).toBe("3mo 17d 32m 5s");
+  });
+
+  it("computes largest/smallest streak and total relapses for automatic quits", () => {
+    const q = quit({
+      start: ev("2026-12-01", "10:00"),
+      resets: [ev("2026-12-03", "10:00"), ev("2026-12-10", "10:00")],
+    });
+    const nowMs = Date.parse(ev("2026-12-14", "10:00").at);
+    const stats = quitStreakStats(q, "2026-12-14", nowMs);
+    expect(stats.mode).toBe("automatic");
+    expect(stats.startedDate).toBe("2026-12-01");
+    expect(stats.totalRelapses).toBe(2);
+    expect(stats.largestMs).toBe(7 * 86_400 * 1000);
+    expect(stats.smallestMs).toBe(2 * 86_400 * 1000);
+  });
+
+  it("computes largest/smallest streak days for daily check-in quits", () => {
+    const q = quit({
+      mode: "checkin",
+      start: ev("2026-12-01"),
+      checkins: [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-06",
+        "2026-12-07",
+      ],
+      resets: [],
+    });
+    const stats = quitStreakStats(q, "2026-12-07", 0);
+    expect(stats.mode).toBe("checkin");
+    expect(stats.largestDays).toBe(3);
+    expect(stats.smallestDays).toBe(2);
+    expect(stats.totalRelapses).toBe(0);
   });
 });

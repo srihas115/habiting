@@ -298,3 +298,79 @@ export function quitDaySummary(
     total,
   };
 }
+
+/** Formats a millisecond streak duration as compact `mo d h m s`, skipping zero middle units. */
+export function formatStreakDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  if (totalSeconds === 0) return "0s";
+  const MONTH = 30 * 86_400;
+  const DAY = 86_400;
+  const HOUR = 3_600;
+  const MINUTE = 60;
+  const months = Math.floor(totalSeconds / MONTH);
+  const days = Math.floor((totalSeconds % MONTH) / DAY);
+  const hours = Math.floor((totalSeconds % DAY) / HOUR);
+  const minutes = Math.floor((totalSeconds % HOUR) / MINUTE);
+  const seconds = totalSeconds % MINUTE;
+  const parts: string[] = [];
+  if (months > 0) parts.push(`${months}mo`);
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  if (seconds > 0) parts.push(`${seconds}s`);
+  return parts.join(" ");
+}
+
+/** Streak statistics modeled after QuitLoop's Statistics sheet. */
+export function quitStreakStats(quit: Quit, today: string, nowMs: number) {
+  const totalRelapses = quit.resets.length;
+  if (quit.mode === "automatic") {
+    const starts = [quit.start, ...quit.resets].map((e) => Date.parse(e.at));
+    const completedRuns: number[] = [];
+    for (let i = 0; i < starts.length - 1; i++) {
+      completedRuns.push(Math.max(0, starts[i + 1] - starts[i]));
+    }
+    const currentRunMs = Math.max(0, nowMs - starts[starts.length - 1]);
+    const allRuns = [...completedRuns, currentRunMs];
+    const largestMs = Math.max(...allRuns);
+    const smallestMs =
+      completedRuns.length > 0 ? Math.min(...completedRuns) : currentRunMs;
+    return {
+      mode: "automatic" as const,
+      startedDate: quit.start.date,
+      largestMs,
+      smallestMs,
+      largestDays: null,
+      smallestDays: null,
+      totalRelapses,
+    };
+  }
+  const runs: number[] = [];
+  let run = 0;
+  let last: string | null = null;
+  for (const day of quit.checkins) {
+    if (quitDayState(quit, day, today) !== "confirmed") {
+      if (run > 0) runs.push(run);
+      run = 0;
+      last = null;
+      continue;
+    }
+    if (last !== null && previousDay(day) === last) {
+      run++;
+    } else {
+      if (run > 0) runs.push(run);
+      run = 1;
+    }
+    last = day;
+  }
+  if (run > 0) runs.push(run);
+  return {
+    mode: "checkin" as const,
+    startedDate: quit.start.date,
+    largestMs: null,
+    smallestMs: null,
+    largestDays: runs.length > 0 ? Math.max(...runs) : 0,
+    smallestDays: runs.length > 0 ? Math.min(...runs) : null,
+    totalRelapses,
+  };
+}

@@ -81,7 +81,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         id: "quit",
         label: "Quit",
-        description: "Configure confirmation prompts for quit streaks.",
+        description:
+          "Choose view layout, progress indicator, and reset prompts for quits.",
         Icon: IconShieldCheck,
         settings: ["quit"],
       },

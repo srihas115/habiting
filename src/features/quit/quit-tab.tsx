@@ -2,15 +2,20 @@
 import { ListSearch } from "../local-tracker/list-search";
 
 import {
+  IconAlertTriangle,
   IconArrowDown,
   IconArrowUp,
+  IconCalendarEvent,
   IconChartBar,
   IconCheck,
   IconChevronDown,
   IconEye,
   IconEyeOff,
   IconFolder,
+  IconHeart,
   IconHistory,
+  IconLayoutGrid,
+  IconLayoutList,
   IconMoodPlus,
   IconPencil,
   IconPlus,
@@ -47,6 +52,8 @@ import { elapsedBetween, formatElapsed } from "../local-tracker/elapsed";
 import {
   shiftDate,
   deletionExpiry,
+  type QuitIndicator,
+  type QuitView,
   type TrackerCommand,
   type TrackerData,
 } from "../local-tracker/model";
@@ -64,11 +71,13 @@ import {
   earnedMilestones,
   formatMilestoneLong,
   formatMilestoneShort,
+  formatStreakDuration,
   isQuitDeleted,
   milestoneHoursFor,
   nextMilestoneHours,
   quitDayState,
   quitInputSchema,
+  quitStreakStats,
   quitTotals,
   runStart,
   relapseError,
@@ -133,7 +142,7 @@ function LiveTimer({
   );
 }
 
-function MilestoneRing({
+function useMilestoneProgress({
   days,
   since,
   offset = 0,
@@ -159,6 +168,26 @@ function MilestoneRing({
   const nextHours = nextMilestoneHours(elapsedHours, milestones);
   const fraction = nextHours ? Math.min(1, elapsedHours / nextHours) : 1;
   const percent = Math.floor(fraction * 100);
+  return { nextHours, fraction, percent };
+}
+
+function MilestoneRing({
+  days,
+  since,
+  offset = 0,
+  milestones,
+}: {
+  days: number;
+  since?: string;
+  offset?: number;
+  milestones: readonly number[];
+}) {
+  const { nextHours, fraction, percent } = useMilestoneProgress({
+    days,
+    since,
+    offset,
+    milestones,
+  });
   return (
     <div className={styles.ringWrap}>
       <svg className={styles.ring} viewBox="0 0 64 64" aria-hidden="true">
@@ -187,6 +216,236 @@ function MilestoneRing({
           : "Every milestone reached"}
       </span>
     </div>
+  );
+}
+
+function MilestoneReadout({
+  nextHours,
+  percent,
+  gallery = false,
+}: {
+  nextHours: number | null;
+  percent: number;
+  gallery?: boolean;
+}) {
+  return (
+    <div className={gallery ? styles.readoutGallery : styles.readout}>
+      <span className={styles.readoutLabel} aria-hidden="true">
+        {percent}%
+      </span>
+      <span className={styles.readoutSub} aria-hidden="true">
+        {nextHours ? `of ${formatMilestoneShort(nextHours)}` : "complete"}
+      </span>
+      <span className="sr-only">
+        {nextHours
+          ? `${percent}% completed out of ${formatMilestoneLong(nextHours)}`
+          : "Every milestone reached"}
+      </span>
+    </div>
+  );
+}
+
+function CardBorderProgress({
+  targetRef,
+  fraction,
+}: {
+  targetRef: React.RefObject<HTMLElement | null>;
+  fraction: number;
+}) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = targetRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSize({ w: rect.width, h: rect.height });
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [targetRef]);
+
+  if (!size || fraction <= 0) return null;
+  const w = size.w + 2;
+  const h = size.h + 2;
+  const inset = 1.5;
+  const x0 = inset;
+  const y0 = inset;
+  const x1 = w - inset;
+  const y1 = h - inset;
+  const rx = Math.max(0, Math.min(11.5, (x1 - x0) / 2, (y1 - y0) / 2));
+  const d = `M ${w / 2} ${y0} H ${x1 - rx} A ${rx} ${rx} 0 0 1 ${x1} ${y0 + rx} V ${y1 - rx} A ${rx} ${rx} 0 0 1 ${x1 - rx} ${y1} H ${x0 + rx} A ${rx} ${rx} 0 0 1 ${x0} ${y1 - rx} V ${y0 + rx} A ${rx} ${rx} 0 0 1 ${x0 + rx} ${y0} Z`;
+  return (
+    <svg
+      className={styles.borderBar}
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      data-indicator="border"
+    >
+      <path
+        className={styles.borderBarValue}
+        d={d}
+        pathLength="100"
+        strokeDasharray={`${fraction * 100} 100`}
+      />
+    </svg>
+  );
+}
+
+function CardTankFill({ fraction }: { fraction: number }) {
+  return (
+    <div className={styles.tankWrap} aria-hidden="true" data-indicator="tank">
+      {fraction > 0 && (
+        <div
+          className={styles.tankFill}
+          style={{ height: `${Math.min(100, fraction * 100)}%` }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Settings controls for Quit tab layout and progress indicator. */
+export function QuitAppearanceSettings({
+  quitView,
+  quitIndicator,
+  disabled,
+  onChangeView,
+  onChangeIndicator,
+}: {
+  quitView: QuitView;
+  quitIndicator: QuitIndicator;
+  disabled: boolean;
+  onChangeView: (view: QuitView) => void;
+  onChangeIndicator: (indicator: QuitIndicator) => void;
+}) {
+  return (
+    <>
+      <fieldset
+        className={styles.settingsBlock}
+        role="radiogroup"
+        aria-label="Quit view"
+      >
+        <legend>Quit view</legend>
+        <div className={styles.optionRow}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={quitView === "list"}
+            className={styles.optionCard}
+            disabled={disabled}
+            onClick={() => onChangeView("list")}
+          >
+            <IconLayoutList size={18} aria-hidden="true" />
+            <span>List</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={quitView === "gallery"}
+            className={styles.optionCard}
+            disabled={disabled}
+            onClick={() => onChangeView("gallery")}
+          >
+            <IconLayoutGrid size={18} aria-hidden="true" />
+            <span>Gallery</span>
+          </button>
+        </div>
+      </fieldset>
+      <fieldset
+        className={styles.settingsBlock}
+        role="radiogroup"
+        aria-label="Progress indicator"
+      >
+        <legend>Progress indicator</legend>
+        <div className={styles.optionRow}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={quitIndicator === "ring"}
+            className={styles.optionCard}
+            disabled={disabled}
+            onClick={() => onChangeIndicator("ring")}
+          >
+            <span className={styles.optionPreview} aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  strokeOpacity="0.22"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  pathLength="100"
+                  strokeDasharray="65 100"
+                  transform="rotate(-90 12 12)"
+                />
+              </svg>
+            </span>
+            <span>Ring</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={quitIndicator === "border"}
+            className={styles.optionCard}
+            disabled={disabled}
+            onClick={() => onChangeIndicator("border")}
+          >
+            <span className={styles.optionPreview} aria-hidden="true">
+              <svg width="28" height="22" viewBox="0 0 28 22" fill="none">
+                <rect
+                  x="1.5"
+                  y="1.5"
+                  width="25"
+                  height="19"
+                  rx="5"
+                  stroke="currentColor"
+                  strokeOpacity="0.22"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M 14 1.5 H 21.5 A 5 5 0 0 1 26.5 6.5 V 15.5 A 5 5 0 0 1 21.5 20.5 H 6.5 A 5 5 0 0 1 1.5 15.5 V 6.5 A 5 5 0 0 1 6.5 1.5 Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  pathLength="100"
+                  strokeDasharray="62 100"
+                />
+              </svg>
+            </span>
+            <span>Border bar</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={quitIndicator === "tank"}
+            className={styles.optionCard}
+            disabled={disabled}
+            onClick={() => onChangeIndicator("tank")}
+          >
+            <span className={styles.optionPreview} aria-hidden="true">
+              <span className={styles.miniTank}>
+                <span className={styles.miniTankFill} />
+              </span>
+            </span>
+            <span>Tank fill</span>
+          </button>
+        </div>
+      </fieldset>
+    </>
   );
 }
 
@@ -694,6 +953,7 @@ type CardProps = {
   today: string;
   clockOffset: number;
   pending: boolean;
+  indicator?: QuitIndicator;
 };
 type QuitActions = {
   onEdit: (trigger: HTMLElement | null) => void;
@@ -710,8 +970,169 @@ type QuitActions = {
   canMoveDown?: boolean;
   perform: Perform;
 };
+function QuitGalleryCard({
+  quit,
+  today,
+  clockOffset,
+  pending,
+  indicator = "ring",
+  confirmRestart,
+  onStartAgain,
+}: {
+  quit: Quit;
+  today: string;
+  clockOffset: number;
+  pending: boolean;
+  indicator?: QuitIndicator;
+  confirmRestart: boolean;
+  onStartAgain: () => void;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+  const days = currentDays(quit, today);
+  const milestones = milestoneHoursFor(quit);
+  const since = quit.mode === "automatic" ? runStart(quit).at : undefined;
+  const { nextHours, fraction, percent } = useMilestoneProgress({
+    days,
+    since,
+    offset: clockOffset,
+    milestones,
+  });
+  return (
+    <article
+      ref={cardRef}
+      className={styles.galleryCard}
+      aria-label={quit.name}
+    >
+      {indicator === "tank" && <CardTankFill fraction={fraction} />}
+      {indicator === "border" && (
+        <CardBorderProgress targetRef={cardRef} fraction={fraction} />
+      )}
+      <h2 className={styles.galleryTitle}>
+        {quit.icon && (
+          <HabitIcon value={quit.icon} className={base.habitIcon} />
+        )}
+        <span>{quit.name}</span>
+      </h2>
+      {indicator === "ring" ? (
+        <MilestoneRing
+          days={days}
+          since={since}
+          offset={clockOffset}
+          milestones={milestones}
+        />
+      ) : (
+        <MilestoneReadout nextHours={nextHours} percent={percent} gallery />
+      )}
+      <button
+        type="button"
+        className={`${base.button} ${styles.galleryAction}`}
+        aria-haspopup={confirmRestart ? "dialog" : undefined}
+        disabled={pending}
+        onClick={onStartAgain}
+      >
+        <IconRefresh size={18} aria-hidden="true" />
+        {confirmRestart ? "Start again…" : "Start again now"}
+      </button>
+    </article>
+  );
+}
+
+function formatStartedDate(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function QuitStatsCards({
+  quit,
+  today,
+  clockOffset,
+}: {
+  quit: Quit;
+  today: string;
+  clockOffset: number;
+}) {
+  const reduced = useReducedMotion();
+  const [nowMs, setNowMs] = useState(() => Date.now() + clockOffset);
+  useEffect(() => {
+    if (quit.mode !== "automatic") return;
+    const tick = () => setNowMs(Date.now() + clockOffset);
+    const timer = window.setInterval(tick, reduced ? 60_000 : 1000);
+    return () => window.clearInterval(timer);
+  }, [quit.mode, clockOffset, reduced]);
+
+  const stats = quitStreakStats(quit, today, nowMs);
+  const largestText =
+    stats.mode === "automatic"
+      ? formatStreakDuration(stats.largestMs)
+      : plural(stats.largestDays, "day");
+  const smallestText =
+    stats.mode === "automatic"
+      ? formatStreakDuration(stats.smallestMs)
+      : stats.smallestDays !== null
+        ? plural(stats.smallestDays, "day")
+        : "—";
+
+  return (
+    <dl className={styles.statCards} aria-label="Streak statistics">
+      <div className={styles.statCard}>
+        <IconCalendarEvent
+          size={20}
+          stroke={1.75}
+          className={styles.statIcon}
+          aria-hidden="true"
+        />
+        <div className={styles.statBody}>
+          <dt>Day you started</dt>
+          <dd>{formatStartedDate(stats.startedDate)}</dd>
+        </div>
+      </div>
+      <div className={styles.statCard}>
+        <IconHeart
+          size={20}
+          stroke={1.75}
+          className={styles.statIcon}
+          aria-hidden="true"
+        />
+        <div className={styles.statBody}>
+          <dt>Largest streak</dt>
+          <dd>{largestText}</dd>
+        </div>
+      </div>
+      <div className={styles.statCard}>
+        <IconAlertTriangle
+          size={20}
+          stroke={1.75}
+          className={styles.statIcon}
+          aria-hidden="true"
+        />
+        <div className={styles.statBody}>
+          <dt>Smallest streak</dt>
+          <dd>{smallestText}</dd>
+        </div>
+      </div>
+      <div className={styles.statCard}>
+        <IconRefresh
+          size={20}
+          stroke={1.75}
+          className={styles.statIcon}
+          aria-hidden="true"
+        />
+        <div className={styles.statBody}>
+          <dt>Total relapses</dt>
+          <dd>{stats.totalRelapses}</dd>
+        </div>
+      </div>
+    </dl>
+  );
+}
+
 function QuitCard(props: CardProps & QuitActions) {
-  const { quit, today, clockOffset, pending } = props;
+  const { quit, today, clockOffset, pending, indicator = "ring" } = props;
   const actions = props;
   const statsRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
@@ -744,6 +1165,13 @@ function QuitCard(props: CardProps & QuitActions) {
   const days = currentDays(quit, today);
   const best = bestDays(quit, today);
   const milestones = milestoneHoursFor(quit);
+  const since = quit.mode === "automatic" ? runStart(quit).at : undefined;
+  const { nextHours, fraction, percent } = useMilestoneProgress({
+    days,
+    since,
+    offset: clockOffset,
+    milestones,
+  });
   const earned = earnedMilestones(best).length;
   const totals = quitTotals(quit, today);
   const todayState = quitDayState(quit, today, today);
@@ -763,6 +1191,10 @@ function QuitCard(props: CardProps & QuitActions) {
       className={`${styles.card}${quit.mode === "checkin" && todayState === "confirmed" ? ` ${styles.cardCheckedIn}` : ""}`}
       aria-label={quit.name}
     >
+      {indicator === "tank" && <CardTankFill fraction={fraction} />}
+      {indicator === "border" && (
+        <CardBorderProgress targetRef={cardRef} fraction={fraction} />
+      )}
       <div className={styles.cardHead}>
         <h2>
           {quit.icon && (
@@ -885,12 +1317,16 @@ function QuitCard(props: CardProps & QuitActions) {
             </>
           )}
         </div>
-        <MilestoneRing
-          days={days}
-          since={quit.mode === "automatic" ? runStart(quit).at : undefined}
-          offset={clockOffset}
-          milestones={milestones}
-        />
+        {indicator === "ring" ? (
+          <MilestoneRing
+            days={days}
+            since={since}
+            offset={clockOffset}
+            milestones={milestones}
+          />
+        ) : (
+          <MilestoneReadout nextHours={nextHours} percent={percent} />
+        )}
       </div>
       <ConfirmDialog
         open={showStats}
@@ -919,16 +1355,15 @@ function QuitCard(props: CardProps & QuitActions) {
         }
       >
         <div className={styles.stats}>
+          <QuitStatsCards quit={quit} today={today} clockOffset={clockOffset} />
           <p>
-            Best {plural(best, "day")} ·{" "}
             <NextMilestoneCountdown
               days={days}
               since={quit.mode === "automatic" ? runStart(quit).at : undefined}
               offset={clockOffset}
               milestones={milestones}
             />{" "}
-            · {plural(earned, "milestone")} earned
-            <br />
+            · {plural(earned, "milestone")} earned ·{" "}
             {plural(totals.successful, "successful day")} ·{" "}
             {plural(totals.slips, "slip day")}
           </p>
@@ -1224,6 +1659,9 @@ export function QuitTab({
     : null;
   const folders = data.folders ?? [];
   const quitSort = data.preferences?.quitSort ?? defaultSortPreference;
+  const quitView = data.preferences?.quitView ?? "list";
+  const quitIndicator = data.preferences?.quitIndicator ?? "ring";
+  const confirmRestart = data.preferences?.confirmQuitReset ?? true;
   const allQuits = sortQuits(
     (data.quits ?? []).filter((quit) => !isQuitDeleted(quit) && !quit.hidden),
     quitSort,
@@ -1296,58 +1734,112 @@ export function QuitTab({
             autoSize
           />
         </div>
+        <div className={styles.viewToggle} role="group" aria-label="Quits view">
+          <button
+            type="button"
+            className={styles.viewButton}
+            aria-pressed={quitView === "list"}
+            disabled={pending}
+            onClick={() =>
+              void perform({
+                type: "preferences",
+                quitView: "list",
+                expectedToday: today,
+              })
+            }
+          >
+            <IconLayoutList size={17} aria-hidden="true" />
+            <span>List</span>
+          </button>
+          <button
+            type="button"
+            className={styles.viewButton}
+            aria-pressed={quitView === "gallery"}
+            disabled={pending}
+            onClick={() =>
+              void perform({
+                type: "preferences",
+                quitView: "gallery",
+                expectedToday: today,
+              })
+            }
+          >
+            <IconLayoutGrid size={17} aria-hidden="true" />
+            <span>Gallery</span>
+          </button>
+        </div>
       </div>
-      {quits.map((quit, index) => (
-        <QuitCard
-          key={quit.id}
-          quit={quit}
-          today={today}
-          clockOffset={clockOffset}
-          pending={pending}
-          perform={perform}
-          onMove={
-            !query &&
-            folderFilter === "all" &&
-            quitSort.by === "custom" &&
-            allQuits.length > 1
-              ? (direction) =>
-                  void perform({
-                    type: "reorder",
-                    target: "quits",
-                    ids: moveId(orderedIds, quit.id, direction),
-                    expectedToday: today,
-                  })
-              : undefined
-          }
-          canMoveUp={index > 0}
-          canMoveDown={index < quits.length - 1}
-          onEdit={(trigger) => {
-            returnFocusRef.current = trigger;
-            setEditor(quit);
-          }}
-          onHistory={(trigger) => {
-            returnFocusRef.current = trigger;
-            setHistoryQuitId(quit.id);
-          }}
-          onMoveToFolder={() => setMovingQuitId(quit.id)}
-          onDelete={() => setRemove(quit)}
-          onHide={() =>
-            void perform({
-              type: "quitHidden",
-              quitId: quit.id,
-              hidden: true,
-              expectedToday: today,
-            })
-          }
-          onEarlier={() => setRestart({ id: quit.id, earlier: true })}
-          onStartAgain={() => {
-            if (data.preferences?.confirmQuitReset ?? true)
-              setRestart({ id: quit.id, earlier: false });
-            else logRelapse(quit);
-          }}
-          confirmRestart={data.preferences?.confirmQuitReset ?? true}
-        />
-      ))}
+      {quitView === "gallery" && quits.length > 0 ? (
+        <div className={styles.galleryGrid}>
+          {quits.map((quit) => (
+            <QuitGalleryCard
+              key={quit.id}
+              quit={quit}
+              today={today}
+              clockOffset={clockOffset}
+              pending={pending}
+              indicator={quitIndicator}
+              confirmRestart={confirmRestart}
+              onStartAgain={() => {
+                if (confirmRestart) setRestart({ id: quit.id, earlier: false });
+                else logRelapse(quit);
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        quits.map((quit, index) => (
+          <QuitCard
+            key={quit.id}
+            quit={quit}
+            today={today}
+            clockOffset={clockOffset}
+            pending={pending}
+            indicator={quitIndicator}
+            perform={perform}
+            onMove={
+              !query &&
+              folderFilter === "all" &&
+              quitSort.by === "custom" &&
+              allQuits.length > 1
+                ? (direction) =>
+                    void perform({
+                      type: "reorder",
+                      target: "quits",
+                      ids: moveId(orderedIds, quit.id, direction),
+                      expectedToday: today,
+                    })
+                : undefined
+            }
+            canMoveUp={index > 0}
+            canMoveDown={index < quits.length - 1}
+            onEdit={(trigger) => {
+              returnFocusRef.current = trigger;
+              setEditor(quit);
+            }}
+            onHistory={(trigger) => {
+              returnFocusRef.current = trigger;
+              setHistoryQuitId(quit.id);
+            }}
+            onMoveToFolder={() => setMovingQuitId(quit.id)}
+            onDelete={() => setRemove(quit)}
+            onHide={() =>
+              void perform({
+                type: "quitHidden",
+                quitId: quit.id,
+                hidden: true,
+                expectedToday: today,
+              })
+            }
+            onEarlier={() => setRestart({ id: quit.id, earlier: true })}
+            onStartAgain={() => {
+              if (confirmRestart) setRestart({ id: quit.id, earlier: false });
+              else logRelapse(quit);
+            }}
+            confirmRestart={confirmRestart}
+          />
+        ))
+      )}
       {!quits.length && !editor && allQuits.length > 0 && (
         <p className={base.hint}>
           {query ? "No matching quits." : "No quits in this folder."}
@@ -1744,6 +2236,7 @@ export function HiddenQuitsList({
           today={today}
           clockOffset={clockOffset}
           pending={pending}
+          indicator={data.preferences?.quitIndicator ?? "ring"}
           perform={perform}
           confirmRestart={confirmRestart}
           onEdit={(trigger) => {

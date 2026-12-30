@@ -142,7 +142,12 @@ import styles from "./tracker.module.css";
 import { BrandMark, BrandName } from "@/components/brand-name";
 import { HabitIcon } from "../habit-icons/icons";
 
-import { HiddenQuitsList, DeletedQuits, QuitTab } from "../quit/quit-tab";
+import {
+  HiddenQuitsList,
+  DeletedQuits,
+  QuitAppearanceSettings,
+  QuitTab,
+} from "../quit/quit-tab";
 import { YearlyTab } from "../yearly/yearly-tab";
 
 const sections = [
@@ -3856,6 +3861,31 @@ export function CloudTracker({
                           >
                             <div className={styles.choiceList}>
                               {Boolean(query) && <h2>Quit</h2>}
+                              <QuitAppearanceSettings
+                                quitView={data.preferences?.quitView ?? "list"}
+                                quitIndicator={
+                                  data.preferences?.quitIndicator ?? "ring"
+                                }
+                                disabled={pending}
+                                onChangeView={(quitView) =>
+                                  void run(() =>
+                                    perform({
+                                      type: "preferences",
+                                      quitView,
+                                      expectedToday: today,
+                                    }),
+                                  )
+                                }
+                                onChangeIndicator={(quitIndicator) =>
+                                  void run(() =>
+                                    perform({
+                                      type: "preferences",
+                                      quitIndicator,
+                                      expectedToday: today,
+                                    }),
+                                  )
+                                }
+                              />
                               <label>
                                 <input
                                   type="checkbox"

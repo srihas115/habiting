@@ -77,6 +77,8 @@ export const iconKeywords: Record<string, string> = {
   "brand-linkedin": "linkedin linked in social media jobs career networking",
   "brand-instagram": "instagram social media ig",
   "brand-tiktok": "tiktok social media video",
+  duolingo: "duo owl bird language learn learning spanish french streak",
+  "duolingo-logo": "duolingo duo owl bird language learn learning logo app",
   "tools-kitchen-2": "restaurant eat out dining",
   "building-store":
     "restaurant restaurants eat out eating out dining diner cafe takeaway takeout fast food",
