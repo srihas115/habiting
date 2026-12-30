@@ -171,6 +171,8 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   "mood-sad": IconMoodSad,
   mouth: IconMouth,
   "zipper-mouth": IconZipperMouth,
+  nose: IconNose,
+  "nose-side": IconNoseSide,
   user: IconUser,
   users: IconUsers,
   "baby-carriage": IconBabyCarriage,
@@ -412,6 +414,25 @@ function IconZipperMouth(props: OutlineProps) {
         d="M 15.8 14.3 L 17.2 16.5 A 0.65 0.65 0 0 1 16.65 17.5 H 15.55 A 0.65 0.65 0 0 1 15 16.5 Z"
         strokeWidth="1.3"
       />
+    </OutlineIcon>
+  );
+}
+
+function IconNose(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props}>
+      <path d="M 9.6 3.5 C 9.3 8 8.6 11.4 6.2 14.2 C 4.5 16.2 5.4 18.8 7.8 18.9 C 9.2 18.9 10.1 18.5 10.8 19.1 C 11.5 19.7 12.5 19.7 13.2 19.1 C 13.9 18.5 14.8 18.9 16.2 18.9 C 18.6 18.8 19.5 16.2 17.8 14.2 C 15.4 11.4 14.7 8 14.4 3.5" />
+      <path d="M 8 16.5 Q 9.2 15.5 10.4 16.4" strokeWidth="1.5" />
+      <path d="M 13.6 16.4 Q 14.8 15.5 16 16.5" strokeWidth="1.5" />
+    </OutlineIcon>
+  );
+}
+
+function IconNoseSide(props: OutlineProps) {
+  return (
+    <OutlineIcon {...props}>
+      <path d="M 8.2 3.5 C 8.6 5.2 9.2 6.9 10.5 9.1 C 12.4 12.2 15.4 13.8 17 15.5 C 18.2 16.8 17.5 18.8 15.6 19.2 C 13.6 19.6 11.3 19.1 9.5 18.4 C 8.3 17.9 7.8 16.5 8.5 15.2" />
+      <path d="M 11.5 17.1 C 12.1 15.9 13.5 15.8 14.4 16.8" strokeWidth="1.5" />
     </OutlineIcon>
   );
 }

@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added custom **Nose** (`public/icons/nose.svg`, `icon:nose`) and **Nose side** (`public/icons/nose-side.svg`, `icon:nose-side`) SVG icons to **People** in the habit and quit icon picker.
+
 - Added custom **Mouth** (`public/icons/mouth.svg`, `icon:mouth`) and **Zipper mouth** (`public/icons/zipper-mouth.svg`, `icon:zipper-mouth`) SVG icons to **People** in the habit and quit icon picker.
 
 - Made the desktop **Search habits** and **Search quits** bars compact by default (`280px`) and auto-expand smoothly when the typed query exceeds that width (capped to the remaining row width; stay full-width on narrow mobile screens).
