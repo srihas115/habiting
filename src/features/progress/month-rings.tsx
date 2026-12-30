@@ -121,15 +121,17 @@ function Arc({
   ) : null;
 }
 
-/** Outer green ring: habits score. Inner purple ring: quits on track. */
+/** Outer ring: habits score. Inner ring: quits on track. */
 function Ring({
   day,
   quits,
   isBirthday,
+  classicRings,
 }: {
   day: CalendarDay;
   quits: boolean;
   isBirthday: boolean;
+  classicRings: boolean;
 }) {
   return (
     <svg className={styles.ring} viewBox="0 0 44 44" aria-hidden="true">
@@ -139,7 +141,9 @@ function Ring({
             ? styles.birthdayTrack
             : day.score === null
               ? styles.untracked
-              : styles.track
+              : classicRings && day.score === 100
+                ? styles.trackComplete
+                : styles.track
         }
         cx="22"
         cy="22"
@@ -193,9 +197,15 @@ export function MonthRings({
   const byDate = new Map(days.map((day) => [day.date, day]));
   const summary = monthSummary(days);
   const quits = (data.quits ?? []).some((quit) => !quit.hidden);
+  const habitRingColors = data.preferences?.habitRingColors ?? "theme";
+  const classicRings = habitRingColors === "classic";
   const title = monthName(shown);
   return (
-    <section className={styles.calendar} aria-labelledby="month-title">
+    <section
+      className={`${styles.calendar} ${classicRings ? styles.classicRings : ""}`}
+      data-habit-rings={habitRingColors}
+      aria-labelledby="month-title"
+    >
       <div className={styles.head}>
         <button
           className={styles.step}
@@ -255,7 +265,12 @@ export function MonthRings({
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => setPreviewDate(date)}
                       >
-                        <Ring day={day} quits={quits} isBirthday={isBirthday} />
+                        <Ring
+                          day={day}
+                          quits={quits}
+                          isBirthday={isBirthday}
+                          classicRings={classicRings}
+                        />
                         {isBirthday && (
                           <span
                             className={styles.birthdayBadge}

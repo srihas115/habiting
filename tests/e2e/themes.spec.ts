@@ -1,4 +1,8 @@
 import { chromium, expect, test, type Page } from "@playwright/test";
+import {
+  applyCommand,
+  emptyTracker,
+} from "../../src/features/local-tracker/model";
 import { cloudFixture } from "../fixtures/cloud";
 
 test.beforeEach(async ({ context }) => {
@@ -181,6 +185,128 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   expect(overflow).toBe(false);
+});
+
+test("switches habit ring colors to classic green and red and persists on reload", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const now = new Date();
+  const msDay = 86_400_000;
+  const iso = (daysAgo: number, hour = 12) => {
+    const d = new Date(now.getTime() - daysAgo * msDay);
+    d.setUTCHours(hour, 0, 0, 0);
+    return d.toISOString();
+  };
+  const ymd = (daysAgo: number) => iso(daysAgo).slice(0, 10);
+  const at = (daysAgo: number, hour = 12) => new Date(iso(daysAgo, hour));
+  let seq = 0;
+  const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
+
+  let data = emptyTracker("UTC", at(3, 8));
+  data = applyCommand(
+    data,
+    {
+      type: "add",
+      expectedToday: ymd(3),
+      input: {
+        name: "Drink water",
+        trackingType: "counter",
+        target: 2,
+        unit: "bottles",
+      },
+    },
+    { now: at(3, 8), id },
+  );
+  const habitId = data.habits[0]!.id;
+  // Day -3 (birthday): 2/2, Day -2: 0/2, Day -1: 1/2, Today: 2/2
+  for (const [daysAgo, count] of [
+    [3, 2],
+    [1, 1],
+    [0, 2],
+  ] as const) {
+    for (let i = 0; i < count; i++) {
+      data = applyCommand(
+        data,
+        {
+          type: "delta",
+          expectedToday: ymd(daysAgo),
+          habitId,
+          date: ymd(daysAgo),
+          delta: 1,
+        },
+        { now: at(daysAgo, 18), id },
+      );
+    }
+  }
+  const fixture = cloudFixture();
+  fixture.seed(data);
+  await fixture.attach(context);
+
+  await page.goto("/habits");
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Habit ring colors", exact: true }),
+  ).toBeVisible();
+  const toggle = page.getByRole("checkbox", {
+    name: /Use classic green & red habit rings/,
+  });
+  await expect(toggle).not.toBeChecked();
+
+  await toggle.check();
+  await expect(toggle).toBeChecked();
+
+  await page.reload();
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(toggle).toBeChecked();
+
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  const calendar = page.locator("section[data-habit-rings='classic']");
+  await expect(calendar).toBeVisible();
+
+  const labelFor = (daysAgo: number) =>
+    new Intl.DateTimeFormat("en", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${ymd(daysAgo)}T12:00:00Z`));
+
+  const readRing = (btnName: string) =>
+    calendar
+      .getByRole("button", { name: new RegExp(btnName) })
+      .evaluate((el) => {
+        const circles = Array.from(el.querySelectorAll("circle"));
+        return {
+          track: circles[0] ? getComputedStyle(circles[0]).stroke : null,
+          value: circles[1] ? getComputedStyle(circles[1]).stroke : null,
+        };
+      });
+
+  // Partial day (1/2): green arc + red remaining track.
+  const partial = await readRing(labelFor(1));
+  expect(partial.value).toBe("rgb(0, 128, 0)");
+  expect(partial.track).toBe("rgb(255, 8, 0)");
+
+  // Missed day (0/2): red track only.
+  const missed = await readRing(labelFor(2));
+  expect(missed.track).toBe("rgb(255, 8, 0)");
+  expect(missed.value).toBeNull();
+
+  // Completed day (2/2): green arc, no red track fringe.
+  const done = await readRing(labelFor(0));
+  expect(done.value).toBe("rgb(0, 128, 0)");
+  expect(done.track).toMatch(/rgba\(0, 0, 0, 0\)|none/);
+
+  // Turn the toggle off and verify ring stops using fixed green/red.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await toggle.uncheck();
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  await expect(page.locator("section[data-habit-rings='theme']")).toBeVisible();
 });
 
 test("Chrome reports no web app installability errors", async ({ baseURL }) => {

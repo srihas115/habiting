@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { commandSchema } from "../cloud-tracker/contracts";
 import { applyCommand, emptyTracker } from "../local-tracker/model";
 import {
   firstHabitOrQuitDate,
@@ -157,5 +158,36 @@ describe("month calendar", () => {
     );
     expect(firstHabitOrQuitDate(data)).toBe("2026-11-15");
     expect(firstMonth(data, "2026-12-26", "2026-12-29")).toBe("2026-11");
+  });
+
+  it("persists habitRingColors preference and validates cloud command", () => {
+    let data = emptyTracker("UTC", now);
+    const command = commandSchema.parse({
+      type: "preferences",
+      habitRingColors: "classic",
+      expectedToday: "2026-12-21",
+    });
+    expect(command.type).toBe("preferences");
+    data = applyCommand(
+      data,
+      {
+        type: "preferences",
+        habitRingColors: "classic",
+        expectedToday: "2026-12-21",
+      },
+      { now, id },
+    );
+    expect(data.preferences?.habitRingColors).toBe("classic");
+
+    data = applyCommand(
+      data,
+      {
+        type: "preferences",
+        habitRingColors: "theme",
+        expectedToday: "2026-12-21",
+      },
+      { now, id },
+    );
+    expect(data.preferences?.habitRingColors).toBe("theme");
   });
 });
