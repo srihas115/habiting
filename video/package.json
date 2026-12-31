@@ -1,0 +1,28 @@
+{
+  "name": "habiting-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remotion product video workspace for habiting (isolated from root app checks).",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "still": "node scripts/still.mjs",
+    "render": "node scripts/render.mjs",
+    "capture": "node scripts/capture-habiting.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.8.3"
+  }
+}

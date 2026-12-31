@@ -1,0 +1,10 @@
+[0:00.0] S01  Most habit apps only count all or nothing.
+[0:04.0] S02  In Habiting, every small step counts. One more page moves your day forward.
+[0:09.5] S03  Checkboxes, counters, checklists, focus timers, and folders, in one calm space.
+[0:15.5] S04  Thirteen settings sections keep everything clear, from reminders to thirty-day recovery.
+[0:21.5] S05  Your data stays yours. Encrypted cookies, salted PIN locks, and row-level security.
+[0:28.0] S06  Built for cross-device sync, with atomic retry receipts and validated JSON backups.
+[0:34.5] S07  Reset quits without losing your bests, with monthly rings and yearly squares.
+[0:40.5] S08  Jump anywhere with Command K, lock private items, and pick from ten palettes.
+[0:47.0] S09  Available on the web today, with native apps and integrations on the way.
+[0:52.5] S10  Habiting. Small steps. Lasting habits.

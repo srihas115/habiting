@@ -15,3 +15,12 @@ next-env.d.ts
 apps/android/.gradle/
 apps/android/**/build/
 .habiting-local/
+video/node_modules/
+video/out/
+video/.remotion/
+video/captures/
+video/public/audio/
+video/public/icons/
+video/public/screens/
+video/.venv/
+video/models/

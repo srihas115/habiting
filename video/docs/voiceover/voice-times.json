@@ -1,0 +1,76 @@
+{
+  "voice": "af_heart",
+  "speed": 0.99,
+  "lines": [
+    {
+      "shot": "S01",
+      "start": 0.32,
+      "duration": 2.201,
+      "windowEnd": 4.0,
+      "text": "Most habit apps only count all or nothing."
+    },
+    {
+      "shot": "S02",
+      "start": 4.28,
+      "duration": 4.501,
+      "windowEnd": 9.5,
+      "text": "In Habiting, every small step counts. One more page moves your day forward."
+    },
+    {
+      "shot": "S03",
+      "start": 9.78,
+      "duration": 5.214,
+      "windowEnd": 15.5,
+      "text": "Checkboxes, counters, checklists, focus timers, and folders, in one calm space."
+    },
+    {
+      "shot": "S04",
+      "start": 15.78,
+      "duration": 5.109,
+      "windowEnd": 21.5,
+      "text": "Thirteen settings sections keep everything clear, from reminders to thirty-day recovery."
+    },
+    {
+      "shot": "S05",
+      "start": 21.78,
+      "duration": 5.809,
+      "windowEnd": 28.0,
+      "text": "Your data stays yours. Encrypted cookies, salted PIN locks, and row-level security."
+    },
+    {
+      "shot": "S06",
+      "start": 28.28,
+      "duration": 5.24,
+      "windowEnd": 34.5,
+      "text": "Built for cross-device sync, with atomic retry receipts and validated JSON backups."
+    },
+    {
+      "shot": "S07",
+      "start": 34.78,
+      "duration": 4.383,
+      "windowEnd": 40.5,
+      "text": "Reset quits without losing your bests, with monthly rings and yearly squares."
+    },
+    {
+      "shot": "S08",
+      "start": 40.78,
+      "duration": 4.741,
+      "windowEnd": 47.0,
+      "text": "Jump anywhere with Command K, lock private items, and pick from ten palettes."
+    },
+    {
+      "shot": "S09",
+      "start": 47.28,
+      "duration": 4.232,
+      "windowEnd": 52.5,
+      "text": "Available on the web today, with native apps and integrations on the way."
+    },
+    {
+      "shot": "S10",
+      "start": 52.78,
+      "duration": 2.533,
+      "windowEnd": 57.0,
+      "text": "Habiting. Small steps. Lasting habits."
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+[
+  {
+    "group": "gyms",
+    "src": "icons/gyms/24-hour-fitness.png",
+    "name": "24-hour-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/9round.png",
+    "name": "9round"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/anytime-fitness.png",
+    "name": "anytime-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/barrys.png",
+    "name": "barrys"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/burn-boot-camp.png",
+    "name": "burn-boot-camp"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/chuze-fitness.png",
+    "name": "chuze-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/club-pilates.png",
+    "name": "club-pilates"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/crossfit.png",
+    "name": "crossfit"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/crunch-fitness.png",
+    "name": "crunch-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/cyclebar.png",
+    "name": "cyclebar"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/eos-fitness.png",
+    "name": "eos-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/equinox.png",
+    "name": "equinox"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/f45.png",
+    "name": "f45"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/fitness-connection.png",
+    "name": "fitness-connection"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/fitness-first.png",
+    "name": "fitness-first"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/golds-gym.png",
+    "name": "golds-gym"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/goodlife-fitness.png",
+    "name": "goodlife-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/la-fitness.png",
+    "name": "la-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/life-time.png",
+    "name": "life-time"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/onelife-fitness.png",
+    "name": "onelife-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/orangetheory.png",
+    "name": "orangetheory"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/planet-fitness.png",
+    "name": "planet-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/pure-barre.png",
+    "name": "pure-barre"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/puregym.png",
+    "name": "puregym"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/retro-fitness.png",
+    "name": "retro-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/snap-fitness.png",
+    "name": "snap-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/solidcore.png",
+    "name": "solidcore"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/vasa-fitness.png",
+    "name": "vasa-fitness"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/workout-anytime.png",
+    "name": "workout-anytime"
+  },
+  {
+    "group": "gyms",
+    "src": "icons/gyms/ymca.png",
+    "name": "ymca"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/applebees.png",
+    "name": "applebees"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/arbys.png",
+    "name": "arbys"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/baskin-robbins.png",
+    "name": "baskin-robbins"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/buffalo-wild-wings.png",
+    "name": "buffalo-wild-wings"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/burger-king.png",
+    "name": "burger-king"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/caribou-coffee.png",
+    "name": "caribou-coffee"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/carls-jr.png",
+    "name": "carls-jr"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/cava.png",
+    "name": "cava"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/cheesecake-factory.png",
+    "name": "cheesecake-factory"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/chick-fil-a.png",
+    "name": "chick-fil-a"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/chilis.png",
+    "name": "chilis"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/chipotle.png",
+    "name": "chipotle"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/cold-stone.png",
+    "name": "cold-stone"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/costa-coffee.png",
+    "name": "costa-coffee"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/cracker-barrel.png",
+    "name": "cracker-barrel"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/culvers.png",
+    "name": "culvers"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/dairy-queen.png",
+    "name": "dairy-queen"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/del-taco.png",
+    "name": "del-taco"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/dennys.png",
+    "name": "dennys"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/dominos.png",
+    "name": "dominos"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/dunkin.png",
+    "name": "dunkin"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/dutch-bros.png",
+    "name": "dutch-bros"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/firehouse-subs.png",
+    "name": "firehouse-subs"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/five-guys.png",
+    "name": "five-guys"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/greggs.png",
+    "name": "greggs"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/hardees.png",
+    "name": "hardees"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/ihop.png",
+    "name": "ihop"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/in-n-out.png",
+    "name": "in-n-out"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/jack-in-the-box.png",
+    "name": "jack-in-the-box"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/jersey-mikes.png",
+    "name": "jersey-mikes"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/jimmy-johns.png",
+    "name": "jimmy-johns"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/jollibee.png",
+    "name": "jollibee"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/kfc.png",
+    "name": "kfc"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/krispy-kreme.png",
+    "name": "krispy-kreme"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/little-caesars.png",
+    "name": "little-caesars"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/marcos-pizza.png",
+    "name": "marcos-pizza"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/mod-pizza.png",
+    "name": "mod-pizza"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/moes.png",
+    "name": "moes"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/nandos.png",
+    "name": "nandos"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/olive-garden.png",
+    "name": "olive-garden"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/outback.png",
+    "name": "outback"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/panda-express.png",
+    "name": "panda-express"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/panera.png",
+    "name": "panera"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/papa-johns.png",
+    "name": "papa-johns"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/peets-coffee.png",
+    "name": "peets-coffee"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/pei-wei.png",
+    "name": "pei-wei"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/pf-changs.png",
+    "name": "pf-changs"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/pizza-hut.png",
+    "name": "pizza-hut"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/popeyes.png",
+    "name": "popeyes"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/pret.png",
+    "name": "pret"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/qdoba.png",
+    "name": "qdoba"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/raising-canes.png",
+    "name": "raising-canes"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/red-lobster.png",
+    "name": "red-lobster"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/shake-shack.png",
+    "name": "shake-shack"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/sonic.png",
+    "name": "sonic"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/starbucks.png",
+    "name": "starbucks"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/subway.png",
+    "name": "subway"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/sweetgreen.png",
+    "name": "sweetgreen"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/texas-roadhouse.png",
+    "name": "texas-roadhouse"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/tim-hortons.png",
+    "name": "tim-hortons"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/waffle-house.png",
+    "name": "waffle-house"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/wendys.png",
+    "name": "wendys"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/whataburger.png",
+    "name": "whataburger"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/white-castle.png",
+    "name": "white-castle"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/wingstop.png",
+    "name": "wingstop"
+  },
+  {
+    "group": "restaurants",
+    "src": "icons/restaurants/zaxbys.png",
+    "name": "zaxbys"
+  }
+]
