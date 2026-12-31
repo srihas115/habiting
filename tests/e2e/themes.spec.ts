@@ -187,7 +187,7 @@ test("switches color palette themes while keeping neutral gray surfaces and pers
   expect(overflow).toBe(false);
 });
 
-test("switches habit ring colors to classic green and red and persists on reload", async ({
+test("switches progress ring colors to classic green habits and red quits and persists on reload", async ({
   context,
   page,
 }) => {
@@ -240,6 +240,17 @@ test("switches habit ring colors to classic green and red and persists on reload
       );
     }
   }
+  data = applyCommand(
+    data,
+    {
+      type: "quitAdd",
+      expectedToday: ymd(0),
+      mode: "automatic",
+      startedAt: iso(2, 8),
+      input: { name: "Soda" },
+    },
+    { now, id },
+  );
   const fixture = cloudFixture();
   fixture.seed(data);
   await fixture.attach(context);
@@ -248,10 +259,10 @@ test("switches habit ring colors to classic green and red and persists on reload
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Habit ring colors", exact: true }),
+    page.getByRole("heading", { name: "Progress ring colors", exact: true }),
   ).toBeVisible();
   const toggle = page.getByRole("checkbox", {
-    name: /Use classic green & red habit rings/,
+    name: /Use classic green & red rings/,
   });
   await expect(toggle).not.toBeChecked();
 
@@ -267,6 +278,13 @@ test("switches habit ring colors to classic green and red and persists on reload
   const calendar = page.locator("section[data-habit-rings='classic']");
   await expect(calendar).toBeVisible();
 
+  const legend = calendar.getByRole("list", { name: "Legend" });
+  await expect(legend).toContainText("Habits");
+  await expect(legend).toContainText("Quits on track");
+  await expect(legend).toContainText("Still to do");
+  await expect(legend).not.toContainText("Not tracked");
+  await expect(legend).not.toContainText("No habits");
+
   const labelFor = (daysAgo: number) =>
     new Intl.DateTimeFormat("en", {
       weekday: "long",
@@ -278,28 +296,29 @@ test("switches habit ring colors to classic green and red and persists on reload
   const readRing = (btnName: string) =>
     calendar
       .getByRole("button", { name: new RegExp(btnName) })
-      .evaluate((el) => {
-        const circles = Array.from(el.querySelectorAll("circle"));
-        return {
-          track: circles[0] ? getComputedStyle(circles[0]).stroke : null,
-          value: circles[1] ? getComputedStyle(circles[1]).stroke : null,
-        };
-      });
+      .evaluate((el) =>
+        Array.from(el.querySelectorAll("circle")).map(
+          (circle) => getComputedStyle(circle).stroke,
+        ),
+      );
 
-  // Partial day (1/2): green arc + red remaining track.
+  // Partial day (1/2) with active quit:
+  // [outer gray track, outer habit arc #008000, inner gray track, inner quit arc #FF0800]
   const partial = await readRing(labelFor(1));
-  expect(partial.value).toBe("rgb(0, 128, 0)");
-  expect(partial.track).toBe("rgb(255, 8, 0)");
+  expect(partial[1]).toBe("rgb(0, 128, 0)");
+  expect(partial[0]).not.toBe("rgb(255, 8, 0)");
+  expect(partial[3]).toBe("rgb(255, 8, 0)");
 
-  // Missed day (0/2): red track only.
+  // Missed day (0/2) with active quit:
+  // [outer gray track, inner gray track, inner quit arc #FF0800]
   const missed = await readRing(labelFor(2));
-  expect(missed.track).toBe("rgb(255, 8, 0)");
-  expect(missed.value).toBeNull();
+  expect(missed[0]).not.toBe("rgb(255, 8, 0)");
+  expect(missed[2]).toBe("rgb(255, 8, 0)");
 
-  // Completed day (2/2): green arc, no red track fringe.
+  // Completed day (2/2) with active quit:
   const done = await readRing(labelFor(0));
-  expect(done.value).toBe("rgb(0, 128, 0)");
-  expect(done.track).toMatch(/rgba\(0, 0, 0, 0\)|none/);
+  expect(done[1]).toBe("rgb(0, 128, 0)");
+  expect(done[3]).toBe("rgb(255, 8, 0)");
 
   // Turn the toggle off and verify ring stops using fixed green/red.
   await page.getByRole("tab", { name: "Settings", exact: true }).click();

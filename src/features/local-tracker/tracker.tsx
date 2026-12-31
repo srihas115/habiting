@@ -964,7 +964,7 @@ function HabitRingColorsSetting({
   return (
     <section className={styles.panel}>
       <div className={styles.choiceList}>
-        <h2>Habit ring colors</h2>
+        <h2>Progress ring colors</h2>
         <label>
           <input
             type="checkbox"
@@ -986,7 +986,7 @@ function HabitRingColorsSetting({
                 gap: 8,
               }}
             >
-              <span>Use classic green &amp; red habit rings</span>
+              <span>Use classic green &amp; red rings</span>
               <span
                 aria-hidden="true"
                 style={{
@@ -1016,7 +1016,7 @@ function HabitRingColorsSetting({
               </span>
             </span>
             <span className={styles.muted}>
-              Completed in #008000 and remaining in #FF0800 on the Progress
+              Habits in #008000 and Quits on track in #FF0800 on the Progress
               calendar.
             </span>
           </span>

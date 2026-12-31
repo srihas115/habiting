@@ -14,6 +14,7 @@ export default defineConfig([
     "next-env.d.ts",
     "apps/android/.gradle/**",
     "apps/android/**/build/**",
+    "video/**",
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -34,8 +34,7 @@
 }
 .sidebarBrand :global(.brand-row),
 .header :global(.brand-row) {
-  flex-wrap: wrap;
-  row-gap: 0;
+  flex-wrap: nowrap;
 }
 .sidebarBrand :global(.brand-mark),
 .header :global(.brand-mark) {
