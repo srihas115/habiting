@@ -4,7 +4,9 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
-- Added a **Use classic green & red habit rings** toggle under **Settings → App → Appearance** (`preferences.habitRingColors`: `theme` or `classic`) so the Progress calendar’s **Habits** rings can optionally use classic green (`#008000`) for completed progress and red (`#FF0800`) for remaining progress instead of following the active theme.
+- Made the **dev preview** badge much smaller (`8px`, `padding: 2px 5px`, softer border) and kept it on the same line to the right of the **habiting** wordmark instead of wrapping above **by srihas**.
+
+- Updated the **Use classic green & red rings** toggle under **Settings → App → Appearance** (`preferences.habitRingColors`: `theme` or `classic`) so classic mode colors **Habits** in `#008000` and **Quits on track** in `#FF0800` while keeping **Still to do** gray; removed the **Not tracked** / **No habits** legend entry and untracked outer ring stroke from the Progress calendar.
 
 - Refined **Quits → Gallery** cards: added the `⋯` menu with **Stats** inside the dropdown, removed extra double spacing between the icon and quit name, and added the live elapsed timer (or day count) right above **Start again…**.
 

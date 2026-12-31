@@ -126,12 +126,10 @@ function Ring({
   day,
   quits,
   isBirthday,
-  classicRings,
 }: {
   day: CalendarDay;
   quits: boolean;
   isBirthday: boolean;
-  classicRings: boolean;
 }) {
   return (
     <svg className={styles.ring} viewBox="0 0 44 44" aria-hidden="true">
@@ -141,9 +139,7 @@ function Ring({
             ? styles.birthdayTrack
             : day.score === null
               ? styles.untracked
-              : classicRings && day.score === 100
-                ? styles.trackComplete
-                : styles.track
+              : styles.track
         }
         cx="22"
         cy="22"
@@ -265,12 +261,7 @@ export function MonthRings({
                         aria-current={date === today ? "date" : undefined}
                         onClick={() => setPreviewDate(date)}
                       >
-                        <Ring
-                          day={day}
-                          quits={quits}
-                          isBirthday={isBirthday}
-                          classicRings={classicRings}
-                        />
+                        <Ring day={day} quits={quits} isBirthday={isBirthday} />
                         {isBirthday && (
                           <span
                             className={styles.birthdayBadge}
@@ -303,10 +294,6 @@ export function MonthRings({
         <li>
           <span className={styles.swatchTrack} aria-hidden="true" />
           Still to do
-        </li>
-        <li>
-          <span className={styles.swatchUntracked} aria-hidden="true" />
-          {quits ? "Not tracked" : "No habits"}
         </li>
       </ul>
       <dl className={`${styles.summary} ${quits ? styles.summaryWide : ""}`}>
