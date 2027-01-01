@@ -293,30 +293,49 @@ test("switches progress ring colors to classic green habits and red quits and pe
       timeZone: "UTC",
     }).format(new Date(`${ymd(daysAgo)}T12:00:00Z`));
 
-  const readRing = (btnName: string) =>
-    calendar
-      .getByRole("button", { name: new RegExp(btnName) })
+  let shownMonth = ymd(0).slice(0, 7);
+  const showMonthOf = async (daysAgo: number) => {
+    const target = ymd(daysAgo).slice(0, 7);
+    while (shownMonth > target) {
+      await calendar.getByRole("button", { name: "Previous month" }).click();
+      const [y, m] = shownMonth.split("-").map(Number);
+      const prev = new Date(Date.UTC(y, m - 2, 1));
+      shownMonth = prev.toISOString().slice(0, 7);
+    }
+    while (shownMonth < target) {
+      await calendar.getByRole("button", { name: "Next month" }).click();
+      const [y, m] = shownMonth.split("-").map(Number);
+      const next = new Date(Date.UTC(y, m, 1));
+      shownMonth = next.toISOString().slice(0, 7);
+    }
+  };
+
+  const readRing = async (daysAgo: number) => {
+    await showMonthOf(daysAgo);
+    return calendar
+      .getByRole("button", { name: new RegExp(labelFor(daysAgo)) })
       .evaluate((el) =>
         Array.from(el.querySelectorAll("circle")).map(
           (circle) => getComputedStyle(circle).stroke,
         ),
       );
+  };
 
   // Partial day (1/2) with active quit:
   // [outer gray track, outer habit arc #008000, inner gray track, inner quit arc #FF0800]
-  const partial = await readRing(labelFor(1));
+  const partial = await readRing(1);
   expect(partial[1]).toBe("rgb(0, 128, 0)");
   expect(partial[0]).not.toBe("rgb(255, 8, 0)");
   expect(partial[3]).toBe("rgb(255, 8, 0)");
 
   // Missed day (0/2) with active quit:
   // [outer gray track, inner gray track, inner quit arc #FF0800]
-  const missed = await readRing(labelFor(2));
+  const missed = await readRing(2);
   expect(missed[0]).not.toBe("rgb(255, 8, 0)");
   expect(missed[2]).toBe("rgb(255, 8, 0)");
 
   // Completed day (2/2) with active quit:
-  const done = await readRing(labelFor(0));
+  const done = await readRing(0);
   expect(done[1]).toBe("rgb(0, 128, 0)");
   expect(done[3]).toBe("rgb(255, 8, 0)");
 
