@@ -4,6 +4,12 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added the **Opal** app icon (`public/icons/opal.png`, `icon:opal-logo`) to **Learning & work** in the habit and quit icon picker.
+
+- Added **Gallery** view for **Habits** (`preferences.habitView`: `list` or `gallery`), with a **List | Gallery** toggle on the **Habits** toolbar and a **Habit view** option under **Settings → App → Habits**. Gallery cards show the habit icon, name, `⋯` menu (with **Stats / Activity history** inside), centered progress ring, and full-width bottom controls for boolean, counter, timer, and checklist habits.
+
+- Added `⌘F` / `Ctrl+F` shortcut support to focus and select the current tab’s search bar (alongside `/`) on **Habits**, **Quit**, **Yearly**, and **Settings**; leaves native browser Find intact on tabs without a search bar or when a dialog is open.
+
 - Made the **dev preview** badge much smaller (`8px`, `padding: 2px 5px`, softer border) and kept it on the same line to the right of the **habiting** wordmark instead of wrapping above **by srihas**.
 
 - Updated the **Use classic green & red rings** toggle under **Settings → App → Appearance** (`preferences.habitRingColors`: `theme` or `classic`) so classic mode colors **Habits** in `#008000` and **Quits on track** in `#FF0800` while keeping **Still to do** gray; removed the **Not tracked** / **No habits** legend entry and untracked outer ring stroke from the Progress calendar.

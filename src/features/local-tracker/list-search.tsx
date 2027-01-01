@@ -29,7 +29,7 @@ export function ListSearch({
         className={`${styles.listSearch} ${styles.listSearchWithHint}`}
         type="search"
         size={autoSize ? 1 : undefined}
-        aria-keyshortcuts="/"
+        aria-keyshortcuts="/ Meta+f Control+f"
         title="Press / to search"
         aria-label={label}
         placeholder={label}

@@ -277,6 +277,7 @@ export const tablerIcons: Readonly<Record<string, Icon>> = {
   language: IconLanguage,
   duolingo: IconDuolingo,
   "duolingo-logo": IconDuolingoLogo,
+  "opal-logo": IconOpalLogo,
   bulb: IconBulb,
   code: IconCode,
   "terminal-2": IconTerminal2,
@@ -465,6 +466,26 @@ function IconDuolingoLogo({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/icons/duolingo.png"
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden={ariaHidden}
+      className={className}
+      style={{ objectFit: "contain" }}
+    />
+  );
+}
+
+function IconOpalLogo({
+  size = 24,
+  className,
+  "aria-hidden": ariaHidden,
+}: OutlineProps) {
+  return (
+    // Bundled Opal screen-time app icon mark; no third-party request at runtime.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/icons/opal.png"
       width={size}
       height={size}
       alt=""

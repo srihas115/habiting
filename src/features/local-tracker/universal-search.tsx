@@ -14,7 +14,7 @@ export const settingsIndex = {
   themes:
     "Themes|color palette hunter green sage cream midnight lime lavender indigo ocean blue terracotta sand mint charcoal metallic brushed titanium gunmetal electric blue black steel gold",
   deletion: "When I delete a habit|timing tomorrow",
-  habits: "Habits|move completed to bottom",
+  habits: "Habits|move completed to bottom view list gallery",
   quit: "Quit|ask before resetting streak confirmation view list gallery indicator ring border bar tank fill",
   yearly: "Yearly|annual goals books tab show hide",
   notifications: "Notifications|reminders alerts time schedule push",
@@ -77,9 +77,17 @@ export function UniversalSearch({
         setOpen(true);
         return;
       }
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.shiftKey)
+      const isFindShortcut =
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "f";
+      if (
+        !isFindShortcut &&
+        (event.key !== "/" || event.ctrlKey || event.metaKey || event.shiftKey)
+      )
         return;
       if (
+        !isFindShortcut &&
         event.target instanceof HTMLElement &&
         (event.target.isContentEditable ||
           event.target.closest("input,textarea,select,[role=textbox]"))

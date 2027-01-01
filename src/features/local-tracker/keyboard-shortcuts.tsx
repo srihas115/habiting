@@ -35,7 +35,10 @@ export function ShortcutCombo({ keys }: { keys: string[] }) {
 }
 
 const shortcuts: { label: string; keys: string[][] }[] = [
-  { label: "Focus search in current tab", keys: [["/"]] },
+  {
+    label: "Focus search in current tab",
+    keys: [["/"], ["⌘", "F"], ["Ctrl", "F"]],
+  },
   {
     label: "Search all habits, quits, and settings",
     keys: [

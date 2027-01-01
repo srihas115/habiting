@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { commandSchema } from "../cloud-tracker/contracts";
 import { applyCommand, emptyTracker, type LocalHabit } from "./model";
 import { moveId, sortHabits, sortQuits } from "./sort";
 
@@ -189,6 +190,23 @@ describe("habit and quit sorting", () => {
       { now, id },
     );
     expect(data.preferences?.moveCompletedToBottom).toBe(true);
+
+    const parsed = commandSchema.parse({
+      type: "preferences",
+      habitView: "gallery",
+      expectedToday: day,
+    });
+    expect(parsed.type).toBe("preferences");
+    data = applyCommand(
+      data,
+      {
+        type: "preferences",
+        habitView: "gallery",
+        expectedToday: day,
+      },
+      { now, id },
+    );
+    expect(data.preferences?.habitView).toBe("gallery");
   });
 
   it("moves completed habits to the bottom while preserving relative order", () => {

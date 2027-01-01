@@ -240,6 +240,8 @@ export const sortPreferenceSchema = z.strictObject({
   order: z.enum(sortOrders),
 });
 export type SortPreference = z.infer<typeof sortPreferenceSchema>;
+export const habitViews = ["list", "gallery"] as const;
+export type HabitView = (typeof habitViews)[number];
 export const quitViews = ["list", "gallery"] as const;
 export type QuitView = (typeof quitViews)[number];
 export const quitIndicators = ["ring", "border", "tank"] as const;
@@ -250,6 +252,7 @@ const preferencesSchema = z.strictObject({
   /** When Delete/Restore take effect: right away, from tomorrow, or ask each time. */
   deleteTiming: z.enum(deleteTimings).optional(),
   habitSort: sortPreferenceSchema.optional(),
+  habitView: z.enum(habitViews).optional(),
   quitSort: sortPreferenceSchema.optional(),
   quitView: z.enum(quitViews).optional(),
   quitIndicator: z.enum(quitIndicators).optional(),
@@ -307,6 +310,7 @@ export type TrackerCommand = Dated &
     | {
         type: "preferences";
         deleteTiming?: DeleteTiming;
+        habitView?: HabitView;
         quitView?: QuitView;
         quitIndicator?: QuitIndicator;
         habitRingColors?: HabitRingColorMode;
@@ -778,6 +782,9 @@ export function applyCommand(
       ...data.preferences,
       ...(command.deleteTiming !== undefined
         ? { deleteTiming: command.deleteTiming }
+        : {}),
+      ...(command.habitView !== undefined
+        ? { habitView: command.habitView }
         : {}),
       ...(command.quitView !== undefined ? { quitView: command.quitView } : {}),
       ...(command.quitIndicator !== undefined

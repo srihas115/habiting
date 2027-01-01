@@ -79,6 +79,7 @@ export const iconKeywords: Record<string, string> = {
   "brand-tiktok": "tiktok social media video",
   duolingo: "duo owl bird language learn learning spanish french streak",
   "duolingo-logo": "duolingo duo owl bird language learn learning logo app",
+  "opal-logo": "opal screen time focus blocker block apps logo app",
   "tools-kitchen-2": "restaurant eat out dining",
   "building-store":
     "restaurant restaurants eat out eating out dining diner cafe takeaway takeout fast food",

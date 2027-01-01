@@ -940,6 +940,18 @@ test("shows keycap hints and opens keyboard shortcuts with Ctrl+/", async ({
   await expect(page.locator('[role="tabpanel"] kbd')).toHaveCount(0);
   await local.clear();
 
+  // ⌘+F / Ctrl+F also focuses and selects the current tab's search bar.
+  await local.fill("walk");
+  await dateInput.focus();
+  await page.keyboard.press("Meta+f");
+  await expect(local).toBeFocused();
+  await page.keyboard.type("water");
+  await expect(local).toHaveValue("water");
+  await dateInput.focus();
+  await page.keyboard.press("Control+f");
+  await expect(local).toBeFocused();
+  await local.clear();
+
   await page.keyboard.press("Control+/");
   const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(dialog).toBeVisible();
@@ -1141,4 +1153,82 @@ test("checklist habits distinguish each named check-in and report what was misse
   await expect(morning).toBeChecked();
   await expect(evening).toBeChecked();
   await expect(score(page)).toHaveText("100.00%");
+});
+
+test("switches Habits between List and Gallery views, syncs with Settings, and opens Stats from card menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setup(page);
+  await add(page, "Stretch");
+  await add(page, "Drink water", 3);
+
+  const toggle = page.getByRole("group", { name: "Habits view" });
+  const listBtn = toggle.getByRole("button", { name: "List", exact: true });
+  const galleryBtn = toggle.getByRole("button", {
+    name: "Gallery",
+    exact: true,
+  });
+  await expect(listBtn).toHaveAttribute("aria-pressed", "true");
+
+  await galleryBtn.click();
+  await expect(galleryBtn).toHaveAttribute("aria-pressed", "true");
+
+  // Reload preserves gallery view.
+  await page.reload();
+  await expect(galleryBtn).toHaveAttribute("aria-pressed", "true");
+
+  // Actions work directly inside Gallery cards.
+  const stretchCard = page.getByRole("article", {
+    name: "Stretch",
+    exact: true,
+  });
+  await stretchCard
+    .getByRole("button", { name: "Mark Stretch complete" })
+    .click();
+  await expect(
+    stretchCard.getByRole("button", { name: "Mark Stretch incomplete" }),
+  ).toBeVisible();
+
+  const waterCard = page.getByRole("article", {
+    name: "Drink water",
+    exact: true,
+  });
+  await waterCard.getByRole("button", { name: "Increase Drink water" }).click();
+  await expect(waterCard).toContainText("1/3");
+
+  // Three-dots menu includes Stats dialog.
+  await waterCard
+    .getByRole("button", { name: "Actions for Drink water" })
+    .click();
+  await page.getByRole("menuitem", { name: "Stats" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Stats for Drink water" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Synced with Settings → App → Habits → Habit view.
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings categories" })
+    .getByRole("button", { name: "Habits", exact: true })
+    .click();
+  const viewGroup = page.getByRole("radiogroup", { name: "Habit view" });
+  await expect(
+    viewGroup.getByRole("radio", { name: "Gallery", exact: true }),
+  ).toBeChecked();
+  await viewGroup.getByRole("radio", { name: "List", exact: true }).click();
+
+  await page.getByRole("tab", { name: "Habits", exact: true }).click();
+  await expect(listBtn).toHaveAttribute("aria-pressed", "true");
+
+  // No horizontal overflow on 390px or 320px mobile in Gallery view.
+  await galleryBtn.click();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(overflow).toBe(false);
+  }
 });

@@ -38,6 +38,8 @@ import {
   IconEye,
   IconEyeOff,
   IconFolder,
+  IconLayoutGrid,
+  IconLayoutList,
   IconLock,
   IconMinus,
   IconMoodPlus,
@@ -81,6 +83,7 @@ import {
   type DeleteTiming,
   type HabitInput,
   type HabitRingColorMode,
+  type HabitView,
   type TrackerCommand,
   type LocalHabit,
   type TimerConfig,
@@ -2711,6 +2714,7 @@ export function CloudTracker({
     },
     unhide?: (id: string) => void,
     onOpenDayOverride?: (date: string) => void,
+    viewMode: HabitView = "list",
   ) => {
     const goal = effectiveTrackingType(settings);
     const isOffDay = intervalStatus !== null && !intervalStatus.due;
@@ -2727,6 +2731,477 @@ export function CloudTracker({
         ? (entry?.itemsSnapshot ?? settings.items ?? [])
         : [];
     const checkedIds = new Set(entry?.checkedItems ?? []);
+    const menuItems = [
+      ...(viewMode === "gallery"
+        ? [
+            {
+              label: "Stats",
+              icon: <IconChartBar size={18} aria-hidden="true" />,
+              onSelect: () => setHistoryId(habit.id),
+            },
+          ]
+        : []),
+      ...(order &&
+      !query &&
+      habitFolderFilter === "all" &&
+      order.habitSort.by === "custom" &&
+      order.total > 1
+        ? [
+            {
+              label: "Move up",
+              icon: <IconArrowUp size={18} aria-hidden="true" />,
+              disabled: order.rowIndex === 0,
+              onSelect: () =>
+                void run(() =>
+                  perform({
+                    type: "reorder",
+                    target: "habits",
+                    ids: moveId(order.orderedIds, habit.id, "up"),
+                    expectedToday: today,
+                  }),
+                ),
+            },
+            {
+              label: "Move down",
+              icon: <IconArrowDown size={18} aria-hidden="true" />,
+              disabled: order.rowIndex === order.total - 1,
+              onSelect: () =>
+                void run(() =>
+                  perform({
+                    type: "reorder",
+                    target: "habits",
+                    ids: moveId(order.orderedIds, habit.id, "down"),
+                    expectedToday: today,
+                  }),
+                ),
+            },
+          ]
+        : []),
+      {
+        label: "Edit",
+        icon: <IconPencil size={18} aria-hidden="true" />,
+        onSelect: () => openEditor(habit),
+      },
+      {
+        label: "Move to folder…",
+        icon: <IconFolder size={18} aria-hidden="true" />,
+        onSelect: () => setMovingHabitId(habit.id),
+      },
+      ...(unhide
+        ? [
+            {
+              label: "Unhide",
+              icon: <IconEye size={18} aria-hidden="true" />,
+              onSelect: () => unhide(habit.id),
+            },
+          ]
+        : [
+            {
+              label: "Hidden Habits",
+              icon: <IconEyeOff size={18} aria-hidden="true" />,
+              onSelect: () =>
+                void run(() =>
+                  perform({
+                    type: "habitHidden",
+                    habitId: habit.id,
+                    hidden: true,
+                    expectedToday: today,
+                  }),
+                ),
+            },
+          ]),
+      {
+        label: tomorrow.active ? "Delete" : "Cancel delete",
+        icon: tomorrow.active ? (
+          <IconTrash size={18} aria-hidden="true" />
+        ) : (
+          <IconArrowBackUp size={18} aria-hidden="true" />
+        ),
+        danger: tomorrow.active,
+        disabled: day !== today,
+        onSelect: () => {
+          if (!tomorrow.active)
+            void run(() =>
+              perform({
+                type: "active",
+                habitId: habit.id,
+                active: true,
+                expectedToday: today,
+              }),
+            );
+          else if (deleteTiming === "tomorrow") remove(habit.id, false);
+          else setConfirmDelete(habit.id);
+        },
+      },
+    ];
+    const historyDialog = historyId === habit.id && (
+      <ConfirmDialog
+        open
+        size="xl"
+        title={`Stats for ${habit.name}`}
+        onClose={() => setHistoryId(null)}
+        actions={
+          <button className={styles.button} onClick={() => setHistoryId(null)}>
+            Close
+          </button>
+        }
+      >
+        <HabitActivityChart
+          id={`habit-history-${habit.id}`}
+          habit={habit}
+          progress={data!.progress}
+          today={today}
+          selectedDay={day}
+          onOpenDay={
+            onOpenDayOverride
+              ? (date) => {
+                  setHistoryId(null);
+                  onOpenDayOverride(date);
+                }
+              : order
+                ? (date) => {
+                    setHistoryId(null);
+                    setDayChoice(date === today ? "today" : date);
+                  }
+                : undefined
+          }
+        />
+      </ConfirmDialog>
+    );
+    const habitHints = (
+      <>
+        {settings.trackingType === "interval" &&
+          settings.interval &&
+          intervalStatus && (
+            <span className={styles.hint}>
+              {describeIntervalSchedule(settings.interval)} ·{" "}
+              {intervalStatus.label}
+            </span>
+          )}
+        {startedDate === null ? (
+          <span className={styles.hint}>Starts when you first log it</span>
+        ) : (
+          day < startedDate && (
+            <span className={styles.hint}>
+              First logged {formatDay(startedDate)}
+            </span>
+          )
+        )}
+        {day === today && !tomorrow.active && (
+          <span className={styles.hint}>Deletes tomorrow</span>
+        )}
+        {day === today && changing && (
+          <span className={styles.hint}>
+            Tomorrow: {tomorrow.target}{" "}
+            {tomorrow.unit ||
+              (tomorrow.trackingType === "boolean"
+                ? "check-in"
+                : tomorrow.trackingType === "checklist"
+                  ? tomorrow.target === 1
+                    ? "check-in"
+                    : "check-ins"
+                  : "steps")}
+          </span>
+        )}
+      </>
+    );
+    if (viewMode === "gallery") {
+      const done = count === 1;
+      const pct = Math.max(0, Math.min(100, fraction * 100));
+      return (
+        <article
+          key={habit.id}
+          className={`${styles.habitGalleryCard} ${fraction === 1 ? styles.complete : ""} ${isOffDay ? styles.habitOffDay : ""}`}
+          aria-label={habit.name}
+        >
+          <div className={styles.habitGalleryHead}>
+            <h2 className={styles.habitGalleryTitle}>
+              {habit.icon && <HabitIcon value={habit.icon} />}
+              {habit.name}
+            </h2>
+            <div className={styles.habitGalleryMenuWrap}>
+              <HabitMenu
+                name={habit.name}
+                disabled={pending}
+                items={menuItems}
+              />
+            </div>
+          </div>
+          <div className={styles.habitGalleryBody}>
+            <div
+              className={styles.habitGalleryRingWrap}
+              role="img"
+              aria-label={
+                goal === "timer"
+                  ? `${habit.name}: ${formatDuration(count)} of ${formatDuration(settings.target)}`
+                  : goal === "boolean"
+                    ? `${habit.name}: ${done ? "complete" : "not complete"}`
+                    : `${habit.name}: ${count} of ${settings.target}${goal === "counter" && settings.unit ? ` ${settings.unit}` : ""}`
+              }
+            >
+              <svg
+                className={styles.habitGalleryRing}
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+              >
+                <circle
+                  className={styles.habitGalleryRingTrack}
+                  cx="50"
+                  cy="50"
+                  r="42"
+                />
+                {pct > 0 && (
+                  <circle
+                    className={styles.habitGalleryRingValue}
+                    cx="50"
+                    cy="50"
+                    r="42"
+                    pathLength="100"
+                    strokeDasharray={`${pct} 100`}
+                  />
+                )}
+              </svg>
+              <div className={styles.habitGalleryRingCenter}>
+                {goal === "boolean" ? (
+                  done ? (
+                    <IconCheck
+                      size={30}
+                      stroke={2}
+                      className={styles.habitGalleryRingCheck}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span className={styles.habitGalleryRingSub}>To do</span>
+                  )
+                ) : goal === "timer" ? (
+                  <>
+                    <span
+                      className={`${styles.habitGalleryRingLabel} ${styles.habitGalleryRingLabelTimer}`}
+                    >
+                      {formatDuration(count)}
+                    </span>
+                    <span className={styles.habitGalleryRingSub}>
+                      of {formatDuration(settings.target)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.habitGalleryRingLabel}>
+                      {count}/{settings.target}
+                    </span>
+                    <span className={styles.habitGalleryRingSub}>
+                      {goal === "checklist" ? "done" : settings.unit || "steps"}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+            {(settings.trackingType === "interval" ||
+              startedDate === null ||
+              day < startedDate ||
+              (day === today && (!tomorrow.active || changing))) && (
+              <div className={styles.habitGalleryHints}>{habitHints}</div>
+            )}
+          </div>
+          <div className={styles.habitGalleryFooter}>
+            {goal === "boolean" ? (
+              <button
+                type="button"
+                className={`${done ? `${styles.button} ${styles.habitGalleryDoneBtn}` : styles.primary} ${styles.habitGalleryAction}`}
+                aria-label={
+                  done
+                    ? `Mark ${habit.name} incomplete`
+                    : `Mark ${habit.name} complete`
+                }
+                aria-pressed={done}
+                disabled={pending}
+                onClick={() => {
+                  const next = !done;
+                  const previousScore =
+                    next && day === today ? dayView(data!, today).score : null;
+                  void run(() =>
+                    perform({
+                      type: "check",
+                      habitId: habit.id,
+                      date: day,
+                      checked: next,
+                      expectedVersion: entry?.version ?? 0,
+                      expectedToday: today,
+                    }),
+                  ).then((ok) => {
+                    if (ok && next) {
+                      triggerHabitPop(habit.id);
+                      triggerScorePop();
+                      maybeCelebrateToday(day, previousScore);
+                    }
+                  });
+                }}
+              >
+                {done ? (
+                  <>
+                    <IconCheck size={17} stroke={2} aria-hidden="true" />
+                    Done
+                  </>
+                ) : (
+                  "Mark done"
+                )}
+              </button>
+            ) : goal === "counter" ? (
+              <div className={styles.habitGalleryCounter}>
+                <button
+                  className={styles.iconButton}
+                  aria-label={`Decrease ${habit.name}`}
+                  disabled={pending || count === 0}
+                  onClick={() => {
+                    void run(() =>
+                      perform({
+                        type: "delta",
+                        habitId: habit.id,
+                        date: day,
+                        delta: -1,
+                        expectedToday: today,
+                      }),
+                    );
+                  }}
+                >
+                  <IconMinus size={18} aria-hidden="true" />
+                </button>
+                <span
+                  className={`${styles.count}${popHabits[habit.id] ? " pop" : ""}`}
+                >
+                  {count}
+                </span>
+                <button
+                  className={styles.iconButton}
+                  aria-label={`Increase ${habit.name}`}
+                  disabled={pending || count === settings.target}
+                  onClick={() => {
+                    const previousScore =
+                      day === today ? dayView(data!, today).score : null;
+                    void run(() =>
+                      perform({
+                        type: "delta",
+                        habitId: habit.id,
+                        date: day,
+                        delta: 1,
+                        expectedToday: today,
+                      }),
+                    ).then((ok) => {
+                      if (ok) {
+                        triggerHabitPop(habit.id);
+                        triggerScorePop();
+                        maybeCelebrateToday(day, previousScore);
+                      }
+                    });
+                  }}
+                >
+                  <IconPlus size={18} aria-hidden="true" />
+                </button>
+              </div>
+            ) : goal === "timer" ? (
+              <div className={styles.habitGalleryCounter}>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={`Remove 1 minute from ${habit.name}`}
+                  disabled={pending || count === 0}
+                  onClick={() =>
+                    void run(() =>
+                      perform({
+                        type: "setSeconds",
+                        habitId: habit.id,
+                        date: day,
+                        seconds: Math.max(0, count - 60),
+                        expectedToday: today,
+                      }),
+                    )
+                  }
+                >
+                  <IconMinus size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.primary} ${styles.habitGalleryTimerStart}`}
+                  aria-label={`${count > 0 && count < settings.target ? "Resume" : "Start"} ${habit.name}`}
+                  disabled={pending}
+                  onClick={() =>
+                    setActiveTimer({ habitId: habit.id, date: day })
+                  }
+                >
+                  <IconPlayerPlay size={16} aria-hidden="true" />
+                  {count > 0 && count < settings.target ? "Resume" : "Start"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={`Add 1 minute to ${habit.name}`}
+                  disabled={pending || count >= settings.target}
+                  onClick={() => {
+                    const previousScore =
+                      day === today ? dayView(data!, today).score : null;
+                    void run(() =>
+                      perform({
+                        type: "setSeconds",
+                        habitId: habit.id,
+                        date: day,
+                        seconds: Math.min(settings.target, count + 60),
+                        expectedToday: today,
+                      }),
+                    ).then((ok) => {
+                      if (ok) {
+                        triggerScorePop();
+                        maybeCelebrateToday(day, previousScore);
+                      }
+                    });
+                  }}
+                >
+                  <IconPlus size={18} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className={styles.habitGalleryChecklist}>
+                {checklistItems.map((item) => (
+                  <HabitChecklistItem
+                    key={`${habit.id}:${day}:${item.id}`}
+                    habitName={habit.name}
+                    label={
+                      item.reminderTime
+                        ? `${item.label} · ${formatReminderTime(item.reminderTime)}`
+                        : item.label
+                    }
+                    checked={checkedIds.has(item.id)}
+                    disabled={pending}
+                    onChange={async (checked) => {
+                      const previousScore =
+                        checked && day === today
+                          ? dayView(data!, today).score
+                          : null;
+                      const ok = await run(() =>
+                        perform({
+                          type: "checkItem",
+                          habitId: habit.id,
+                          date: day,
+                          itemId: item.id,
+                          checked,
+                          expectedVersion: entry?.version ?? 0,
+                          expectedToday: today,
+                        }),
+                      );
+                      if (ok && checked) {
+                        triggerScorePop();
+                        maybeCelebrateToday(day, previousScore);
+                      }
+                      return ok;
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+          {historyDialog}
+        </article>
+      );
+    }
     return (
       <article
         key={habit.id}
@@ -2979,104 +3454,7 @@ export function CloudTracker({
           >
             <IconChartBar size={20} stroke={1.75} aria-hidden="true" />
           </button>
-          <HabitMenu
-            name={habit.name}
-            disabled={pending}
-            items={[
-              ...(order &&
-              !query &&
-              habitFolderFilter === "all" &&
-              order.habitSort.by === "custom" &&
-              order.total > 1
-                ? [
-                    {
-                      label: "Move up",
-                      icon: <IconArrowUp size={18} aria-hidden="true" />,
-                      disabled: order.rowIndex === 0,
-                      onSelect: () =>
-                        void run(() =>
-                          perform({
-                            type: "reorder",
-                            target: "habits",
-                            ids: moveId(order.orderedIds, habit.id, "up"),
-                            expectedToday: today,
-                          }),
-                        ),
-                    },
-                    {
-                      label: "Move down",
-                      icon: <IconArrowDown size={18} aria-hidden="true" />,
-                      disabled: order.rowIndex === order.total - 1,
-                      onSelect: () =>
-                        void run(() =>
-                          perform({
-                            type: "reorder",
-                            target: "habits",
-                            ids: moveId(order.orderedIds, habit.id, "down"),
-                            expectedToday: today,
-                          }),
-                        ),
-                    },
-                  ]
-                : []),
-              {
-                label: "Edit",
-                icon: <IconPencil size={18} aria-hidden="true" />,
-                onSelect: () => openEditor(habit),
-              },
-              {
-                label: "Move to folder…",
-                icon: <IconFolder size={18} aria-hidden="true" />,
-                onSelect: () => setMovingHabitId(habit.id),
-              },
-              ...(unhide
-                ? [
-                    {
-                      label: "Unhide",
-                      icon: <IconEye size={18} aria-hidden="true" />,
-                      onSelect: () => unhide(habit.id),
-                    },
-                  ]
-                : [
-                    {
-                      label: "Hidden Habits",
-                      icon: <IconEyeOff size={18} aria-hidden="true" />,
-                      onSelect: () =>
-                        void run(() =>
-                          perform({
-                            type: "habitHidden",
-                            habitId: habit.id,
-                            hidden: true,
-                            expectedToday: today,
-                          }),
-                        ),
-                    },
-                  ]),
-              {
-                label: tomorrow.active ? "Delete" : "Cancel delete",
-                icon: tomorrow.active ? (
-                  <IconTrash size={18} aria-hidden="true" />
-                ) : (
-                  <IconArrowBackUp size={18} aria-hidden="true" />
-                ),
-                danger: tomorrow.active,
-                disabled: day !== today,
-                onSelect: () => {
-                  if (!tomorrow.active)
-                    void run(() =>
-                      perform({
-                        type: "active",
-                        habitId: habit.id,
-                        active: true,
-                        expectedToday: today,
-                      }),
-                    );
-                  else if (deleteTiming === "tomorrow") remove(habit.id, false);
-                  else setConfirmDelete(habit.id);
-                },
-              },
-            ]}
-          />
+          <HabitMenu name={habit.name} disabled={pending} items={menuItems} />
           {unhide && (
             <button
               type="button"
@@ -3090,43 +3468,7 @@ export function CloudTracker({
             </button>
           )}
         </div>
-        {historyId === habit.id && (
-          <ConfirmDialog
-            open
-            size="xl"
-            title={`Stats for ${habit.name}`}
-            onClose={() => setHistoryId(null)}
-            actions={
-              <button
-                className={styles.button}
-                onClick={() => setHistoryId(null)}
-              >
-                Close
-              </button>
-            }
-          >
-            <HabitActivityChart
-              id={`habit-history-${habit.id}`}
-              habit={habit}
-              progress={data!.progress}
-              today={today}
-              selectedDay={day}
-              onOpenDay={
-                onOpenDayOverride
-                  ? (date) => {
-                      setHistoryId(null);
-                      onOpenDayOverride(date);
-                    }
-                  : order
-                    ? (date) => {
-                        setHistoryId(null);
-                        setDayChoice(date === today ? "today" : date);
-                      }
-                    : undefined
-              }
-            />
-          </ConfirmDialog>
-        )}
+        {historyDialog}
       </article>
     );
   };
@@ -3440,6 +3782,50 @@ export function CloudTracker({
                       autoSize
                     />
                   </div>
+                  <div
+                    className={styles.viewToggle}
+                    role="group"
+                    aria-label="Habits view"
+                  >
+                    <button
+                      type="button"
+                      className={styles.viewButton}
+                      aria-pressed={
+                        (data.preferences?.habitView ?? "list") === "list"
+                      }
+                      disabled={pending}
+                      onClick={() =>
+                        void run(() =>
+                          perform({
+                            type: "preferences",
+                            habitView: "list",
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                    >
+                      <IconLayoutList size={17} aria-hidden="true" />
+                      <span>List</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.viewButton}
+                      aria-pressed={data.preferences?.habitView === "gallery"}
+                      disabled={pending}
+                      onClick={() =>
+                        void run(() =>
+                          perform({
+                            type: "preferences",
+                            habitView: "gallery",
+                            expectedToday: today,
+                          }),
+                        )
+                      }
+                    >
+                      <IconLayoutGrid size={17} aria-hidden="true" />
+                      <span>Gallery</span>
+                    </button>
+                  </div>
                 </div>
                 <section
                   className={`${styles.summary}${view!.score === 100 ? ` ${styles.summaryComplete}` : ""}`}
@@ -3593,16 +3979,33 @@ export function CloudTracker({
                           </p>
                         );
                       }
+                      const habitView: HabitView =
+                        data.preferences?.habitView ?? "list";
                       return (
                         <>
-                          {visibleRows.map((row, rowIndex) =>
-                            renderHabit(row, day, {
-                              rowIndex,
-                              orderedIds,
-                              habitSort,
-                              total: sortedRows.length,
-                            }),
-                          )}
+                          <div
+                            className={
+                              habitView === "gallery"
+                                ? styles.habitGalleryGrid
+                                : styles.habitList
+                            }
+                          >
+                            {visibleRows.map((row, rowIndex) =>
+                              renderHabit(
+                                row,
+                                day,
+                                {
+                                  rowIndex,
+                                  orderedIds,
+                                  habitSort,
+                                  total: sortedRows.length,
+                                },
+                                undefined,
+                                undefined,
+                                habitView,
+                              ),
+                            )}
+                          </div>
                           {(hiddenOffDayCount > 0 ||
                             (showHiddenOffDays &&
                               matchedRows.some(
@@ -3907,6 +4310,76 @@ export function CloudTracker({
                         {visibleSettings.includes("habits") && (
                           <section className={styles.panel}>
                             <div className={styles.choiceList}>
+                              <fieldset
+                                style={{
+                                  border: 0,
+                                  margin: "0 0 8px",
+                                  padding: 0,
+                                }}
+                                role="radiogroup"
+                                aria-label="Habit view"
+                              >
+                                <legend
+                                  style={{
+                                    padding: 0,
+                                    marginBottom: 8,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  Habit view
+                                </legend>
+                                <div className={styles.settingOptionRow}>
+                                  <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={
+                                      (data.preferences?.habitView ??
+                                        "list") === "list"
+                                    }
+                                    className={styles.settingOptionCard}
+                                    disabled={pending}
+                                    onClick={() =>
+                                      void run(() =>
+                                        perform({
+                                          type: "preferences",
+                                          habitView: "list",
+                                          expectedToday: today,
+                                        }),
+                                      )
+                                    }
+                                  >
+                                    <IconLayoutList
+                                      size={18}
+                                      aria-hidden="true"
+                                    />
+                                    <span>List</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={
+                                      data.preferences?.habitView === "gallery"
+                                    }
+                                    className={styles.settingOptionCard}
+                                    disabled={pending}
+                                    onClick={() =>
+                                      void run(() =>
+                                        perform({
+                                          type: "preferences",
+                                          habitView: "gallery",
+                                          expectedToday: today,
+                                        }),
+                                      )
+                                    }
+                                  >
+                                    <IconLayoutGrid
+                                      size={18}
+                                      aria-hidden="true"
+                                    />
+                                    <span>Gallery</span>
+                                  </button>
+                                </div>
+                              </fieldset>
                               <h2>Behavior</h2>
                               <label>
                                 <input
