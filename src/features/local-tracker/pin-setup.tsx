@@ -1,6 +1,7 @@
 import { IconBackspace } from "@tabler/icons-react";
 import { useRef, useState, type RefObject } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
+import type { HiddenDecoyMode } from "./model";
 import { createPinHash, verifyPinHash } from "./pin";
 import styles from "./tracker.module.css";
 
@@ -102,15 +103,21 @@ export function PinUnlockDialog({
   title,
   prompt,
   pinHash,
+  decoyMode = "off",
+  decoyPinHash,
   pending,
   onUnlock,
+  onUnlockDecoy,
   onClose,
 }: {
   title: string;
   prompt: string;
   pinHash: string;
+  decoyMode?: HiddenDecoyMode;
+  decoyPinHash?: string | null;
   pending: boolean;
   onUnlock: () => void;
+  onUnlockDecoy?: () => void;
   onClose: () => void;
 }) {
   const [digits, setDigits] = useState("");
@@ -133,10 +140,24 @@ export function PinUnlockDialog({
       if (!input.current) return;
       if (ok) {
         onUnlock();
-      } else {
-        setError("Incorrect PIN. Try again.");
-        setShakeKey((k) => k + 1);
+        return;
       }
+      if (onUnlockDecoy) {
+        if (decoyMode === "any-wrong") {
+          onUnlockDecoy();
+          return;
+        }
+        if (decoyMode === "specific" && decoyPinHash) {
+          const isDecoy = await verifyPinHash(next, decoyPinHash);
+          if (!input.current) return;
+          if (isDecoy) {
+            onUnlockDecoy();
+            return;
+          }
+        }
+      }
+      setError("Incorrect PIN. Try again.");
+      setShakeKey((k) => k + 1);
     } finally {
       setChecking(false);
     }
@@ -170,6 +191,9 @@ export function PinSetup({
   mode,
   hidden,
   pinHash,
+  titleOverride,
+  disallowHash,
+  disallowMessage = "Choose a different PIN.",
   pending,
   onSetPin,
   onClose,
@@ -177,6 +201,9 @@ export function PinSetup({
   mode: "set" | "change" | "remove";
   hidden: boolean;
   pinHash?: string;
+  titleOverride?: string;
+  disallowHash?: string;
+  disallowMessage?: string;
   pending: boolean;
   onSetPin: (hash: string | null) => Promise<boolean>;
   onClose: () => void;
@@ -205,6 +232,11 @@ export function PinSetup({
     if (next.length < 4) return;
     setDigits("");
     if (step === "new") {
+      if (disallowHash && (await verifyPinHash(next, disallowHash))) {
+        setError(disallowMessage);
+        setShakeKey((k) => k + 1);
+        return;
+      }
       setFirst(next);
       setStep("confirm");
       return;
@@ -240,7 +272,7 @@ export function PinSetup({
   return (
     <ConfirmDialog
       open
-      title={hidden ? "Hidden items PIN" : "App PIN"}
+      title={titleOverride ?? (hidden ? "Hidden items PIN" : "App PIN")}
       onClose={onClose}
       actions={
         <button type="button" className={styles.button} onClick={onClose}>

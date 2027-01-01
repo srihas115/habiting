@@ -8,6 +8,8 @@ import {
   habitInputSchema,
   habitRingColorModes,
   habitViews,
+  hiddenDecoyContents,
+  hiddenDecoyModes,
   quitIndicators,
   quitViews,
   sortPreferenceSchema,
@@ -49,6 +51,9 @@ export const commandSchema = z.discriminatedUnion("type", [
     blurOnTabOut: z.boolean().optional(),
     pinHash: pinHashSchema.nullable().optional(),
     hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
+    hiddenDecoyMode: z.enum(hiddenDecoyModes).optional(),
+    hiddenDecoyPinHash: pinHashSchema.nullable().optional(),
+    hiddenDecoyContent: z.enum(hiddenDecoyContents).optional(),
   }),
   z.strictObject({
     ...dated,

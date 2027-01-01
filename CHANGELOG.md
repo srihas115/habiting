@@ -4,6 +4,8 @@ Record notable completed changes here; [ROADMAP.md](ROADMAP.md) tracks unfinishe
 
 ## Unreleased
 
+- Added **Decoy PIN** for **Hidden Habits** under **Settings → Privacy & security → PIN & lock** (`preferences.hiddenDecoyMode`, `preferences.hiddenDecoyPinHash`, `preferences.hiddenDecoyContent`). When enabled (gated behind the real Hidden items PIN to configure), entering either a chosen separate 4-digit decoy PIN or any wrong 4-digit PIN silently unlocks a decoy view showing either an empty hidden list or deterministic harmless sample habits and quits with local-only controls—never revealing real hidden items.
+
 - Added the **Opal** app icon (`public/icons/opal.png`, `icon:opal-logo`) to **Learning & work** in the habit and quit icon picker.
 
 - Added **Gallery** view for **Habits** (`preferences.habitView`: `list` or `gallery`), with a **List | Gallery** toggle on the **Habits** toolbar and a **Habit view** option under **Settings → App → Habits**. Gallery cards show the habit icon, name, `⋯` menu (with **Stats / Activity history** inside), centered progress ring, and full-width bottom controls for boolean, counter, timer, and checklist habits.

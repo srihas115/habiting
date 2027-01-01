@@ -248,6 +248,10 @@ export const quitIndicators = ["ring", "border", "tank"] as const;
 export type QuitIndicator = (typeof quitIndicators)[number];
 export const habitRingColorModes = ["theme", "classic"] as const;
 export type HabitRingColorMode = (typeof habitRingColorModes)[number];
+export const hiddenDecoyModes = ["off", "specific", "any-wrong"] as const;
+export type HiddenDecoyMode = (typeof hiddenDecoyModes)[number];
+export const hiddenDecoyContents = ["empty", "sample"] as const;
+export type HiddenDecoyContent = (typeof hiddenDecoyContents)[number];
 const preferencesSchema = z.strictObject({
   /** When Delete/Restore take effect: right away, from tomorrow, or ask each time. */
   deleteTiming: z.enum(deleteTimings).optional(),
@@ -265,6 +269,9 @@ const preferencesSchema = z.strictObject({
   blurOnTabOut: z.boolean().optional(),
   pinHash: pinHashSchema.optional(),
   hiddenPasswordHash: hiddenPasswordHashSchema.nullable().optional(),
+  hiddenDecoyMode: z.enum(hiddenDecoyModes).optional(),
+  hiddenDecoyPinHash: pinHashSchema.nullable().optional(),
+  hiddenDecoyContent: z.enum(hiddenDecoyContents).optional(),
 });
 const trackerSchema = z.strictObject({
   format: z.literal("habiting-local"),
@@ -322,6 +329,9 @@ export type TrackerCommand = Dated &
         blurOnTabOut?: boolean;
         pinHash?: string | null;
         hiddenPasswordHash?: string | null;
+        hiddenDecoyMode?: HiddenDecoyMode;
+        hiddenDecoyPinHash?: string | null;
+        hiddenDecoyContent?: HiddenDecoyContent;
       }
     | { type: "yearlyAdd"; input: YearlyGoalInput }
     | { type: "yearlyEdit"; goalId: string; input: YearlyGoalInput }
@@ -817,6 +827,15 @@ export function applyCommand(
       ...(typeof command.hiddenPasswordHash === "string"
         ? { hiddenPasswordHash: command.hiddenPasswordHash }
         : {}),
+      ...(command.hiddenDecoyMode !== undefined
+        ? { hiddenDecoyMode: command.hiddenDecoyMode }
+        : {}),
+      ...(typeof command.hiddenDecoyPinHash === "string"
+        ? { hiddenDecoyPinHash: command.hiddenDecoyPinHash }
+        : {}),
+      ...(command.hiddenDecoyContent !== undefined
+        ? { hiddenDecoyContent: command.hiddenDecoyContent }
+        : {}),
     };
     // Older trackers used the app PIN for both locks. Preserve that credential
     // on app PIN changes. Explicit null means hidden items have no PIN.
@@ -828,7 +847,12 @@ export function applyCommand(
     if (command.pinHash === null) {
       delete nextPreferences.pinHash;
     }
+    if (command.hiddenDecoyPinHash === null) {
+      delete nextPreferences.hiddenDecoyPinHash;
+    }
     if (command.hiddenPasswordHash === null) {
+      nextPreferences.hiddenDecoyMode = "off";
+      delete nextPreferences.hiddenDecoyPinHash;
       nextPreferences.hiddenPasswordHash = null;
     }
     if (!nextPreferences.pinHash && nextPreferences.hiddenPasswordHash === null)

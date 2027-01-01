@@ -64,6 +64,7 @@ import { zoneGroups } from "./time-zones";
 import { elapsedBetween, formatElapsed } from "./elapsed";
 import { PinSetup, PinUnlockDialog } from "./pin-setup";
 import { PIN_PATTERN, verifyPinHash } from "./pin";
+import { buildDecoyItems } from "./decoy";
 import { localDateAt, nextLocalDate } from "../../domain/dates";
 import {
   BACKUP_LIMIT,
@@ -84,6 +85,8 @@ import {
   type HabitInput,
   type HabitRingColorMode,
   type HabitView,
+  type HiddenDecoyContent,
+  type HiddenDecoyMode,
   type TrackerCommand,
   type LocalHabit,
   type TimerConfig,
@@ -704,16 +707,382 @@ function PinLockSetting({
   );
 }
 
+function DecoyHiddenList({
+  data,
+  today,
+}: {
+  data: TrackerData;
+  today: string;
+}) {
+  const existingNames = useMemo(
+    () => [
+      ...data.habits.map((h) => h.name),
+      ...(data.quits ?? []).map((q) => q.name),
+    ],
+    [data.habits, data.quits],
+  );
+  const items = useMemo(
+    () =>
+      buildDecoyItems(
+        existingNames,
+        `${data.createdAt ?? "habiting"}:${today.slice(0, 7)}`,
+      ),
+    [existingNames, data.createdAt, today],
+  );
+  const [counts, setCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(items.habits.map((h) => [h.id, h.initialCount])),
+  );
+  const [resetQuits, setResetQuits] = useState<Record<string, boolean>>({});
+  return (
+    <>
+      {items.habits.length > 0 && (
+        <div className={styles.habitList}>
+          {items.habits.map((habit) => {
+            const count = counts[habit.id] ?? habit.initialCount;
+            const complete = count >= habit.target;
+            return (
+              <article
+                key={habit.id}
+                className={`${styles.habit} ${complete ? styles.complete : ""}`}
+                aria-label={habit.name}
+              >
+                <div className={styles.habitInfo}>
+                  <h2>
+                    <HabitIcon
+                      value={habit.icon}
+                      className={styles.habitIcon}
+                    />
+                    {habit.name}
+                  </h2>
+                  {habit.trackingType === "counter" && (
+                    <>
+                      <p>
+                        {count} / {habit.target}
+                        {habit.unit ? ` ${habit.unit}` : ""}
+                      </p>
+                      <progress
+                        max={habit.target}
+                        value={count}
+                        aria-label={`${habit.name} progress`}
+                      />
+                    </>
+                  )}
+                </div>
+                <div className={styles.habitActions}>
+                  {habit.trackingType === "boolean" ? (
+                    <HabitCheck
+                      name={habit.name}
+                      checked={complete}
+                      disabled={false}
+                      onChange={async (checked) => {
+                        setCounts((prev) => ({
+                          ...prev,
+                          [habit.id]: checked ? 1 : 0,
+                        }));
+                        return true;
+                      }}
+                    />
+                  ) : (
+                    <div className={styles.counter}>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label={`Decrease ${habit.name}`}
+                        disabled={count === 0}
+                        onClick={() =>
+                          setCounts((prev) => ({
+                            ...prev,
+                            [habit.id]: Math.max(0, count - 1),
+                          }))
+                        }
+                      >
+                        <IconMinus size={19} aria-hidden="true" />
+                      </button>
+                      <span className={styles.count}>{count}</span>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        aria-label={`Increase ${habit.name}`}
+                        disabled={count >= habit.target}
+                        onClick={() =>
+                          setCounts((prev) => ({
+                            ...prev,
+                            [habit.id]: Math.min(habit.target, count + 1),
+                          }))
+                        }
+                      >
+                        <IconPlus size={19} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {items.quits.length > 0 && (
+        <div className={styles.habitList}>
+          {items.quits.map((quit) => {
+            const days = resetQuits[quit.id] ? 0 : quit.daysClean;
+            return (
+              <article
+                key={quit.id}
+                className={styles.habit}
+                aria-label={quit.name}
+              >
+                <div className={styles.habitInfo}>
+                  <h2>
+                    <HabitIcon value={quit.icon} className={styles.habitIcon} />
+                    {quit.name}
+                  </h2>
+                  <p>{days === 1 ? "1 day" : `${days} days`} clean</p>
+                </div>
+                <div className={styles.habitActions}>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() =>
+                      setResetQuits((prev) => ({ ...prev, [quit.id]: true }))
+                    }
+                  >
+                    Start again…
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+function HiddenDecoyPinSetting({
+  realPinHash,
+  decoyMode,
+  decoyPinHash,
+  decoyContent,
+  pending,
+  onSave,
+}: {
+  realPinHash: string;
+  decoyMode: HiddenDecoyMode;
+  decoyPinHash?: string | null;
+  decoyContent: HiddenDecoyContent;
+  pending: boolean;
+  onSave: (patch: {
+    hiddenDecoyMode?: HiddenDecoyMode;
+    hiddenDecoyPinHash?: string | null;
+    hiddenDecoyContent?: HiddenDecoyContent;
+  }) => Promise<boolean>;
+}) {
+  const titleId = useId();
+  const [authorized, setAuthorized] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [pinDialogMode, setPinDialogMode] = useState<PinDialogMode>(null);
+  const [modeChoice, setModeChoice] = useState<HiddenDecoyMode>(decoyMode);
+  const [contentChoice, setContentChoice] =
+    useState<HiddenDecoyContent>(decoyContent);
+
+  return (
+    <section className={styles.panel} aria-labelledby={titleId}>
+      <h2 id={titleId}>Decoy PIN</h2>
+      <p className={styles.hint}>
+        Optionally show an empty or sample hidden list when a wrong PIN is
+        entered. Enter your hidden items PIN to view or change these settings.
+      </p>
+      {!authorized ? (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={pending}
+            onClick={() => setVerifyOpen(true)}
+          >
+            Manage decoy PIN
+          </button>
+        </div>
+      ) : (
+        <div className={styles.stack} style={{ marginTop: 8 }}>
+          <fieldset className={styles.choiceList} disabled={pending}>
+            <legend>
+              <h3>When to show the decoy list</h3>
+            </legend>
+            {(
+              [
+                [
+                  "off",
+                  "Off",
+                  "Wrong PINs show an incorrect PIN error as usual.",
+                ],
+                [
+                  "specific",
+                  "Specific decoy PIN",
+                  "Only a separate 4-digit decoy PIN opens the decoy list.",
+                ],
+                [
+                  "any-wrong",
+                  "Any wrong PIN",
+                  "Every wrong 4-digit PIN silently opens the decoy list.",
+                ],
+              ] as const
+            ).map(([key, label, desc]) => (
+              <label key={key}>
+                <input
+                  type="radio"
+                  name="hidden-decoy-mode"
+                  checked={modeChoice === key}
+                  onChange={() => {
+                    setModeChoice(key);
+                    void onSave({ hiddenDecoyMode: key }).then((saved) => {
+                      if (!saved) setModeChoice(decoyMode);
+                    });
+                  }}
+                />
+                <span>
+                  <span>{label}</span>
+                  <span className={styles.muted}>{desc}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          {modeChoice === "specific" && (
+            <div className={styles.stack}>
+              <div className={styles.actions}>
+                {decoyPinHash ? (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={pending}
+                      onClick={() => setPinDialogMode("change")}
+                    >
+                      Change decoy PIN
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.dangerOutline}
+                      disabled={pending}
+                      onClick={() => void onSave({ hiddenDecoyPinHash: null })}
+                    >
+                      Remove decoy PIN
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={pending}
+                    onClick={() => setPinDialogMode("set")}
+                  >
+                    Set decoy PIN
+                  </button>
+                )}
+              </div>
+              {!decoyPinHash && (
+                <p className={styles.hint}>
+                  Set a 4-digit decoy PIN to activate specific-PIN mode.
+                </p>
+              )}
+            </div>
+          )}
+
+          {modeChoice !== "off" && (
+            <fieldset className={styles.choiceList} disabled={pending}>
+              <legend>
+                <h3>What the decoy list shows</h3>
+              </legend>
+              {(
+                [
+                  ["empty", "Empty list", "Shows “No hidden habits or quits.”"],
+                  [
+                    "sample",
+                    "Sample habits & quits",
+                    "Shows harmless placeholder habits and quits that aren’t your real hidden items.",
+                  ],
+                ] as const
+              ).map(([key, label, desc]) => (
+                <label key={key}>
+                  <input
+                    type="radio"
+                    name="hidden-decoy-content"
+                    checked={contentChoice === key}
+                    onChange={() => {
+                      setContentChoice(key);
+                      void onSave({ hiddenDecoyContent: key }).then((saved) => {
+                        if (!saved) setContentChoice(decoyContent);
+                      });
+                    }}
+                  />
+                  <span>
+                    <span>{label}</span>
+                    <span className={styles.muted}>{desc}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => setAuthorized(false)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {verifyOpen && (
+        <PinUnlockDialog
+          title="Hidden items PIN"
+          prompt="Enter your real hidden items PIN"
+          pinHash={realPinHash}
+          pending={pending}
+          onUnlock={() => {
+            setAuthorized(true);
+            setVerifyOpen(false);
+          }}
+          onClose={() => setVerifyOpen(false)}
+        />
+      )}
+      {pinDialogMode && (
+        <PinSetup
+          key={decoyPinHash ?? "none"}
+          mode={pinDialogMode}
+          hidden
+          titleOverride="Decoy PIN"
+          pinHash={decoyPinHash ?? undefined}
+          disallowHash={realPinHash}
+          disallowMessage="Decoy PIN must be different from your real PIN."
+          pending={pending}
+          onSetPin={async (hash) => onSave({ hiddenDecoyPinHash: hash })}
+          onClose={() => setPinDialogMode(null)}
+        />
+      )}
+    </section>
+  );
+}
+
 function HiddenHabitsSetting({
   renderHabit,
   data,
   today,
   pinHash,
+  decoyMode,
+  decoyPinHash,
+  decoyContent,
   unlocked,
+  unlockMode,
   pending,
   perform,
   notify,
   onUnlock,
+  onUnlockDecoy,
   onLock,
   onUnhideHabit,
   onUnhideQuit,
@@ -721,11 +1090,16 @@ function HiddenHabitsSetting({
   data: TrackerData;
   today: string;
   pinHash?: string;
+  decoyMode: HiddenDecoyMode;
+  decoyPinHash?: string | null;
+  decoyContent: HiddenDecoyContent;
   unlocked: boolean;
+  unlockMode: "real" | "decoy" | null;
   pending: boolean;
   perform: (command: TrackerCommand) => Promise<boolean>;
   notify: (value: Omit<Notice, "id">) => void;
   onUnlock: (hash: string) => void;
+  onUnlockDecoy: (hash: string) => void;
   onLock: () => void;
   renderHabit: (
     row: ReturnType<typeof dayView>["rows"][number],
@@ -743,6 +1117,7 @@ function HiddenHabitsSetting({
   const hiddenHabits = data.habits.filter((habit) => habit.hidden);
   const hiddenQuits = (data.quits ?? []).filter((quit) => quit.hidden);
   const showItems = pinHash ? unlocked : revealWithoutPin;
+  const showDecoy = Boolean(pinHash) && unlocked && unlockMode === "decoy";
   const hiddenDay = hiddenDayChoice === "today" ? today : hiddenDayChoice;
   const hiddenHabitRows = dayView(data, hiddenDay, {
     includeHidden: true,
@@ -798,7 +1173,13 @@ function HiddenHabitsSetting({
 
       {showItems && (
         <div className={styles.stack} style={{ marginTop: 12 }}>
-          {hiddenHabits.length === 0 && hiddenQuits.length === 0 ? (
+          {showDecoy ? (
+            decoyContent === "sample" ? (
+              <DecoyHiddenList data={data} today={today} />
+            ) : (
+              <p className={styles.hint}>No hidden habits or quits.</p>
+            )
+          ) : hiddenHabits.length === 0 && hiddenQuits.length === 0 ? (
             <p className={styles.hint}>No hidden habits or quits.</p>
           ) : (
             <>
@@ -904,9 +1285,15 @@ function HiddenHabitsSetting({
           title="Unlock Hidden Habits"
           prompt="Enter your hidden items PIN"
           pinHash={pinHash}
+          decoyMode={decoyMode}
+          decoyPinHash={decoyPinHash}
           pending={pending}
           onUnlock={() => {
             onUnlock(pinHash);
+            setUnlockOpen(false);
+          }}
+          onUnlockDecoy={() => {
+            onUnlockDecoy(pinHash);
             setUnlockOpen(false);
           }}
           onClose={() => setUnlockOpen(false)}
@@ -2403,6 +2790,9 @@ export function CloudTracker({
   const [unlockedHiddenHash, setUnlockedHiddenHash] = useState<string | null>(
     null,
   );
+  const [unlockedHiddenMode, setUnlockedHiddenMode] = useState<
+    "real" | "decoy" | null
+  >(null);
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const settings = matchingSettings(query);
@@ -2523,7 +2913,15 @@ export function CloudTracker({
   const storedHiddenPin = data?.preferences?.hiddenPasswordHash;
   const hiddenPin =
     storedHiddenPin === undefined ? pinHash : (storedHiddenPin ?? undefined);
-  const isHiddenUnlocked = !!hiddenPin && unlockedHiddenHash === hiddenPin;
+  const isHiddenUnlocked =
+    !!hiddenPin &&
+    unlockedHiddenHash === hiddenPin &&
+    unlockedHiddenMode !== null;
+  const hiddenDecoyMode: HiddenDecoyMode =
+    data?.preferences?.hiddenDecoyMode ?? "off";
+  const hiddenDecoyPinHash = data?.preferences?.hiddenDecoyPinHash ?? null;
+  const hiddenDecoyContent: HiddenDecoyContent =
+    data?.preferences?.hiddenDecoyContent ?? "empty";
   const header = (signOut: boolean) => (
     <header className={styles.header}>
       <Link className="brand" href="/home">
@@ -4547,6 +4945,7 @@ export function CloudTracker({
                             pending={pending}
                             onLock={() => {
                               setUnlockedHiddenHash(null);
+                              setUnlockedHiddenMode(null);
                               setUnlockedPinHash(null);
                             }}
                             onSetPin={async (hash) => {
@@ -4563,21 +4962,46 @@ export function CloudTracker({
                           />
                         )}
                         {visibleSettings.includes("hiddenPin") && (
-                          <PinLockSetting
-                            hidden
-                            pinHash={hiddenPin}
-                            pending={pending}
-                            onLock={() => setUnlockedHiddenHash(null)}
-                            onSetPin={async (hash) => {
-                              const done = await act({
-                                type: "preferences",
-                                hiddenPasswordHash: hash,
-                                expectedToday: today,
-                              });
-                              if (done) setUnlockedHiddenHash(null);
-                              return done;
-                            }}
-                          />
+                          <>
+                            <PinLockSetting
+                              hidden
+                              pinHash={hiddenPin}
+                              pending={pending}
+                              onLock={() => {
+                                setUnlockedHiddenHash(null);
+                                setUnlockedHiddenMode(null);
+                              }}
+                              onSetPin={async (hash) => {
+                                const done = await act({
+                                  type: "preferences",
+                                  hiddenPasswordHash: hash,
+                                  expectedToday: today,
+                                });
+                                if (done) {
+                                  setUnlockedHiddenHash(null);
+                                  setUnlockedHiddenMode(null);
+                                }
+                                return done;
+                              }}
+                            />
+                            {hiddenPin && (
+                              <HiddenDecoyPinSetting
+                                key={hiddenPin}
+                                realPinHash={hiddenPin}
+                                decoyMode={hiddenDecoyMode}
+                                decoyPinHash={hiddenDecoyPinHash}
+                                decoyContent={hiddenDecoyContent}
+                                pending={pending}
+                                onSave={(patch) =>
+                                  act({
+                                    type: "preferences",
+                                    ...patch,
+                                    expectedToday: today,
+                                  })
+                                }
+                              />
+                            )}
+                          </>
                         )}
                         {visibleSettings.includes("hidden") && (
                           <HiddenHabitsSetting
@@ -4594,12 +5018,26 @@ export function CloudTracker({
                             data={data}
                             today={today}
                             pinHash={hiddenPin}
+                            decoyMode={hiddenDecoyMode}
+                            decoyPinHash={hiddenDecoyPinHash}
+                            decoyContent={hiddenDecoyContent}
                             unlocked={isHiddenUnlocked}
+                            unlockMode={unlockedHiddenMode}
                             pending={pending}
                             perform={act}
                             notify={notify}
-                            onUnlock={(hash) => setUnlockedHiddenHash(hash)}
-                            onLock={() => setUnlockedHiddenHash(null)}
+                            onUnlock={(hash) => {
+                              setUnlockedHiddenHash(hash);
+                              setUnlockedHiddenMode("real");
+                            }}
+                            onUnlockDecoy={(hash) => {
+                              setUnlockedHiddenHash(hash);
+                              setUnlockedHiddenMode("decoy");
+                            }}
+                            onLock={() => {
+                              setUnlockedHiddenHash(null);
+                              setUnlockedHiddenMode(null);
+                            }}
                             onUnhideHabit={(habitId) =>
                               void run(() =>
                                 perform({
